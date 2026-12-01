@@ -16,7 +16,7 @@
         "test:web": "vitest run --project web",
         "gen:seed": "node scripts/generate-seed.mjs",
         "test:rls:remote": "node scripts/rls-smoke.mjs",
-        "deploy": "npm run build && wrangler pages deploy dist --project-name englishai",
+        "deploy": "npm run build && wrangler pages deploy dist --project-name englishai-pdt",
         "test:e2e": "playwright test",
         "smoke:gemini": "node scripts/gemini-smoke.mjs",
         "gen:vapid": "node scripts/generate-vapid.mjs"

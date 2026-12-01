@@ -69,7 +69,7 @@ try {
     const anonRead = await anon.from('messages').select('id').limit(1);
     expect('anonymous users cannot read messages', Boolean(anonRead.error) || anonRead.data.length === 0, anonRead.error?.message);
     const content = await B.client.from('lessons').select('id').limit(1);
-    expect('signed-in users can read lesson content (seed loaded)', !content.error && content.data.length > 0, content.error?.message ?? 'no lessons — run the seed migration');
+    expect('signed-in users can read lesson content (seed loaded)', !content.error && content.data.length > 0, content.error?.message ?? (content.data.length > 0 ? `${content.data.length}+ lesson(s) visible` : 'no lessons — run the seed migration'));
 
     const serverQuota = await admin.rpc('consume_ai_quota', {
         p_user: A.id, p_kind: 'chat', p_units: 1, p_requests: 1, p_user_daily_limit: 5, p_user_minute_limit: 5, p_global_daily_limit: 100000,
