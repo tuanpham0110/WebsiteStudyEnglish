@@ -135,13 +135,13 @@ export default function LandingPage() {
             </section>
 
             {/* Skills */}
-            <section id="skills" className="border-t border-border bg-surface py-16">
+            <section id="skills" className="border-y border-border bg-surface/75 py-16 backdrop-blur-sm">
                 <div className="mx-auto max-w-6xl px-4 sm:px-6">
                     <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Tất cả kỹ năng ở một nơi</h2>
                     <p className="mt-2 max-w-2xl text-fg-2">Mỗi module lưu kết quả vào tài khoản của bạn để đề xuất bài học tiếp theo.</p>
                     <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {SKILLS.map(({ icon: Icon, title, text }) => (
-                            <div key={title} className="rounded-xl border border-border bg-bg p-5 transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-card-hover">
+                            <div key={title} className="rounded-xl border border-border bg-surface p-5 transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-card-hover">
                                 <div className="mb-3 inline-flex rounded-lg bg-primary-soft p-2 text-primary">
                                     <Icon className="h-5 w-5" aria-hidden />
                                 </div>
@@ -172,7 +172,7 @@ export default function LandingPage() {
             </section>
 
             {/* Voice honesty */}
-            <section id="voice" className="border-y border-border bg-surface py-16">
+            <section id="voice" className="border-y border-border bg-surface/75 py-16 backdrop-blur-sm">
                 <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-2">
                     <div>
                         <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Luyện nói: minh bạch về công nghệ</h2>

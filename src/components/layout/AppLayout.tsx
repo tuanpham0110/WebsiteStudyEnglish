@@ -69,6 +69,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
                     </div>
                 ))}
             </nav>
+            <SidebarVillage />
             <div className="border-t border-border p-3">
                 <div className="flex items-center gap-3 rounded-lg px-2 py-2">
                     <Avatar />
@@ -82,6 +83,34 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
                 </div>
             </div>
         </div>
+    );
+}
+
+/** Small snowy village at the foot of the sidebar (decorative). */
+function SidebarVillage() {
+    return (
+        <svg viewBox="0 0 256 64" className="block h-16 w-full shrink-0" aria-hidden preserveAspectRatio="xMidYMax slice">
+            <path d="M0 40 Q64 22 128 36 T256 30 V64 H0 Z" style={{ fill: 'var(--bd-hill-back)' }} />
+            {[
+                [26, 40, 0.5],
+                [52, 34, 0.38],
+                [196, 34, 0.45],
+                [228, 38, 0.36],
+            ].map(([x, y, s]) => (
+                <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
+                    <path d="M0 -60 L-18 -30 H-10 L-26 -4 H-14 L-32 22 H32 L14 -4 H26 L10 -30 H18 Z" style={{ fill: 'var(--bd-pine)' }} />
+                    <path d="M0 -60 L-8 -47 Q0 -44 8 -47 Z M-10 -30 L-16 -21 Q-4 -17 6 -22 L10 -30 Z" style={{ fill: 'var(--bd-snowcap)' }} />
+                </g>
+            ))}
+            <g transform="translate(124 38)">
+                <rect x="-16" y="-12" width="32" height="20" style={{ fill: 'var(--bd-wall)' }} />
+                <path d="M-21 -11 L0 -28 L21 -11 Z" style={{ fill: 'var(--bd-roof)' }} />
+                <path d="M-22 -11 L0 -29 L22 -11 Q12 -15 0 -12 Q-12 -15 -22 -11 Z" style={{ fill: 'var(--bd-snowcap)' }} opacity="0.85" />
+                <rect className="festive-twinkle" x="-11" y="-6" width="7" height="6" rx="1" style={{ fill: 'var(--bd-window)' }} />
+                <rect className="festive-twinkle" x="4" y="-6" width="7" height="6" rx="1" style={{ fill: 'var(--bd-window)', animationDelay: '1s' }} />
+            </g>
+            <path d="M0 52 Q90 42 170 52 T256 48 V64 H0 Z" style={{ fill: 'var(--bd-hill-front)' }} />
+        </svg>
     );
 }
 

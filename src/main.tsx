@@ -7,6 +7,7 @@ import { AuthProvider } from './providers/AuthProvider';
 import { ThemeProvider, useTheme } from './providers/ThemeProvider';
 import { FestiveProvider } from './providers/FestiveProvider';
 import { SnowFall } from './components/decor/SnowFall';
+import { FestiveBackdrop } from './components/decor/FestiveBackdrop';
 import { SantaFollower } from './components/decor/SantaFollower';
 import './index.css';
 
@@ -31,6 +32,7 @@ createRoot(document.getElementById('root')!).render(
             <ThemeProvider>
                 <FestiveProvider>
                     <AuthProvider>
+                        <FestiveBackdrop />
                         <SnowFall />
                         <App />
                         <SantaFollower />

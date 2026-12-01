@@ -46,7 +46,7 @@ export function ChristmasBanner() {
             className="relative mb-6 overflow-hidden rounded-xl border border-border bg-surface shadow-card"
         >
             <div className="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-primary via-accent to-pine" aria-hidden />
-            <TwinkleStars className="opacity-70" />
+            <TwinkleStars className="hidden opacity-60 sm:block" />
             <div className="relative flex items-center gap-4 py-4 pr-12 pl-6 sm:gap-6">
                 <ChristmasTree className="h-20 w-auto shrink-0 sm:h-24" />
                 <div className="min-w-0 flex-1">
