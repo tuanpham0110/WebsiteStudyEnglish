@@ -130,7 +130,7 @@ export default function ProPage() {
 
             <Card>
                 <CardBody className="flex flex-wrap items-center gap-4">
-                    <Crown className={cn('h-8 w-8', isPro ? 'text-amber-500' : 'text-muted')} aria-hidden />
+                    <Crown className={cn('h-8 w-8', isPro ? 'text-accent' : 'text-muted')} aria-hidden />
                     <div className="flex-1">
                         {plan.isLoading ? (
                             <Skeleton className="h-6 w-48" />

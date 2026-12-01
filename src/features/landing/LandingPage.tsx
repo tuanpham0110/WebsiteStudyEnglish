@@ -16,6 +16,7 @@ import {
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/feedback';
+import { GiftIcon, PineIcon } from '@/components/decor/Festive';
 
 const SKILLS = [
     { icon: MessageSquareText, title: 'AI Chat', text: '7 chế độ: bạn trò chuyện, gia sư, ngữ pháp, từ vựng, phỏng vấn, du lịch, công việc. Sửa lỗi, dịch, giải thích từ.' },
@@ -99,10 +100,10 @@ export default function LandingPage() {
             {/* Hero */}
             <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-2">
                 <div>
-                    <Badge tone="primary" className="mb-4">
-                        Học tiếng Anh cùng AI
+                    <Badge tone="pine" className="mb-4 gap-1.5 px-2.5 py-1">
+                        <PineIcon className="h-4 w-4" /> Mùa Giáng sinh · Học tiếng Anh cùng AI
                     </Badge>
-                    <h1 className="text-4xl leading-tight font-bold tracking-tight text-fg sm:text-5xl">
+                    <h1 className="text-4xl leading-tight font-bold tracking-[-0.02em] text-fg sm:text-5xl">
                         Nói tiếng Anh tự tin hơn, mỗi ngày một chút.
                     </h1>
                     <p className="mt-4 max-w-xl text-lg text-fg-2">
@@ -125,7 +126,10 @@ export default function LandingPage() {
                         ))}
                     </ul>
                 </div>
-                <DemoChat />
+                <div className="relative">
+                    <GiftIcon className="absolute -top-5 -left-4 hidden h-10 w-10 -rotate-12 text-primary sm:block" />
+                    <DemoChat />
+                </div>
             </section>
 
             {/* Skills */}
@@ -135,7 +139,7 @@ export default function LandingPage() {
                     <p className="mt-2 max-w-2xl text-fg-2">Mỗi module lưu kết quả vào tài khoản của bạn để đề xuất bài học tiếp theo.</p>
                     <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {SKILLS.map(({ icon: Icon, title, text }) => (
-                            <div key={title} className="rounded-xl border border-border bg-bg p-5">
+                            <div key={title} className="rounded-xl border border-border bg-bg p-5 transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-card-hover">
                                 <div className="mb-3 inline-flex rounded-lg bg-primary-soft p-2 text-primary">
                                     <Icon className="h-5 w-5" aria-hidden />
                                 </div>
@@ -215,12 +219,15 @@ export default function LandingPage() {
 
             {/* CTA */}
             <section className="px-4 pb-20 sm:px-6">
-                <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 rounded-2xl bg-primary px-6 py-10 text-primary-fg sm:flex-row sm:items-center sm:px-10">
-                    <div>
+                <div className="relative mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 overflow-hidden rounded-xl bg-primary px-6 py-10 text-primary-fg sm:flex-row sm:items-center sm:px-10">
+                    <svg aria-hidden viewBox="0 0 120 120" className="pointer-events-none absolute -right-6 -bottom-8 h-40 w-40 opacity-15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                        <path d="M60 10v100M16.7 35l86.6 50M16.7 85l86.6-50M60 10l-9 9m9-9 9 9M60 110l-9-9m9 9 9-9M16.7 35l12.3 3.3M16.7 35l3.3 12.3M103.3 85 91 81.7m12.3 3.3L100 72.7M16.7 85 20 72.7M16.7 85l12.3-3.3M103.3 35 100 47.3m3.3-12.3L91 38.3" />
+                    </svg>
+                    <div className="relative">
                         <h2 className="text-2xl font-semibold">Sẵn sàng cho buổi học đầu tiên?</h2>
                         <p className="mt-1 opacity-90">Mất khoảng 3 phút để tạo tài khoản và nhận kế hoạch học.</p>
                     </div>
-                    <ButtonLink to="/register" size="lg" variant="secondary" className="bg-white text-[#1d3c8a] hover:bg-white/90">
+                    <ButtonLink to="/register" size="lg" variant="secondary" className="relative bg-surface text-primary hover:bg-surface-2">
                         <ShieldCheck className="h-4 w-4" aria-hidden /> Tạo tài khoản
                     </ButtonLink>
                 </div>

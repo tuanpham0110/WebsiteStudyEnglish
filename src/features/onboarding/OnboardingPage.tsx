@@ -175,7 +175,7 @@ export default function OnboardingPage() {
     const [chosen, setChosen] = useState<Level | null>(null);
 
     return (
-        <div className="min-h-dvh bg-bg">
+        <div className="min-h-dvh">
             <header className="flex h-16 items-center justify-between px-4 sm:px-6">
                 <Logo to="/" />
                 <ThemeToggle />

@@ -3,17 +3,18 @@ import { Link, type LinkProps } from 'react-router';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
-type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'soft';
+type Variant = 'primary' | 'pine' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'soft';
 type Size = 'sm' | 'md' | 'lg' | 'icon' | 'icon-sm';
 
 const base =
-    'inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition-colors select-none ' +
+    'inline-flex items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] duration-150 select-none active:translate-y-px ' +
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50';
 
 const variants: Record<Variant, string> = {
-    primary: 'bg-primary text-primary-fg hover:bg-primary-hover shadow-card',
+    primary: 'bg-primary text-primary-fg hover:bg-primary-hover shadow-card hover:shadow-card-hover',
+    pine: 'bg-pine text-pine-fg hover:bg-pine-hover shadow-card hover:shadow-card-hover',
     secondary: 'bg-surface-2 text-fg hover:bg-surface-3',
-    outline: 'border border-border-strong bg-surface text-fg hover:bg-surface-2',
+    outline: 'border border-border-strong bg-surface text-fg hover:border-pine/50 hover:bg-surface-2',
     ghost: 'text-fg-2 hover:bg-surface-2 hover:text-fg',
     danger: 'bg-danger text-white hover:opacity-90',
     soft: 'bg-primary-soft text-primary hover:opacity-90',

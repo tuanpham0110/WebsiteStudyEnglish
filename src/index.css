@@ -1,71 +1,99 @@
 @import 'tailwindcss';
-@import '@fontsource/be-vietnam-pro/400.css';
-@import '@fontsource/be-vietnam-pro/500.css';
-@import '@fontsource/be-vietnam-pro/600.css';
-@import '@fontsource/be-vietnam-pro/700.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---------------------------------------------------------------------------
-   Design tokens. Components use role names (bg-surface, text-muted, …) so the
-   light and dark themes swap in one place.
+   Design tokens — "modern Christmas" theme. Components use role names
+   (bg-surface, text-muted, text-primary, bg-pine-soft…) so both themes swap in
+   one place. Text/background pairs are chosen for WCAG AA (≥ 4.5:1); the gold
+   accent (--accent) is for icons, borders and badges only — text uses
+   --accent-text.
    --------------------------------------------------------------------------- */
 :root {
     color-scheme: light;
-    --background: #f6f7fb;
+    /* Warm snow white, Facebook-like neutrals */
+    --background: #f0f2f5;
     --surface: #ffffff;
-    --surface-2: #f1f3f8;
-    --surface-3: #e7eaf2;
-    --border: #e2e6ef;
-    --border-strong: #cbd2e0;
-    --fg: #111827;
-    --fg-2: #374151;
-    --muted: #6b7280;
-    --primary: #2f5fd0;
-    --primary-hover: #284fb0;
-    --primary-soft: #e8eefc;
+    --surface-2: #f5f6f8;
+    --surface-3: #e9ebef;
+    --border: #e4e6eb;
+    --border-strong: #ced0d4;
+    --fg: #1c1e21;
+    --fg-2: #3e4042;
+    --muted: #65676b;
+    /* Christmas red (primary) */
+    --primary: #b91c1c;
+    --primary-hover: #991b1b;
+    --primary-soft: #fdecec;
     --primary-fg: #ffffff;
-    --success: #12795a;
-    --success-soft: #e3f5ee;
-    --warning: #9a5b00;
-    --warning-soft: #fdf3dc;
-    --danger: #c22f3a;
-    --danger-soft: #fce8ea;
-    --ring: #2f5fd0;
-    --chart-1: #2a78d6;
-    --chart-grid: #e8ebf2;
-    --shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 1px 3px rgb(16 24 40 / 0.06);
+    /* Pine green (secondary: active states, success) */
+    --pine: #166534;
+    --pine-hover: #14532d;
+    --pine-soft: #e6f4ea;
+    --pine-fg: #ffffff;
+    /* Warm gold (accent, used sparingly) */
+    --accent: #d97706;
+    --accent-text: #b45309;
+    --accent-soft: #fef3e2;
+    --success: #166534;
+    --success-soft: #e6f4ea;
+    --warning: #b45309;
+    --warning-soft: #fef3e2;
+    --danger: #be123c;
+    --danger-soft: #fdecf0;
+    --ring: #b91c1c;
+    --chart-1: #15803d;
+    --chart-grid: #e9ebef;
+    --snow: 148 163 184;
+    --shadow: 0 1px 2px rgb(28 30 33 / 0.06), 0 1px 3px rgb(28 30 33 / 0.08);
+    --shadow-hover: 0 2px 4px rgb(28 30 33 / 0.06), 0 8px 20px rgb(28 30 33 / 0.08);
 }
 
 .dark {
     color-scheme: dark;
-    --background: #0d1220;
-    --surface: #151b2b;
-    --surface-2: #1b2234;
-    --surface-3: #242c41;
-    --border: #262f45;
-    --border-strong: #354059;
-    --fg: #eef1f7;
-    --fg-2: #cdd3df;
-    --muted: #9aa3b5;
-    --primary: #6f97f2;
-    --primary-hover: #86a8f5;
-    --primary-soft: #1d2a4b;
-    --primary-fg: #0d1220;
-    --success: #4cc89b;
-    --success-soft: #12302a;
-    --warning: #f0b450;
-    --warning-soft: #33280f;
-    --danger: #f2737c;
-    --danger-soft: #3a1a20;
-    --ring: #86a8f5;
-    --chart-1: #3987e5;
-    --chart-grid: #232b3f;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+    /* Winter night */
+    --background: #0f172a;
+    --surface: #172033;
+    --surface-2: #1e293b;
+    --surface-3: #273449;
+    --border: #2a3650;
+    --border-strong: #3b4a66;
+    --fg: #f1f5f9;
+    --fg-2: #cbd5e1;
+    --muted: #9aa8bc;
+    --primary: #f87171;
+    --primary-hover: #fca5a5;
+    --primary-soft: #3a1d25;
+    --primary-fg: #0f172a;
+    --pine: #4ade80;
+    --pine-hover: #86efac;
+    --pine-soft: #13301f;
+    --pine-fg: #0f172a;
+    --accent: #f59e0b;
+    --accent-text: #fbbf24;
+    --accent-soft: #33270f;
+    --success: #4ade80;
+    --success-soft: #13301f;
+    --warning: #fbbf24;
+    --warning-soft: #33270f;
+    --danger: #fb7185;
+    --danger-soft: #3a1a24;
+    --ring: #fca5a5;
+    --chart-1: #4ade80;
+    --chart-grid: #24304a;
+    --snow: 255 255 255;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+    --shadow-hover: 0 4px 16px rgb(0 0 0 / 0.4);
 }
 
 @theme inline {
-    --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    /* System UI stack (same as Facebook): crisp on every OS, full Vietnamese support. */
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    /* Type scale: body 15px, caption 13px. */
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.4;
+    --text-sm: 0.9375rem;
+    --text-sm--line-height: 1.5;
     --color-bg: var(--background);
     --color-surface: var(--surface);
     --color-surface-2: var(--surface-2);
@@ -79,6 +107,13 @@
     --color-primary-hover: var(--primary-hover);
     --color-primary-soft: var(--primary-soft);
     --color-primary-fg: var(--primary-fg);
+    --color-pine: var(--pine);
+    --color-pine-hover: var(--pine-hover);
+    --color-pine-soft: var(--pine-soft);
+    --color-pine-fg: var(--pine-fg);
+    --color-accent: var(--accent);
+    --color-accent-text: var(--accent-text);
+    --color-accent-soft: var(--accent-soft);
     --color-success: var(--success);
     --color-success-soft: var(--success-soft);
     --color-warning: var(--warning);
@@ -89,14 +124,21 @@
     --color-chart-1: var(--chart-1);
     --color-chart-grid: var(--chart-grid);
     --shadow-card: var(--shadow);
+    --shadow-card-hover: var(--shadow-hover);
 }
 
 @layer base {
+    /* Background only on <html>: the snow canvas (z-index −1) paints above it and
+       below every card, so flakes never cover text. */
+    html {
+        background: var(--background);
+    }
     html,
     body {
-        background: var(--background);
         color: var(--fg);
         font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.5;
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
     }
@@ -121,6 +163,19 @@
     }
     .scrollbar-thin {
         scrollbar-width: thin;
+    }
+    /* Thin festive garland (red · pine · gold beads) for header edges. */
+    .garland {
+        height: 6px;
+        background-image:
+            radial-gradient(circle at 6px 3px, var(--primary) 1.75px, transparent 2.25px),
+            radial-gradient(circle at 18px 3px, var(--pine) 1.75px, transparent 2.25px),
+            radial-gradient(circle at 30px 3px, var(--accent) 1.75px, transparent 2.25px),
+            linear-gradient(var(--border), var(--border));
+        background-size: 36px 6px, 36px 6px, 36px 6px, 100% 1px;
+        background-position: 0 0, 0 0, 0 0, 0 2.5px;
+        background-repeat: repeat-x;
+        opacity: 0.85;
     }
 }
 

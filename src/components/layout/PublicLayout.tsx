@@ -3,14 +3,15 @@ import { useAuth } from '@/providers/AuthProvider';
 import { ButtonLink } from '@/components/ui/button';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
+import { Garland, SnowToggle } from '@/components/decor/Festive';
 
 export function PublicHeader() {
     const { session } = useAuth();
     return (
-        <header className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur">
+        <header className="sticky top-0 z-20 bg-surface/90 backdrop-blur">
             <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
                 <Logo />
-                <nav aria-label="Trang công khai" className="hidden items-center gap-6 text-sm text-fg-2 md:flex">
+                <nav aria-label="Trang công khai" className="hidden items-center gap-6 text-sm font-medium text-fg-2 md:flex [&_a]:transition-colors [&_a]:duration-150">
                     <a href="/#skills" className="hover:text-fg">
                         Kỹ năng
                     </a>
@@ -24,7 +25,8 @@ export function PublicHeader() {
                         Câu hỏi
                     </a>
                 </nav>
-                <div className="flex items-center gap-1 sm:gap-2">
+                <div className="flex items-center gap-0.5 sm:gap-2">
+                    <SnowToggle />
                     <ThemeToggle />
                     {session ? (
                         <ButtonLink to="/app" size="sm">
@@ -42,6 +44,7 @@ export function PublicHeader() {
                     )}
                 </div>
             </div>
+            <Garland />
         </header>
     );
 }
@@ -101,7 +104,7 @@ export function PublicFooter() {
 
 export function PublicLayout() {
     return (
-        <div className="flex min-h-dvh flex-col bg-bg">
+        <div className="flex min-h-dvh flex-col">
             <PublicHeader />
             <main id="main" className="flex-1">
                 <Outlet />

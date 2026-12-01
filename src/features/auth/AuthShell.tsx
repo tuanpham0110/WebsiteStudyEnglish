@@ -2,25 +2,32 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Logo } from '@/components/layout/Logo';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import { Garland, SnowToggle } from '@/components/decor/Festive';
 import { ConfigMissing } from '@/components/layout/ConfigMissing';
 import { isSupabaseConfigured } from '@/lib/env';
 
 export function AuthShell({ title, description, children, footer }: { title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode }) {
     return (
-        <div className="flex min-h-dvh flex-col bg-bg">
+        <div className="flex min-h-dvh flex-col">
             <header className="flex h-16 items-center justify-between px-4 sm:px-6">
                 <Logo />
-                <ThemeToggle />
+                <div className="flex items-center">
+                    <SnowToggle />
+                    <ThemeToggle />
+                </div>
             </header>
             <main id="main" className="flex flex-1 items-start justify-center px-4 pt-6 pb-16 sm:items-center sm:pt-0">
                 {!isSupabaseConfigured ? (
                     <ConfigMissing />
                 ) : (
                     <div className="w-full max-w-md">
-                        <div className="rounded-2xl border border-border bg-surface p-6 shadow-card sm:p-8">
-                            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+                        <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+                            <Garland />
+                            <div className="p-6 sm:p-8">
+                            <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em]">{title}</h1>
                             {description && <p className="mt-1.5 text-sm text-muted">{description}</p>}
                             <div className="mt-6">{children}</div>
+                            </div>
                         </div>
                         {footer && <div className="mt-4 text-center text-sm text-muted">{footer}</div>}
                         <p className="mt-6 text-center text-xs text-muted">

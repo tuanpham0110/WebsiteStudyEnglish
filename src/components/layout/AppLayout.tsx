@@ -1,12 +1,14 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
-import { LogOut, Menu, MoreHorizontal, X } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Crown, Flame, LogOut, Menu, MoreHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useAuth } from '@/providers/AuthProvider';
-import { useProfile, useSettings } from '@/hooks/useUserData';
+import { useAppConfig, useProfile, useSettings } from '@/hooks/useUserData';
 import { hasStoredTheme, useTheme } from '@/providers/ThemeProvider';
+import { useDashboardStats } from '@/features/dashboard/useDashboard';
 import { Button } from '@/components/ui/button';
 import { FullPageSpinner } from '@/components/ui/feedback';
+import { Garland, PineIcon, SnowToggle } from '@/components/decor/Festive';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { ADMIN_ITEM, MOBILE_TABS, NAV_SECTIONS, type NavItem } from './nav';
@@ -20,14 +22,32 @@ function NavEntry({ item, onNavigate }: { item: NavItem; onNavigate?: () => void
             onClick={onNavigate}
             className={({ isActive }) =>
                 cn(
-                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                    isActive ? 'bg-primary-soft text-primary' : 'text-fg-2 hover:bg-surface-2 hover:text-fg',
+                    'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150',
+                    isActive
+                        ? 'bg-pine-soft text-pine before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-pine'
+                        : 'text-fg-2 hover:bg-surface-2 hover:text-fg',
                 )
             }
         >
-            <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+            <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.85} aria-hidden />
             {item.label}
         </NavLink>
+    );
+}
+
+function Avatar({ size = 'md' }: { size?: 'sm' | 'md' }) {
+    const profile = useProfile();
+    const { user } = useAuth();
+    return (
+        <div
+            className={cn(
+                'flex shrink-0 items-center justify-center rounded-full bg-primary-soft font-semibold text-primary ring-2 ring-surface',
+                size === 'sm' ? 'h-8 w-8 text-sm' : 'h-9 w-9 text-sm',
+            )}
+            aria-hidden
+        >
+            {(profile.data?.display_name ?? user?.email ?? '?').slice(0, 1).toUpperCase()}
+        </div>
     );
 }
 
@@ -39,7 +59,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
             <nav aria-label="Điều hướng chính" className="scrollbar-thin flex-1 space-y-6 overflow-y-auto px-3 py-4">
                 {NAV_SECTIONS.map((section) => (
                     <div key={section.title}>
-                        <p className="mb-1 px-3 text-xs font-semibold tracking-wide text-muted uppercase">{section.title}</p>
+                        <p className="mb-1.5 px-3 text-xs font-semibold tracking-wide text-muted uppercase">{section.title}</p>
                         <div className="space-y-0.5">
                             {section.items.map((item) => (
                                 <NavEntry key={item.to} item={item} onNavigate={onNavigate} />
@@ -51,11 +71,9 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
             </nav>
             <div className="border-t border-border p-3">
                 <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary" aria-hidden>
-                        {(profile.data?.display_name ?? user?.email ?? '?').slice(0, 1).toUpperCase()}
-                    </div>
+                    <Avatar />
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{profile.data?.display_name ?? 'Học viên'}</p>
+                        <p className="truncate text-sm font-semibold">{profile.data?.display_name ?? 'Học viên'}</p>
                         <p className="truncate text-xs text-muted">{user?.email}</p>
                     </div>
                     <Button variant="ghost" size="icon-sm" onClick={() => void signOut()} aria-label="Đăng xuất" title="Đăng xuất">
@@ -64,6 +82,67 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
                 </div>
             </div>
         </div>
+    );
+}
+
+/** Streak + plan status shown in the top bar. */
+function StatusChips() {
+    const stats = useDashboardStats();
+    const config = useAppConfig();
+    const streak = stats.data?.streak_days ?? 0;
+    const pro = config.data?.plan?.plan === 'pro';
+    return (
+        <div className="flex items-center gap-2">
+            {stats.data && (
+                <span
+                    className="tabular inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface px-3 text-sm font-semibold"
+                    title={`Chuỗi ${streak} ngày học liên tiếp`}
+                >
+                    <Flame className={cn('h-4 w-4', streak > 0 ? 'text-accent' : 'text-muted')} aria-hidden />
+                    <span className="sr-only">Chuỗi ngày học:</span>
+                    {streak}
+                </span>
+            )}
+            {config.data && (
+                <Link
+                    to="/app/pro"
+                    className={cn(
+                        'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors duration-150',
+                        pro ? 'border-accent/50 bg-accent-soft text-accent-text' : 'border-border bg-surface text-fg-2 hover:border-accent/50 hover:text-accent-text',
+                    )}
+                >
+                    <Crown className="h-4 w-4 text-accent" aria-hidden />
+                    {pro ? 'Pro' : 'Nâng cấp'}
+                </Link>
+            )}
+        </div>
+    );
+}
+
+/** Sticky desktop top bar: season greeting, status, display toggles, user. */
+function TopBar() {
+    const profile = useProfile();
+    return (
+        <header className="sticky top-0 z-20 hidden bg-surface/90 backdrop-blur lg:block">
+            <div className="flex h-16 items-center justify-between gap-4 px-8">
+                <p className="flex min-w-0 items-center gap-2 text-sm text-muted">
+                    <PineIcon className="h-5 w-5 shrink-0" />
+                    <span className="truncate">
+                        Giáng sinh an lành{profile.data?.display_name ? `, ${profile.data.display_name}` : ''} — mỗi ngày tiến bộ một chút.
+                    </span>
+                </p>
+                <div className="flex shrink-0 items-center gap-1">
+                    <StatusChips />
+                    <span className="mx-2 h-6 w-px bg-border" aria-hidden />
+                    <SnowToggle />
+                    <ThemeToggle />
+                    <Link to="/app/profile" className="ml-1 rounded-full" aria-label="Hồ sơ của bạn">
+                        <Avatar size="sm" />
+                    </Link>
+                </div>
+            </div>
+            <Garland />
+        </header>
     );
 }
 
@@ -120,39 +199,48 @@ export function AppLayout() {
     }, [location.pathname]);
 
     return (
-        <div className="min-h-dvh bg-bg">
+        <div className="min-h-dvh">
             <a href="#main" className="sr-only z-50 rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
                 Bỏ qua tới nội dung
             </a>
 
             {/* Desktop sidebar */}
             <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-surface lg:flex">
-                <div className="flex h-16 items-center justify-between px-5">
+                <div className="flex h-16 items-center px-5">
                     <Logo to="/app" />
-                    <ThemeToggle />
                 </div>
+                <Garland />
                 <div className="min-h-0 flex-1">
                     <NavContent />
                 </div>
             </aside>
 
             {/* Mobile top bar */}
-            <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-surface/95 px-3 backdrop-blur lg:hidden">
-                <Button variant="ghost" size="icon" onClick={() => setDrawer(true)} aria-label="Mở menu">
-                    <Menu className="h-5 w-5" />
-                </Button>
-                <Logo to="/app" />
-                <ThemeToggle />
+            <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur lg:hidden">
+                <div className="flex h-14 items-center justify-between px-2">
+                    <Button variant="ghost" size="icon" onClick={() => setDrawer(true)} aria-label="Mở menu">
+                        <Menu className="h-5 w-5" />
+                    </Button>
+                    <Logo to="/app" />
+                    <div className="flex items-center">
+                        <SnowToggle />
+                        <ThemeToggle />
+                    </div>
+                </div>
+                <Garland />
             </header>
             <MobileDrawer open={drawer} onClose={() => setDrawer(false)} />
 
-            <main id="main" ref={mainRef} tabIndex={-1} className="pb-24 outline-none lg:pb-10 lg:pl-64">
-                <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-                    <Suspense fallback={<FullPageSpinner />}>
-                        <Outlet />
-                    </Suspense>
-                </div>
-            </main>
+            <div className="lg:pl-64">
+                <TopBar />
+                <main id="main" ref={mainRef} tabIndex={-1} className="pb-24 outline-none lg:pb-10">
+                    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+                        <Suspense fallback={<FullPageSpinner />}>
+                            <Outlet />
+                        </Suspense>
+                    </div>
+                </main>
+            </div>
 
             {/* Mobile bottom tabs */}
             <nav
@@ -165,15 +253,18 @@ export function AppLayout() {
                         to={item.to}
                         end={item.end}
                         className={({ isActive }) =>
-                            cn('flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium', isActive ? 'text-primary' : 'text-muted')
+                            cn(
+                                'flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors duration-150',
+                                isActive ? 'text-pine' : 'text-muted hover:text-fg',
+                            )
                         }
                     >
-                        <item.icon className="h-5 w-5" aria-hidden />
+                        <item.icon className="h-5 w-5" strokeWidth={1.85} aria-hidden />
                         {item.label}
                     </NavLink>
                 ))}
-                <button type="button" onClick={() => setDrawer(true)} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted">
-                    <MoreHorizontal className="h-5 w-5" aria-hidden />
+                <button type="button" onClick={() => setDrawer(true)} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted hover:text-fg">
+                    <MoreHorizontal className="h-5 w-5" strokeWidth={1.85} aria-hidden />
                     Thêm
                 </button>
             </nav>

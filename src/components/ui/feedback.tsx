@@ -1,13 +1,15 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2, RefreshCw, Snowflake } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Button } from './button';
 
-type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
+type Tone = 'neutral' | 'primary' | 'pine' | 'accent' | 'success' | 'warning' | 'danger';
 
 const toneClass: Record<Tone, string> = {
     neutral: 'bg-surface-2 text-fg-2',
     primary: 'bg-primary-soft text-primary',
+    pine: 'bg-pine-soft text-pine',
+    accent: 'bg-accent-soft text-accent-text',
     success: 'bg-success-soft text-success',
     warning: 'bg-warning-soft text-warning',
     danger: 'bg-danger-soft text-danger',
@@ -31,9 +33,9 @@ export function Progress({ value, max = 100, className, label }: { value: number
             aria-valuemin={0}
             aria-valuemax={max}
             aria-valuenow={Math.round(value)}
-            className={cn('h-2 w-full overflow-hidden rounded-full bg-primary-soft', className)}
+            className={cn('h-2 w-full overflow-hidden rounded-full bg-pine-soft', className)}
         >
-            <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-pine transition-[width] duration-500" style={{ width: `${pct}%` }} />
         </div>
     );
 }
@@ -74,7 +76,12 @@ export function EmptyState({
 }) {
     return (
         <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
-            {icon && <div className="mb-3 rounded-xl bg-primary-soft p-3 text-primary">{icon}</div>}
+            {icon && (
+                <div className="relative mb-3 rounded-xl bg-primary-soft p-3 text-primary">
+                    {icon}
+                    <Snowflake className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-surface p-0.5 text-accent" strokeWidth={2} aria-hidden />
+                </div>
+            )}
             <h3 className="text-base font-semibold text-fg">{title}</h3>
             {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
             {action && <div className="mt-4">{action}</div>}
@@ -112,6 +119,8 @@ export function ErrorState({
 const alertIcon: Record<Tone, ReactNode> = {
     neutral: <Info className="h-4 w-4" aria-hidden />,
     primary: <Info className="h-4 w-4" aria-hidden />,
+    pine: <Info className="h-4 w-4" aria-hidden />,
+    accent: <Info className="h-4 w-4" aria-hidden />,
     success: <CheckCircle2 className="h-4 w-4" aria-hidden />,
     warning: <AlertTriangle className="h-4 w-4" aria-hidden />,
     danger: <AlertCircle className="h-4 w-4" aria-hidden />,

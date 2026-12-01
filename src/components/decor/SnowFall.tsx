@@ -1,0 +1,95 @@
+import { useEffect, useRef } from 'react';
+import { useSnow } from '@/providers/SnowProvider';
+
+type Flake = { x: number; y: number; r: number; vy: number; phase: number; sway: number; alpha: number };
+
+/**
+ * Light snowfall on a fixed canvas painted *behind* the page (z-index −1): flakes show
+ * on the page background between cards, never over text. Pauses while the tab is
+ * hidden, caps device-pixel ratio and flake count to stay cheap on phones.
+ */
+export function SnowFall() {
+    const { enabled } = useSnow();
+    const ref = useRef<HTMLCanvasElement>(null);
+
+    useEffect(() => {
+        if (!enabled) return;
+        const canvas = ref.current;
+        const ctx = canvas?.getContext('2d');
+        if (!canvas || !ctx) return;
+
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        let width = 0;
+        let height = 0;
+        let flakes: Flake[] = [];
+        let frame = 0;
+        let last = performance.now();
+
+        const spawn = (anywhere: boolean): Flake => ({
+            x: Math.random() * width,
+            y: anywhere ? Math.random() * height : -6,
+            r: 0.8 + Math.random() * 2,
+            vy: 0.25 + Math.random() * 0.55,
+            phase: Math.random() * Math.PI * 2,
+            sway: 0.2 + Math.random() * 0.5,
+            alpha: 0.35 + Math.random() * 0.45,
+        });
+
+        const resize = () => {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = Math.round(width * dpr);
+            canvas.height = Math.round(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const target = Math.round(Math.min(70, Math.max(18, (width * height) / 24_000)));
+            while (flakes.length < target) flakes.push(spawn(true));
+            flakes = flakes.slice(0, target);
+        };
+
+        const color = () => getComputedStyle(document.documentElement).getPropertyValue('--snow').trim() || '148 163 184';
+        let rgb = color();
+        const themeObserver = new MutationObserver(() => {
+            rgb = color();
+        });
+        themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+        const tick = (now: number) => {
+            const dt = Math.min(50, now - last) / 16.67;
+            last = now;
+            ctx.clearRect(0, 0, width, height);
+            for (const f of flakes) {
+                f.y += f.vy * dt;
+                f.phase += 0.012 * dt;
+                f.x += Math.sin(f.phase) * f.sway * 0.4 * dt;
+                if (f.y > height + 6) Object.assign(f, spawn(false));
+                ctx.fillStyle = `rgb(${rgb} / ${f.alpha})`;
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            frame = requestAnimationFrame(tick);
+        };
+
+        const onVisibility = () => {
+            cancelAnimationFrame(frame);
+            if (document.visibilityState === 'visible') {
+                last = performance.now();
+                frame = requestAnimationFrame(tick);
+            }
+        };
+
+        resize();
+        frame = requestAnimationFrame(tick);
+        window.addEventListener('resize', resize);
+        document.addEventListener('visibilitychange', onVisibility);
+        return () => {
+            cancelAnimationFrame(frame);
+            window.removeEventListener('resize', resize);
+            document.removeEventListener('visibilitychange', onVisibility);
+            themeObserver.disconnect();
+        };
+    }, [enabled]);
+
+    if (!enabled) return null;
+    return <canvas ref={ref} aria-hidden data-testid="snowfall" className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />;
+}

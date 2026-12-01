@@ -53,8 +53,8 @@ export function Tabs<T extends string>({
                         onClick={() => onChange(item.value)}
                         onKeyDown={(e) => onKey(e, index)}
                         className={cn(
-                            'inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                            selected ? 'bg-surface text-fg shadow-card' : 'text-muted hover:text-fg',
+                            'inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 text-sm font-semibold transition-colors duration-150',
+                            selected ? 'bg-surface text-pine shadow-card' : 'text-muted hover:text-fg',
                         )}
                     >
                         {item.label}

@@ -131,3 +131,15 @@ test('settings explain reminders and leaderboard visibility', async ({ page }) =
     await page.getByRole('switch', { name: 'Hiện tên trên bảng xếp hạng toàn hệ thống' }).click();
     expect(JSON.parse((await optIn).postData() ?? '{}')).toEqual({ leaderboard_opt_in: true });
 });
+
+test('snowfall sits behind content, can be turned off and stays off after reload', async ({ page }) => {
+    await page.goto('/');
+    const snow = page.getByTestId('snowfall');
+    await expect(snow).toBeAttached();
+    expect(await snow.evaluate((el) => ({ z: getComputedStyle(el).zIndex, events: getComputedStyle(el).pointerEvents }))).toEqual({ z: '-10', events: 'none' });
+    await page.getByRole('button', { name: 'Tắt hiệu ứng tuyết rơi' }).first().click();
+    await expect(snow).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('snowfall')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Bật hiệu ứng tuyết rơi' }).first()).toHaveAttribute('aria-pressed', 'false');
+});
