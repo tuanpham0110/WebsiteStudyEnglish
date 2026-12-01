@@ -204,9 +204,19 @@ export type UsageLimits = {
     voiceSessionSeconds: number;
 };
 
+export type PlanInfo = { plan: 'free' | 'pro'; currentPeriodEnd: string | null };
+
+export type PlanQuota = Pick<UsageLimits, 'chatPerDay' | 'assistPerDay' | 'evalPerDay' | 'voiceSecondsPerDay'>;
+
 export type AppConfigResponse = {
     features: FeatureFlags;
+    /** Effective limits for this user's plan. */
     limits: UsageLimits;
+    plan: PlanInfo;
+    /** Limits of each plan, for the pricing page. */
+    planLimits: { free: PlanQuota; pro: PlanQuota };
+    /** VAPID public key when Web Push reminders are configured. */
+    pushPublicKey: string | null;
     usage: {
         chat: number;
         assist: number;

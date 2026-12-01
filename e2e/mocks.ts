@@ -33,8 +33,8 @@ const today = new Date();
 const day = (offset: number) => new Date(today.getTime() - offset * 86_400_000).toISOString().slice(0, 10);
 
 export const fixtures = {
-    profile: { id: USER_ID, display_name: 'Linh', level: 'B1', role: 'admin', onboarded_at: '2026-10-01T00:00:00Z', created_at: '2026-10-01T00:00:00Z' },
-    settings: { theme: 'system', auto_correct: true, show_translation: false, tts_voice: null, tts_rate: 1, speaking_voice: 'Kore', timezone: 'Asia/Ho_Chi_Minh' },
+    profile: { id: USER_ID, display_name: 'Linh', level: 'B1', role: 'admin', onboarded_at: '2026-10-01T00:00:00Z', created_at: '2026-10-01T00:00:00Z', leaderboard_opt_in: false, friend_code: 'K7M2QXPA' },
+    settings: { theme: 'system', auto_correct: true, show_translation: false, tts_voice: null, tts_rate: 1, speaking_voice: 'Kore', timezone: 'Asia/Ho_Chi_Minh', desired_retention: 0.9, reminder_enabled: false, reminder_hour: 20 },
     preferences: { goals: ['communication', 'work'], daily_minutes: 20, explanation_language: 'vi', focus_skills: ['speaking', 'vocabulary'], placement_level: 'B1', placement_score: 64 },
     stats: {
         timezone: 'Asia/Ho_Chi_Minh',
@@ -60,7 +60,26 @@ export const fixtures = {
         features: { aiText: true, aiVoice: false, textModel: 'gemini-3.5-flash-lite', liveModel: null },
         limits: { chatPerDay: 60, assistPerDay: 40, evalPerDay: 15, aiPerMinute: 8, voiceSecondsPerDay: 900, voiceSessionSeconds: 300 },
         usage: { chat: 3, assist: 1, evaluation: 0, stt: 0, voice_sessions: 0, voice_seconds: 0, resets_at: new Date(Date.now() + 3600_000).toISOString() },
+        plan: { plan: 'free', currentPeriodEnd: null },
+        planLimits: {
+            free: { chatPerDay: 60, assistPerDay: 40, evalPerDay: 15, voiceSecondsPerDay: 900 },
+            pro: { chatPerDay: 200, assistPerDay: 120, evalPerDay: 40, voiceSecondsPerDay: 2700 },
+        },
+        pushPublicKey: null,
     },
+    billing: { enabled: true, price_vnd_month: 49000, bank_bin: '970436', bank_name: 'Vietcombank', account_number: '0123456789', account_name: 'NGUYEN VAN A', support_contact: 'support@example.com' },
+    pendingOrder: { id: '44444444-4444-4444-8444-444444444444', code: 'EAI7K2MQP', months: 1, amount_vnd: 49000, source: 'transfer', status: 'pending', user_reported_at: null, created_at: today.toISOString(), expires_at: new Date(today.getTime() + 3 * 86_400_000).toISOString(), paid_at: null, period_end: null },
+    leaderboard: {
+        scope: 'friends',
+        week_start: new Date(today.getTime() - 2 * 86_400_000).toISOString(),
+        week_end: new Date(today.getTime() + 5 * 86_400_000).toISOString(),
+        entries: [
+            { rank: 1, display_name: 'Minh', level: 'B2', xp: 340, is_me: false },
+            { rank: 2, display_name: 'Linh', level: 'B1', xp: 215, is_me: true },
+        ],
+        me: { xp: 215, rank: 2, opted_in: false },
+    },
+    friends: { friend_code: 'K7M2QXPA', friends: [{ user_id: '55555555-5555-4555-8555-555555555555', display_name: 'Minh', level: 'B2', since: today.toISOString() }], incoming: [{ user_id: '66666666-6666-4666-8666-666666666666', display_name: 'Hà', level: 'A2', created_at: today.toISOString() }], outgoing: [] },
     lessons: [
         {
             id: 'present-perfect',
@@ -110,6 +129,17 @@ export async function mockBackend(page: Page, overrides: Partial<Record<string, 
         speaking_sessions: [],
         speaking_transcripts: [],
         learning_progress: [],
+        billing_settings: [fixtures.billing],
+        payment_orders: [],
+        voice_clips: [],
+        push_subscriptions: [],
+        'rpc:get_my_plan': { plan: 'free', current_period_end: null, billing_enabled: true },
+        'rpc:get_leaderboard': fixtures.leaderboard,
+        'rpc:list_friends': fixtures.friends,
+        'rpc:send_friend_request': { ok: true, status: 'pending', display_name: 'Nam' },
+        'rpc:create_payment_order': { ok: true, order: fixtures.pendingOrder },
+        'rpc:admin_billing_overview': { orders: [{ ...fixtures.pendingOrder, display_name: 'Linh', user_ref: '11111111', admin_note: null, user_reported_at: today.toISOString() }], subscriptions: [], revenue_30d_vnd: 0 },
+        'rpc:admin_confirm_payment': { ok: true, period_end: new Date(today.getTime() + 30 * 86_400_000).toISOString() },
         'rpc:get_dashboard_stats': fixtures.stats,
         'rpc:admin_overview': {
             users_total: 12,

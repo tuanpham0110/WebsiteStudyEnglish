@@ -3,14 +3,14 @@ import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 
-export function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text, label = 'Sao chép' }: { text: string; label?: string }) {
     const [copied, setCopied] = useState(false);
     return (
         <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Sao chép"
-            title="Sao chép"
+            aria-label={label}
+            title={label}
             onClick={async () => {
                 try {
                     await navigator.clipboard.writeText(text);

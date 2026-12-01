@@ -1,7 +1,7 @@
 import type { ChatTurn, OutputSchema, Providers, RealtimeVoiceProvider, TextChatProvider, TextRequest } from '../ai/types';
 import { createApp, type AppDeps } from '../app';
 import type { AuthUser } from '../auth';
-import type { ConversationRow, MessageRow, Repo, SpeakingSessionRow } from '../data/repo';
+import type { ConversationRow, MessageRow, ReminderTarget, Repo, ServiceOps, SpeakingSessionRow } from '../data/repo';
 import { loadConfig, type Env } from '../env';
 import { ProviderError } from '../errors';
 import type { TranscriptLine } from '../../shared/schemas';
@@ -22,7 +22,22 @@ export class FakeDb {
     deletedUsers: string[] = [];
     quotaOverride: { allowed: boolean; reason?: string } | null = null;
     voiceOverride: { allowed: boolean; reason?: string } | null = null;
+    pro = new Set<string>();
+    pushTests = new Set<string>();
+    pushSubscriptions: (ReminderTarget & { user_id: string })[] = [];
+    reminderQueue: ReminderTarget[] = [];
+    pushResults: { id: string; status: number }[] = [];
+    quotaCalls: { kind: string; dailyLimit: number }[] = [];
     private seq = 0;
+
+    service(): ServiceOps {
+        return {
+            claimDueReminders: async (limit) => this.reminderQueue.splice(0, limit),
+            recordPushResults: async (results) => {
+                this.pushResults.push(...results);
+            },
+        };
+    }
 
     id() {
         this.seq += 1;
@@ -38,6 +53,7 @@ export class FakeDb {
         };
         return {
             async consumeQuota(i) {
+                db.quotaCalls.push({ kind: i.kind, dailyLimit: i.dailyLimit });
                 if (db.quotaOverride) return db.quotaOverride as never;
                 const used = db.usage.filter((u) => u.user_id === i.userId && u.kind === i.kind && u.status === 'ok').length;
                 if (used + i.units > i.dailyLimit) return { allowed: false, reason: 'user_daily', used, limit: i.dailyLimit };
@@ -111,6 +127,17 @@ export class FakeDb {
             },
             async deleteAuthUser(userId) {
                 db.deletedUsers.push(userId);
+            },
+            async getPlan(userId) {
+                return db.pro.has(userId) ? { plan: 'pro', current_period_end: '2027-01-01T00:00:00Z' } : { plan: 'free', current_period_end: null };
+            },
+            async claimPushTest(userId) {
+                if (db.pushTests.has(userId)) return false;
+                db.pushTests.add(userId);
+                return true;
+            },
+            async listPushSubscriptions() {
+                return db.pushSubscriptions.filter((s) => s.user_id === user.id).map(({ id, endpoint, p256dh, auth }) => ({ id, endpoint, p256dh, auth }));
             },
             async getConversation(id) {
                 return ownConversation(id);
@@ -203,7 +230,7 @@ export class FakeLive implements RealtimeVoiceProvider {
     }
 }
 
-export function makeTestApp(options: { env?: Env; providers?: Partial<Providers>; noDb?: boolean } = {}) {
+export function makeTestApp(options: { env?: Env; providers?: Partial<Providers>; noDb?: boolean; pushFetch?: typeof fetch } = {}) {
     const db = new FakeDb();
     const text = new FakeText();
     const live = new FakeLive();
@@ -221,6 +248,8 @@ export function makeTestApp(options: { env?: Env; providers?: Partial<Providers>
         verifyToken: options.noDb ? null : async (token) => USERS[token] ?? null,
         repoFor: options.noDb ? null : (token) => db.repoFor(token),
         providers: { text: config.aiTextEnabled ? text : null, live: config.aiVoiceEnabled ? live : null, stt: null, ...options.providers },
+        service: options.noDb ? null : db.service(),
+        pushFetch: options.pushFetch,
     };
     const app = createApp(() => deps);
     const request = (path: string, init: RequestInit & { token?: string; json?: unknown } = {}) => {

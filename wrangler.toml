@@ -31,3 +31,11 @@ LIMIT_GLOBAL_AI_PER_DAY = "900"
 LIMIT_GLOBAL_AI_PER_MINUTE = "10"
 LIMIT_GLOBAL_VOICE_SECONDS_PER_DAY = "7200"
 LIMIT_VOICE_CONCURRENT_GLOBAL = "3"
+# Pro plan per-user limits (bank transfer, confirmed by an admin). The whole-app
+# caps above are NOT raised for Pro, so the free Gemini quota stays protected.
+LIMIT_PRO_CHAT_PER_DAY = "200"
+LIMIT_PRO_ASSIST_PER_DAY = "120"
+LIMIT_PRO_EVAL_PER_DAY = "40"
+LIMIT_PRO_VOICE_SECONDS_PER_DAY = "2700"
+# Users handled per reminder dispatch run (max 15: Workers free plan allows 50 subrequests).
+PUSH_BATCH_USERS = "12"

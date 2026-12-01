@@ -146,3 +146,26 @@ Kế hoạch học và gợi ý trên Dashboard được tạo bằng **quy tắ
 - `/api/health` truy vấn DB với timeout 5 giây và trả 503 khi không truy cập được, để giám sát phát hiện project pause/sự cố. Không tự khôi phục dự án Supabase.
 - PWA chỉ cache shell công khai `/offline.html` cùng tài nguyên của nó. IndexedDB riêng chứa bài đọc/thẻ catalog được tải chủ động (25 mục). Không cache API, JWT, chat hay dữ liệu người học; tự luyện thẻ offline không đồng bộ SRS.
 - SRS vẫn là SM-2 đơn giản; nhãn `mastered` không còn loại từ khỏi lịch ôn. FSRS cần một dự án chuyển đổi và đánh giá riêng.
+
+## Bổ sung 01/12/2026
+
+| Tính năng | Thành phần | Điểm then chốt |
+|---|---|---|
+| FSRS | `src/lib/fsrs.ts` (ts-fsrs, FSRS-7) | Thẻ FSRS lưu nguyên dạng JSON trong `user_vocabulary.fsrs_card`; `due_at`, `interval_days`, `status` vẫn được đồng bộ cho Dashboard |
+| Bạn bè & xếp hạng | `send_friend_request`, `list_friends`, `get_leaderboard` (security definer) | `profiles` vẫn chỉ chủ sở hữu đọc được; tên người khác chỉ lộ qua hàm, chỉ cho người có quan hệ bạn bè hoặc đã bật hiển thị |
+| Gói Pro | `billing_settings`, `payment_orders`, `subscriptions` + hàm admin | Người dùng không ghi trực tiếp bảng nào; giá do DB tính; API lấy gói qua `user_plan()` để áp hạn mức `LIMIT_PRO_*`, trần toàn hệ thống giữ nguyên |
+| Nhắc học | `push_subscriptions`, `claim_due_reminders`, `server/push/webpush.ts`, `POST /api/push/dispatch` | Endpoint chỉ chấp nhận dịch vụ push đã biết (chống SSRF), claim nguyên tử theo ngày, ghi kết quả một lần mỗi lượt |
+| Đồng bộ ghi âm | `voice_clips` + bucket `voice-journal` | Phải có dòng metadata (bị giới hạn số lượng) trước khi policy Storage cho phép tải file lên `<uid>/<id>.wav` |
+
+```mermaid
+sequenceDiagram
+  participant Cron as pg_cron (Supabase)
+  participant API as /api/push/dispatch
+  participant DB as Postgres
+  participant PS as Dịch vụ push của trình duyệt
+  Cron->>API: POST (Bearer CRON_SECRET), 5 phút/lần
+  API->>DB: claim_due_reminders(12)
+  DB-->>API: thiết bị của người đến giờ nhắc, chưa học hôm nay
+  API->>PS: payload mã hóa aes128gcm + VAPID JWT
+  API->>DB: record_push_results (xóa thiết bị 404/410)
+```

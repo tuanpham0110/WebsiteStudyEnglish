@@ -13,6 +13,18 @@ Thông tin dưới đây được đọc từ trang chính thức ngày **10/10/
 | Dự phòng giọng nói | Web Speech API của trình duyệt | — | 0 đ |
 | Domain | `*.pages.dev` kèm HTTPS | — | 0 đ (domain riêng là tùy chọn) |
 | Email xác minh / đặt lại mật khẩu | SMTP riêng | **Cần chọn** | Xem mục Supabase |
+| Thông báo nhắc học | Web Push chuẩn (VAPID tự tạo) qua dịch vụ push của trình duyệt | — | 0 đ |
+| Lịch gửi nhắc học | Supabase pg_cron + pg_net | Free | 0 đ |
+| Đồng bộ nhật ký giọng nói | Supabase Storage (bucket riêng tư) | Free (1 GB) | 0 đ |
+| Thu tiền gói Pro | Chuyển khoản ngân hàng + VietQR sinh tại trình duyệt | — | 0 đ phí cổng thanh toán |
+
+## Bổ sung 01/12/2026
+
+- **Web Push**: mã hóa (RFC 8291) và chữ ký VAPID (RFC 8292) tự cài bằng WebCrypto trong Worker; không dùng dịch vụ push trả phí. Dịch vụ push của trình duyệt (FCM, Mozilla, Apple, Microsoft) miễn phí với người gửi.
+- **Workers Free**: tối đa **50 subrequest** mỗi lần gọi; vì vậy mỗi lượt gửi nhắc học xử lý tối đa 12 người × 3 thiết bị. Lịch 5 phút/lần dùng khoảng 288 request/ngày (rất nhỏ so với 100.000).
+- **Supabase Storage Free 1 GB**: mỗi bản ghi tối đa 0,6 MB (WAV 16 kHz, ≤ 15 giây); 20 bản/người (Pro 60) → tối đa ~12 MB/người dùng free. Khoảng 80 người dùng dùng hết hạn mức đồng bộ sẽ chạm 1 GB; gói Free không tự tính tiền mà hạn chế dịch vụ. Theo dõi ở Storage → Usage, giảm giới hạn trong migration nếu cần.
+- **VietQR**: payload EMVCo sinh tại trình duyệt (đã kiểm tra trùng khớp với payload mẫu công khai), không gọi dịch vụ QR bên ngoài. Thanh toán do quản trị viên xác nhận thủ công, nên không có phí cổng thanh toán.
+- **Gemini chỉ dùng free tier**: xem [DEPLOYMENT.md §4.2](DEPLOYMENT.md#42-gemini-chỉ-dùng-gói-miễn-phí-không-phát-sinh-phí). Theo [trang Billing](https://ai.google.dev/gemini-api/docs/billing) và [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), project không bật billing bị từ chối (429) khi vượt hạn mức chứ không bị tính tiền. Gói Pro không nâng trần toàn hệ thống.
 
 ## Google Gemini API
 
@@ -90,3 +102,10 @@ Theo dõi chi phí thật trong Google Cloud Billing; ứng dụng chỉ đo đ�
 | `LIMIT_GLOBAL_AI_PER_DAY` | 900 | trần yêu cầu AI toàn hệ thống / ngày |
 | `LIMIT_GLOBAL_VOICE_SECONDS_PER_DAY` | 7200 | trần giây nói toàn hệ thống / ngày |
 | `LIMIT_VOICE_CONCURRENT_GLOBAL` | 3 | số phiên nói đồng thời toàn hệ thống |
+| `LIMIT_PRO_CHAT_PER_DAY` | 200 | như trên, cho gói Pro |
+| `LIMIT_PRO_ASSIST_PER_DAY` | 120 | như trên, cho gói Pro |
+| `LIMIT_PRO_EVAL_PER_DAY` | 40 | như trên, cho gói Pro |
+| `LIMIT_PRO_VOICE_SECONDS_PER_DAY` | 2700 | như trên, cho gói Pro |
+| `PUSH_BATCH_USERS` | 12 | số người mỗi lượt gửi nhắc học (1–15) |
+
+Secret mới (đặt bằng `wrangler pages secret put`): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`. Thiếu bất kỳ biến nào thì nhắc học tắt và trang Cài đặt báo rõ.

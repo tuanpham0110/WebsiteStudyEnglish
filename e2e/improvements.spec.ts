@@ -37,7 +37,7 @@ test('voice journal retains an opt-in recording after reload without uploading i
     await mockBackend(page,{ lessons: [{ ...fixtures.lessons[0],kind: 'pronunciation',content: { sentences: [{ text: 'Think about the future.' }],tipsVi: 'Speak clearly.' } }] });
     await signIn(page);
     let uploads = 0;
-    page.on('request',(request) => { if (/\/api\/(stt|pronunciation)/.test(request.url())) uploads++; });
+    page.on('request',(request) => { if (/\/api\/(stt|pronunciation)|\/storage\/v1\/object|\/rest\/v1\/voice_clips/.test(request.url()) && request.method() !== 'GET') uploads++; });
     await page.addInitScript(() => {
         Object.defineProperty(navigator.mediaDevices,'getUserMedia',{ configurable: true,value: async () => {
             const context = new AudioContext(); await context.resume();
@@ -50,7 +50,8 @@ test('voice journal retains an opt-in recording after reload without uploading i
     await page.goto('/app/pronunciation');
     await page.getByRole('button',{ name: 'Ghi và lưu trên thiết bị' }).click();
     await expect(page.getByRole('button',{ name: 'Dừng và lưu bản ghi' })).toBeVisible();
-    await page.waitForTimeout(700);
+    // Long enough above the 0.4 s minimum even when the AudioWorklet starts slowly.
+    await page.waitForTimeout(1500);
     await page.getByRole('button',{ name: 'Dừng và lưu bản ghi' }).click();
     await expect(page.getByText('Đã lưu giọng nói trên thiết bị này.')).toBeVisible();
     await expect(page.locator('audio')).toHaveCount(1);

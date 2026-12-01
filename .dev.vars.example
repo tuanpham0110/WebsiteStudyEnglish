@@ -19,3 +19,11 @@ AZURE_SPEECH_KEY=
 # Turn on cost-incurring features locally (defaults in wrangler.toml are "false").
 AI_TEXT_ENABLED=true
 AI_VOICE_ENABLED=true
+
+# Web Push study reminders (free: browser push services + your own VAPID key).
+# Generate with `npm run gen:vapid`. In production set these as Cloudflare secrets.
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=mailto:admin@example.com
+# Shared secret the scheduler sends as "Authorization: Bearer <CRON_SECRET>" (≥ 32 chars).
+CRON_SECRET=

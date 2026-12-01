@@ -12,6 +12,8 @@ export type Profile = {
     role: 'user' | 'admin';
     onboarded_at: string | null;
     created_at: string;
+    leaderboard_opt_in: boolean;
+    friend_code: string;
 };
 
 export type UserSettings = {
@@ -22,6 +24,9 @@ export type UserSettings = {
     tts_rate: number;
     speaking_voice: string;
     timezone: string;
+    desired_retention: number;
+    reminder_enabled: boolean;
+    reminder_hour: number;
 };
 
 export type LearningPreferences = {
@@ -41,7 +46,7 @@ export function useProfile() {
         staleTime: 60_000,
         queryFn: async () =>
             unwrap(
-                await db().from('profiles').select('id, display_name, level, role, onboarded_at, created_at').eq('id', user!.id).single(),
+                await db().from('profiles').select('id, display_name, level, role, onboarded_at, created_at, leaderboard_opt_in, friend_code').eq('id', user!.id).single(),
             ) as Profile,
     });
 }
@@ -56,11 +61,17 @@ export function useSettings() {
             const row = unwrap(
                 await db()
                     .from('user_settings')
-                    .select('theme, auto_correct, show_translation, tts_voice, tts_rate, speaking_voice, timezone')
+                    .select('theme, auto_correct, show_translation, tts_voice, tts_rate, speaking_voice, timezone, desired_retention, reminder_enabled, reminder_hour')
                     .eq('user_id', user!.id)
                     .single(),
             ) as UserSettings;
-            return { ...row, tts_rate: Number(row.tts_rate) };
+            return {
+                ...row,
+                tts_rate: Number(row.tts_rate),
+                desired_retention: Number(row.desired_retention ?? 0.9),
+                reminder_enabled: Boolean(row.reminder_enabled),
+                reminder_hour: Number(row.reminder_hour ?? 20),
+            };
         },
     });
 }
@@ -97,7 +108,7 @@ export function useUpdateProfile() {
     const { user } = useAuth();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: async (patch: Partial<Pick<Profile, 'display_name' | 'level' | 'onboarded_at'>>) => {
+        mutationFn: async (patch: Partial<Pick<Profile, 'display_name' | 'level' | 'onboarded_at' | 'leaderboard_opt_in'>>) => {
             unwrap(await db().from('profiles').update(patch).eq('id', user!.id));
         },
         onSuccess: () => qc.invalidateQueries({ queryKey: ['profile', user?.id] }),

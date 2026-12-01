@@ -13,6 +13,7 @@ import { errorMessage } from '@/lib/api';
 import { browserTimezone } from '@/lib/format';
 import { browserTTS, loadVoices } from '@/lib/speech/tts';
 import { useTheme, type ThemePreference } from '@/providers/ThemeProvider';
+import { CommunitySettings, ReminderSettings, ReviewSettings } from './ExtraSettings';
 
 function timezones(): string[] {
     try {
@@ -141,6 +142,10 @@ export default function SettingsPage() {
                 </CardBody>
             </Card>
 
+            <ReviewSettings settings={s} />
+            <ReminderSettings settings={s} />
+            <CommunitySettings />
+
             <Card>
                 <CardHeader title="Múi giờ" description="Dùng để tính chuỗi ngày học và mục tiêu hôm nay." />
                 <CardBody className="flex flex-wrap items-center gap-3">
@@ -189,7 +194,7 @@ export default function SettingsPage() {
             <Card>
                 <CardHeader title="Quyền riêng tư" />
                 <CardBody className="text-sm text-fg-2">
-                    Ứng dụng không lưu file âm thanh. Bản ghi văn bản của phiên luyện nói có thể xóa trong trang{' '}
+                    Máy chủ chỉ lưu âm thanh khi bạn chủ động đồng bộ bản ghi trong Nhật ký giọng nói (xóa được bất cứ lúc nào). Bản ghi văn bản của phiên luyện nói có thể xóa trong trang{' '}
                     <Link to="/app/progress" className="text-primary hover:underline">
                         Tiến độ
                     </Link>

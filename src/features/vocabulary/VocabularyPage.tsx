@@ -15,7 +15,7 @@ import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { useLearnerContext } from '@/hooks/useUserData';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { isDue } from '@/lib/srs';
+import { isDue } from '@/lib/fsrs';
 import { TOPIC_LABEL, useCatalog, useTrackedWords, useVocabMutations, type TrackedWord, type VocabWord } from './api';
 import { ReviewDeck } from './ReviewDeck';
 import { VocabQuiz } from './VocabQuiz';

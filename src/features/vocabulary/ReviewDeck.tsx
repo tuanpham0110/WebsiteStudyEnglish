@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PartyPopper, RotateCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -8,9 +8,10 @@ import { EmptyState, Progress } from '@/components/ui/feedback';
 import { SpeakButton } from '@/components/common/SpeakButton';
 import { errorMessage } from '@/lib/api';
 import { logProgress } from '@/lib/progress';
-import { isDue, previewIntervals, type SrsRating } from '@/lib/srs';
+import { cardFor, getScheduler, isDue, previewLabels, type SrsRating } from '@/lib/fsrs';
+import { useSettings } from '@/hooks/useUserData';
 import { useAuth } from '@/providers/AuthProvider';
-import { useVocabMutations, type TrackedWord } from './api';
+import { fetchReviewHistory, needsHistory, useVocabMutations, type TrackedWord } from './api';
 
 const RATINGS: { value: SrsRating; label: string; className: string }[] = [
     { value: 0, label: 'Quên', className: 'border-danger/40 text-danger hover:bg-danger-soft' },
@@ -28,6 +29,16 @@ export function ReviewDeck({ words }: { words: TrackedWord[] }) {
     const [index, setIndex] = useState(0);
     const [flipped, setFlipped] = useState(false);
     const [reviewed, setReviewed] = useState(0);
+    const retention = useSettings().data?.desired_retention ?? 0.9;
+    const scheduler = useQuery({ queryKey: ['fsrs-scheduler', retention], staleTime: Infinity, queryFn: () => getScheduler(retention) });
+    const current = queue[index] as TrackedWord | undefined;
+    // Words scheduled before FSRS: replay their saved ratings once.
+    const history = useQuery({
+        queryKey: ['vocab-history', current?.vocabulary_id],
+        enabled: Boolean(user && current && needsHistory(current)),
+        staleTime: Infinity,
+        queryFn: () => fetchReviewHistory(user!.id, current!.vocabulary_id),
+    });
 
     if (queue.length === 0) {
         return (
@@ -44,10 +55,12 @@ export function ReviewDeck({ words }: { words: TrackedWord[] }) {
     }
 
     const card = queue[index];
-    const preview = previewIntervals(card);
+    const historyReady = !needsHistory(card) || history.isSuccess;
+    const pastReviews = needsHistory(card) ? history.data : [];
+    const preview = scheduler.data && historyReady ? previewLabels(scheduler.data, cardFor(scheduler.data, card, pastReviews)) : null;
     const rate = async (rating: SrsRating) => {
         try {
-            await review.mutateAsync({ entry: card, rating, mode: 'flashcard' });
+            await review.mutateAsync({ entry: card, rating, mode: 'flashcard', history: pastReviews });
             const count = reviewed + 1;
             setReviewed(count);
             setFlipped(false);
@@ -95,12 +108,12 @@ export function ReviewDeck({ words }: { words: TrackedWord[] }) {
                         <button
                             key={r.value}
                             type="button"
-                            disabled={review.isPending}
+                            disabled={review.isPending || !preview}
                             onClick={() => void rate(r.value)}
                             className={`rounded-lg border bg-surface px-2 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${r.className}`}
                         >
                             {r.label}
-                            <span className="block text-xs font-normal opacity-80">{preview[r.value]}</span>
+                            <span className="block text-xs font-normal opacity-80">{preview ? preview[r.value] : '…'}</span>
                         </button>
                     ))}
                 </div>

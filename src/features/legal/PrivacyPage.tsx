@@ -2,7 +2,7 @@ import { LegalLayout } from './LegalLayout';
 
 export default function PrivacyPage() {
     return (
-        <LegalLayout title="Chính sách quyền riêng tư" updated="08/11/2026">
+        <LegalLayout title="Chính sách quyền riêng tư" updated="01/12/2026">
             <p>
                 Trang này giải thích EnglishAI thu thập dữ liệu gì, dùng vào việc gì và bạn kiểm soát dữ liệu của mình như thế nào. Người vận hành
                 trang cần bổ sung thông tin liên hệ chính thức trước khi mở cho công chúng.
@@ -14,18 +14,31 @@ export default function PrivacyPage() {
                 <li>Dữ liệu học tập: thời gian học, bài đã làm, kết quả bài tập, từ vựng và lịch ôn tập.</li>
                 <li>Nội dung hội thoại: tin nhắn trong AI Chat/nhập vai và bản ghi văn bản (transcript) của phiên luyện nói.</li>
                 <li>Siêu dữ liệu sử dụng: số lượt dùng AI, thời lượng phiên nói, trạng thái lỗi — không bao gồm nội dung tin nhắn hay âm thanh.</li>
+                <li>
+                    Cộng đồng: mã bạn bè, danh sách bạn bè và lời mời. Người đã kết bạn thấy tên hiển thị, trình độ và điểm tuần của nhau. Bảng xếp hạng toàn hệ thống chỉ hiện bạn
+                    khi bạn bật trong Cài đặt (mặc định tắt). Email không bao giờ hiển thị cho người khác.
+                </li>
+                <li>Thông báo đẩy: địa chỉ đăng ký thông báo của từng thiết bị bạn bật, giờ nhắc và múi giờ.</li>
+                <li>
+                    Gói Pro: đơn hàng (mã đơn, số tháng, số tiền, trạng thái, thời điểm), thời hạn gói. Khi xóa tài khoản, đơn hàng được giữ lại không kèm danh tính để phục vụ đối soát
+                    kế toán.
+                </li>
             </ul>
 
             <h2>2. Âm thanh</h2>
             <p>
-                EnglishAI <strong>không lưu file âm thanh trên máy chủ</strong>. Trong chế độ luyện nói realtime, âm thanh được truyền trực tiếp từ trình duyệt tới
+                EnglishAI <strong>không lưu file âm thanh trên máy chủ</strong>, trừ những bản ghi nhật ký mà bạn tự chọn “Đồng bộ lên tài khoản” (mục dưới). Trong chế độ luyện nói realtime, âm thanh được truyền trực tiếp từ trình duyệt tới
                 nhà cung cấp AI để xử lý và không đi qua máy chủ của chúng tôi. Âm thanh trả lời của AI chỉ được giữ tạm trong bộ nhớ trình duyệt để
                 bạn nghe lại, và mất khi đóng trang. Micro chỉ bật khi bạn bắt đầu phiên và được tắt ngay khi kết thúc.
             </p>
             <p>
                 Khi dùng nhận dạng phía máy chủ hoặc chấm âm học Azure, bản thu đi qua API của EnglishAI tới dịch vụ xử lý và không được lưu thành file trên máy chủ.
                 Nhật ký giọng nói là tính năng riêng: chỉ khi bạn nhấn “Ghi và lưu trên thiết bị”, bản thu mới được lưu trong trình duyệt, theo tài khoản đang đăng nhập.
-                Bản thu nhật ký không được tải lên; bạn có thể nghe, tải WAV hoặc xóa. Giới hạn là 100 bản hoặc 32 MB mỗi tài khoản trên thiết bị. Xóa dữ liệu trình duyệt có thể làm mất bản thu.
+                Bản thu nhật ký không được tải lên trừ khi bạn nhấn “Đồng bộ lên tài khoản” cho từng bản; bạn có thể nghe, tải WAV hoặc xóa. Giới hạn là 100 bản hoặc 32 MB mỗi tài khoản trên thiết bị. Xóa dữ liệu trình duyệt có thể làm mất bản thu.
+            </p>
+            <p>
+                Bản ghi đã đồng bộ được lưu trong kho riêng tư (Supabase Storage) trong thư mục của tài khoản bạn, chỉ bạn tải được; tối đa 20 bản (60 với gói Pro). Bạn xóa được
+                từng bản bất cứ lúc nào; khi xóa tài khoản, toàn bộ bản ghi đồng bộ bị xóa.
             </p>
 
             <h2>3. Bên thứ ba xử lý dữ liệu</h2>
@@ -42,6 +55,11 @@ export default function PrivacyPage() {
                     Xem <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">điều khoản xử lý dữ liệu của Google</a>. Vì vậy,{' '}
                     <strong>đừng nhập thông tin nhạy cảm</strong> (số giấy tờ, mật khẩu, dữ liệu sức khỏe…) vào các tính năng AI.
                 </li>
+                <li>
+                    <strong>Dịch vụ thông báo của trình duyệt</strong> (Google FCM với Chrome/Edge trên Android, Mozilla, Apple, Microsoft) — chỉ khi bạn bật nhắc học. Nội dung
+                    thông báo được mã hóa đầu-cuối tới trình duyệt; dịch vụ này thấy thời điểm gửi và địa chỉ đăng ký thiết bị.
+                </li>
+                <li><strong>Ngân hàng</strong> — khi mua gói Pro bằng chuyển khoản, giao dịch đi qua ngân hàng của bạn và của người vận hành; EnglishAI không nhận hay lưu thông tin thẻ/tài khoản của bạn.</li>
                 <li><strong>Microsoft Azure Speech</strong> — xử lý bản thu để chấm độ chính xác, độ trôi chảy và âm vị, chỉ khi quản trị viên bật dịch vụ chấm âm học.</li>
                 <li><strong>Nguồn audio bài học</strong> — trình duyệt tải bản thu từ địa chỉ do quản trị viên cung cấp; máy chủ cung cấp audio có thể nhận thông tin kết nối như địa chỉ IP.</li>
                 <li>

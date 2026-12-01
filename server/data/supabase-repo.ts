@@ -1,6 +1,21 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { AppConfig } from '../env';
-import type { ConversationRow, Repo, SpeakingSessionRow } from './repo';
+import type { ConversationRow, PushSubscriptionRow, ReminderTarget, Repo, ServiceOps, SpeakingSessionRow } from './repo';
+
+const VOICE_BUCKET = 'voice-journal';
+
+export function createServiceOps(config: SupabaseConfig): ServiceOps {
+    const admin = adminClient(config);
+    return {
+        async claimDueReminders(limitUsers) {
+            return (check('claim_due_reminders', await admin.rpc('claim_due_reminders', { p_limit: limitUsers })) ?? []) as ReminderTarget[];
+        },
+        async recordPushResults(results) {
+            if (results.length === 0) return;
+            check('record_push_results', await admin.rpc('record_push_results', { p_results: results }));
+        },
+    };
+}
 
 type SupabaseConfig = NonNullable<AppConfig['supabase']>;
 
@@ -182,8 +197,32 @@ export function createSupabaseRepo(config: SupabaseConfig, accessToken: string):
         },
 
         async deleteAuthUser(userId) {
+            // Storage files are not removed by the row cascade; delete them first.
+            for (let round = 0; round < 10; round++) {
+                const listed = await admin.storage.from(VOICE_BUCKET).list(userId, { limit: 100 });
+                if (listed.error) {
+                    // A missing bucket means nothing was ever uploaded.
+                    if (/not found/i.test(listed.error.message)) break;
+                    throw new DbError('list_voice_clips', listed.error.message);
+                }
+                if (!listed.data?.length) break;
+                const removed = await admin.storage.from(VOICE_BUCKET).remove(listed.data.map((f) => `${userId}/${f.name}`));
+                if (removed.error) throw new DbError('remove_voice_clips', removed.error.message);
+            }
             const { error } = await admin.auth.admin.deleteUser(userId);
             if (error) throw new DbError('delete_user', error.message);
+        },
+
+        async getPlan(userId) {
+            return check('user_plan', await admin.rpc('user_plan', { p_user: userId }));
+        },
+
+        async claimPushTest(userId) {
+            return Boolean(check('claim_push_test', await admin.rpc('claim_push_test', { p_user: userId })));
+        },
+
+        async listPushSubscriptions() {
+            return (check('list_push', await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').limit(10)) ?? []) as PushSubscriptionRow[];
         },
 
         async getConversation(id) {

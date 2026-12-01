@@ -13,7 +13,7 @@ Chi phí khởi đầu có thể là **0 đ** với gói miễn phí của Cloud
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Giao diện 18 trang, responsive, sáng/tối | Hoạt động | Kiểm thử e2e trên desktop và mobile |
+| Giao diện 20 trang, responsive, sáng/tối | Hoạt động | Kiểm thử e2e trên desktop và mobile |
 | Schema DB, RLS, quota, migrations, seed | Hoạt động | Kiểm thử trên PostgreSQL thật (PGlite); cần chạy trên Supabase của bạn |
 | API (chat streaming, đánh giá, phiên nói, xóa tài khoản) | Hoạt động | Kiểm thử trong runtime Workers (`wrangler pages dev`) |
 | Đường ống realtime voice trong trình duyệt | Hoạt động | Kiểm thử với micro giả + server giả lập giao thức Gemini Live |
@@ -21,6 +21,13 @@ Chi phí khởi đầu có thể là **0 đ** với gói miễn phí của Cloud
 | Supabase thật (đăng ký, RLS hai tài khoản) | **Chờ cấu hình** | Cần project Supabase; chạy `npm run test:rls:remote` |
 | Email xác minh / đặt lại mật khẩu | **Chờ cấu hình** | SMTP mặc định của Supabase chỉ gửi 2 email/giờ và chỉ tới email thành viên team |
 | URL công khai | **Chưa deploy** | Cần tài khoản Cloudflare của bạn — xem [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| Ôn từ bằng FSRS (ts-fsrs, FSRS-7) | Hoạt động | Từ cũ chuyển sang bằng cách phát lại lịch sử ôn; chỉnh tỉ lệ nhớ mục tiêu trong Cài đặt |
+| Bạn bè (mã 8 ký tự) + bảng xếp hạng tuần | Hoạt động | Bảng toàn hệ thống chỉ hiện người tự bật; XP giới hạn mỗi ngày |
+| Gói Pro 49.000 đ/tháng (chuyển khoản VietQR, admin duyệt) | Hoạt động | **Chờ cấu hình** tài khoản nhận tiền trong Quản trị; quét QR thử trước khi mở bán |
+| Nhắc học bằng Web Push | Hoạt động | **Chờ cấu hình** khóa VAPID + lịch pg_cron — [DEPLOYMENT §4.3](docs/DEPLOYMENT.md#43-nhắc-học-bằng-thông-báo-đẩy) |
+| Đồng bộ nhật ký giọng nói giữa thiết bị | Hoạt động | Supabase Storage riêng tư, 20 bản (Pro 60) |
+
+**Chỉ dùng Gemini miễn phí:** tạo API key trong project Google Cloud **không liên kết billing** để vượt hạn mức chỉ bị từ chối (HTTP 429), không bị tính tiền — làm theo [DEPLOYMENT §4.2](docs/DEPLOYMENT.md#42-gemini-chỉ-dùng-gói-miễn-phí-không-phát-sinh-phí).
 
 Các tính năng AI **tắt mặc định** (`AI_TEXT_ENABLED`, `AI_VOICE_ENABLED` = `false`) cho đến khi bạn bật và cấu hình khóa. Khi tắt, giao diện báo rõ "chưa được bật" thay vì hiển thị kết quả giả.
 
@@ -48,6 +55,7 @@ Không có Supabase vẫn mở được trang giới thiệu; các trang cần �
 | `npm run smoke:gemini` | Kiểm tra Gemini thật (text, JSON, ephemeral token, phiên Live) |
 | `npm run test:rls:remote` | Kiểm tra RLS với 2 tài khoản thật trên Supabase của bạn |
 | `npm run gen:seed` | Sinh lại migration nội dung từ `content/*.mjs` |
+| `npm run gen:vapid` | Sinh khóa VAPID + `CRON_SECRET` cho nhắc học |
 | `npm run deploy` | Build + `wrangler pages deploy` |
 
 ## Tài liệu

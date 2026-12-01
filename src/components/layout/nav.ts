@@ -13,6 +13,8 @@ import {
     SpellCheck,
     User,
     AudioLines,
+    Crown,
+    Trophy,
     type LucideIcon,
 } from 'lucide-react';
 
@@ -43,6 +45,8 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         title: 'Cá nhân',
         items: [
             { to: '/app/progress', label: 'Tiến độ', icon: BarChart3 },
+            { to: '/app/community', label: 'Cộng đồng', icon: Trophy },
+            { to: '/app/pro', label: 'Gói Pro', icon: Crown },
             { to: '/app/profile', label: 'Hồ sơ', icon: User },
             { to: '/app/settings', label: 'Cài đặt', icon: Settings },
         ],

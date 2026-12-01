@@ -57,6 +57,15 @@ export type UsageToday = {
     resets_at: string;
 };
 
+export type PushSubscriptionRow = { id: string; endpoint: string; p256dh: string; auth: string };
+export type ReminderTarget = PushSubscriptionRow & { user_id: string; words_due: number };
+
+/** Server-only operations not tied to a signed-in user (scheduled jobs). */
+export interface ServiceOps {
+    claimDueReminders(limitUsers: number): Promise<ReminderTarget[]>;
+    recordPushResults(results: { id: string; status: number }[]): Promise<void>;
+}
+
 /**
  * Data access used by the API. Methods marked (RLS) run as the signed-in user,
  * so Postgres policies enforce ownership; (service) methods use the secret key
@@ -109,7 +118,11 @@ export interface Repo {
     appendTranscripts(userId: string, sessionId: string, lines: TranscriptLine[]): Promise<void>;
     listTranscripts(userId: string, sessionId: string): Promise<TranscriptLine[]>;
     saveSessionReport(userId: string, sessionId: string, report: unknown): Promise<void>;
+    /** Removes the user's Storage files, then the auth user (DB rows cascade). */
     deleteAuthUser(userId: string): Promise<void>;
+    getPlan(userId: string): Promise<{ plan: 'free' | 'pro'; current_period_end: string | null }>;
+    /** At most one test notification per minute; false when rate limited. */
+    claimPushTest(userId: string): Promise<boolean>;
 
     // (RLS)
     getConversation(id: string): Promise<ConversationRow | null>;
@@ -125,6 +138,7 @@ export interface Repo {
     setMessageTranslation(messageId: string, translation: string): Promise<boolean>;
     saveConversationReport(conversationId: string, report: unknown): Promise<void>;
     usageToday(): Promise<UsageToday>;
+    listPushSubscriptions(): Promise<PushSubscriptionRow[]>;
     insertProgress(input: {
         userId: string;
         activity: 'writing' | 'chat' | 'roleplay';

@@ -1,5 +1,5 @@
 // Cache only this public offline shell. Authenticated responses are never cached.
-const CACHE = 'englishai-offline-shell-v1';
+const CACHE = 'englishai-offline-shell-v2';
 const SHELL = ['/offline.html','/offline.js','/offline.css','/favicon.svg','/manifest.webmanifest'];
 self.addEventListener('install',(event) => {
     event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -18,4 +18,29 @@ self.addEventListener('fetch',(event) => {
             return cached || new Response('Chưa tải thư viện offline. Hãy kết nối mạng để thử lại.',{ status: 503 });
         }));
     }
+});
+
+// Study reminders (Web Push). The payload is JSON {title, body, url, tag} encrypted
+// by the server; only same-origin paths are opened.
+self.addEventListener('push',(event) => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+    const title = typeof data.title === 'string' ? data.title.slice(0,80) : 'EnglishAI';
+    const url = typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : '/app';
+    event.waitUntil(self.registration.showNotification(title,{
+        body: typeof data.body === 'string' ? data.body.slice(0,200) : 'Đến giờ học tiếng Anh rồi.',
+        icon: '/favicon.svg',
+        badge: '/favicon.svg',
+        tag: typeof data.tag === 'string' ? data.tag : 'englishai',
+        data: { url },
+    }));
+});
+self.addEventListener('notificationclick',(event) => {
+    event.notification.close();
+    const url = new URL((event.notification.data && event.notification.data.url) || '/app', self.location.origin).href;
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+        const existing = windows.find((w) => w.url.startsWith(self.location.origin));
+        if (existing) return existing.focus().then((w) => w.navigate ? w.navigate(url) : w);
+        return self.clients.openWindow(url);
+    }));
 });

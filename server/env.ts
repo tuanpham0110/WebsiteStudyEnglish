@@ -28,6 +28,20 @@ export type Env = {
     LIMIT_GLOBAL_AI_PER_MINUTE?: string;
     LIMIT_GLOBAL_VOICE_SECONDS_PER_DAY?: string;
     LIMIT_VOICE_CONCURRENT_GLOBAL?: string;
+
+    // Pro plan (bank transfer confirmed by an admin). Global caps still apply to everyone.
+    LIMIT_PRO_CHAT_PER_DAY?: string;
+    LIMIT_PRO_ASSIST_PER_DAY?: string;
+    LIMIT_PRO_EVAL_PER_DAY?: string;
+    LIMIT_PRO_VOICE_SECONDS_PER_DAY?: string;
+
+    // Web Push (VAPID). Generate with `npm run gen:vapid`.
+    VAPID_PUBLIC_KEY?: string;
+    VAPID_PRIVATE_KEY?: string;
+    VAPID_SUBJECT?: string;
+    // Shared secret for the scheduled reminder dispatcher (POST /api/push/dispatch).
+    CRON_SECRET?: string;
+    PUSH_BATCH_USERS?: string;
 };
 
 export type Limits = {
@@ -43,6 +57,8 @@ export type Limits = {
     voiceConcurrentGlobal: number;
 };
 
+export type PlanLimits = Pick<Limits, 'chatPerDay' | 'assistPerDay' | 'evalPerDay' | 'voiceSecondsPerDay'>;
+
 export type AppConfig = {
     azureSpeech: { apiKey: string; endpoint: string } | null;
     supabase: { url: string; publishableKey: string; secretKey: string } | null;
@@ -57,6 +73,10 @@ export type AppConfig = {
     aiVoiceEnabled: boolean;
     allowedOrigins: string[];
     limits: Limits;
+    proLimits: PlanLimits;
+    push: { publicKey: string; privateKey: string; subject: string } | null;
+    cronSecret: string | null;
+    pushBatchUsers: number;
 };
 
 const MODEL_ID = /^[a-z0-9][a-z0-9.\-]{2,80}$/;
@@ -119,5 +139,21 @@ export function loadConfig(env: Env): AppConfig {
             globalVoiceSecondsPerDay: int(env.LIMIT_GLOBAL_VOICE_SECONDS_PER_DAY, 7200, 0, 10_000_000),
             voiceConcurrentGlobal: int(env.LIMIT_VOICE_CONCURRENT_GLOBAL, 3, 0, 1000),
         },
+        proLimits: {
+            chatPerDay: int(env.LIMIT_PRO_CHAT_PER_DAY, 200, 0, 10_000),
+            assistPerDay: int(env.LIMIT_PRO_ASSIST_PER_DAY, 120, 0, 10_000),
+            evalPerDay: int(env.LIMIT_PRO_EVAL_PER_DAY, 40, 0, 10_000),
+            voiceSecondsPerDay: int(env.LIMIT_PRO_VOICE_SECONDS_PER_DAY, 2700, 0, 86_400),
+        },
+        push:
+            /^[A-Za-z0-9_-]{87}$/.test(env.VAPID_PUBLIC_KEY ?? '') &&
+            /^[A-Za-z0-9_-]{43}$/.test(env.VAPID_PRIVATE_KEY ?? '') &&
+            /^(mailto:[^\s@]+@[^\s@]+|https:\/\/\S+)$/.test(env.VAPID_SUBJECT ?? '')
+                ? { publicKey: env.VAPID_PUBLIC_KEY!, privateKey: env.VAPID_PRIVATE_KEY!, subject: env.VAPID_SUBJECT! }
+                : null,
+        cronSecret: (env.CRON_SECRET ?? '').length >= 32 ? env.CRON_SECRET! : null,
+        // Each user costs up to 3 push requests plus 2 DB calls per run: stay under the
+        // Workers free-plan limit of 50 subrequests per invocation.
+        pushBatchUsers: int(env.PUSH_BATCH_USERS, 12, 1, 15),
     };
 }

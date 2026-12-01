@@ -2,39 +2,60 @@ import { describe, expect, it } from 'vitest';
 import { gradeExercise, isAcceptedAnswer, type ExerciseRow } from './answers';
 import { diffWords } from './diff';
 import { buildPlan, estimateLevel, suggestNext, type DashboardStats } from './recommendations';
-import { schedule } from './srs';
+import { cardFor, formatInterval, getScheduler, previewLabels, reviewCard, type FsrsScheduler, type StoredSrs } from './fsrs';
 import { alignWords, matchScore, normalizeWords } from './text-compare';
 import { base64ToInt16, encodeWav, int16ToBase64 } from './audio/pcm';
 
-const fresh = { ease_factor: 2.5, interval_days: 0, repetitions: 0, lapses: 0 };
+
 const now = new Date('2026-10-10T00:00:00Z');
+const row = (patch: Partial<StoredSrs> = {}): StoredSrs => ({
+    fsrs_card: null, ease_factor: 2.5, interval_days: 0, repetitions: 0, lapses: 0,
+    due_at: now.toISOString(), last_reviewed_at: null, created_at: '2026-10-01T00:00:00Z', ...patch,
+});
 
-describe('spaced repetition', () => {
-    it('schedules good answers 1 → 3 → ~8 days and masters after long intervals', () => {
-        const r1 = schedule(fresh, 2, now);
-        expect(r1).toMatchObject({ interval_days: 1, repetitions: 1, status: 'review' });
-        const r2 = schedule(r1, 2, now);
-        expect(r2.interval_days).toBe(3);
-        const r3 = schedule(r2, 2, now);
-        expect(r3.interval_days).toBe(8);
-        const r4 = schedule({ ...r3, interval_days: 10 }, 2, now);
-        expect(r4.interval_days).toBe(25);
-        expect(r4.status).toBe('mastered');
+describe('FSRS scheduling', () => {
+    it('grows intervals on successful recall and stores a JSON-safe card', async () => {
+        const s = await getScheduler(0.9);
+        const first = reviewCard(s, cardFor(s, row()), 2, now);
+        expect(first.repetitions).toBe(1);
+        expect(first.status).not.toBe('mastered');
+        const stored = JSON.parse(JSON.stringify(first.fsrs_card));
+        const later = new Date(first.due_at);
+        const second = reviewCard(s, cardFor(s, row({ fsrs_card: stored })), 2, later);
+        expect(Date.parse(second.due_at) - later.getTime()).toBeGreaterThan(Date.parse(first.due_at) - now.getTime());
     });
 
-    it('resets on "again", lowers ease and brings the card back in 10 minutes', () => {
-        const r = schedule({ ease_factor: 2.5, interval_days: 12, repetitions: 4, lapses: 0 }, 0, now);
-        expect(r).toMatchObject({ interval_days: 0, repetitions: 0, lapses: 1, ease_factor: 2.3, status: 'learning' });
-        expect(Date.parse(r.due_at) - now.getTime()).toBe(10 * 60_000);
+    it('brings a forgotten word back the same day and counts the lapse', async () => {
+        const s = await getScheduler(0.9);
+        const learned = reviewCard(s, cardFor(s, row()), 3, now);
+        const due = new Date(learned.due_at);
+        const forgot = reviewCard(s, cardFor(s, row({ fsrs_card: JSON.parse(JSON.stringify(learned.fsrs_card)) })), 0, due);
+        expect(forgot.lapses).toBe(1);
+        expect(Date.parse(forgot.due_at) - due.getTime()).toBeLessThan(86_400_000);
+        expect(forgot.status).toBe('learning');
     });
 
-    it('keeps ease within database bounds', () => {
-        let s = { ...fresh, ease_factor: 1.35 };
-        for (let i = 0; i < 5; i++) s = schedule(s, 1, now);
-        expect(s.ease_factor).toBeGreaterThanOrEqual(1.3);
-        let e = { ...fresh, ease_factor: 2.95 };
-        for (let i = 0; i < 5; i++) e = schedule(e, 3, now);
-        expect(e.ease_factor).toBeLessThanOrEqual(3);
+    it('replays old SM-2 history and keeps the existing due date', async () => {
+        const s = await getScheduler(0.9);
+        const card = cardFor(s, row({ repetitions: 2, interval_days: 3, due_at: '2026-10-12T00:00:00.000Z' }), [
+            { rating: 2, reviewed_at: '2026-10-02T00:00:00Z' },
+            { rating: 2, reviewed_at: '2026-10-03T00:00:00Z' },
+        ]);
+        expect(card.reps).toBe(2);
+        expect(card.dueAt.toISOString()).toBe('2026-10-12T00:00:00.000Z');
+        // No history: estimate from the SM-2 interval.
+        const estimated = cardFor(s, row({ repetitions: 4, interval_days: 12, due_at: now.toISOString() }));
+        expect(estimated.stability).toBe(12);
+        expect(() => reviewCard(s, estimated, 2, now)).not.toThrow();
+    });
+
+    it('asks for more reviews when the retention target is higher', async () => {
+        const low = await getScheduler(0.8);
+        const high = await getScheduler(0.95);
+        const base = (s: FsrsScheduler) => reviewCard(s, cardFor(s, row()), 2, now);
+        expect(Date.parse(base(high).due_at)).toBeLessThan(Date.parse(base(low).due_at));
+        expect(previewLabels(high, cardFor(high, row()), now)[0]).toMatch(/phút/);
+        expect(formatInterval(45 * 86_400_000)).toBe('2 tháng');
     });
 });
 

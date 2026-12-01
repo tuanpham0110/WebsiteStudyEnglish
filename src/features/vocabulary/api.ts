@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Level } from '@shared/constants';
 import { db, unwrap } from '@/lib/supabase';
-import { schedule, type SrsRating } from '@/lib/srs';
+import { cardFor, getScheduler, reviewCard, type ReviewHistoryItem, type SrsRating } from '@/lib/fsrs';
+import { useSettings } from '@/hooks/useUserData';
 import { useAuth } from '@/providers/AuthProvider';
 
 export type VocabWord = {
@@ -29,11 +30,12 @@ export type TrackedWord = {
     due_at: string;
     last_reviewed_at: string | null;
     created_at: string;
+    fsrs_card: unknown | null;
     vocabulary: VocabWord;
 };
 
 const VOCAB_COLUMNS = 'id, owner_id, word, part_of_speech, ipa, meaning_vi, definition_en, example_en, example_vi, level, topic';
-const TRACKED_COLUMNS = `vocabulary_id, status, is_favorite, ease_factor, interval_days, repetitions, lapses, due_at, last_reviewed_at, created_at, vocabulary(${VOCAB_COLUMNS})`;
+const TRACKED_COLUMNS = `vocabulary_id, status, is_favorite, ease_factor, interval_days, repetitions, lapses, due_at, last_reviewed_at, created_at, fsrs_card, vocabulary(${VOCAB_COLUMNS})`;
 
 export const TOPIC_LABEL: Record<string, string> = {
     daily_life: 'Đời sống',
@@ -79,8 +81,26 @@ export function useTrackedWords() {
     });
 }
 
+/** Saved ratings of one word, used to move pre-FSRS words onto FSRS. */
+export async function fetchReviewHistory(userId: string, vocabularyId: string): Promise<ReviewHistoryItem[]> {
+    return (unwrap(
+        await db()
+            .from('vocabulary_reviews')
+            .select('rating, reviewed_at')
+            .eq('user_id', userId)
+            .eq('vocabulary_id', vocabularyId)
+            .order('reviewed_at', { ascending: true })
+            .limit(500),
+    ) ?? []) as ReviewHistoryItem[];
+}
+
+export function needsHistory(entry: TrackedWord) {
+    return !entry.fsrs_card && entry.repetitions > 0;
+}
+
 export function useVocabMutations() {
     const { user } = useAuth();
+    const settings = useSettings();
     const qc = useQueryClient();
     const invalidate = () => {
         void qc.invalidateQueries({ queryKey: ['vocab-tracked'] });
@@ -180,13 +200,15 @@ export function useVocabMutations() {
     });
 
     const review = useMutation({
-        mutationFn: async ({ entry, rating, mode }: { entry: TrackedWord; rating: SrsRating; mode: 'flashcard' | 'quiz' }) => {
-            const next = schedule(entry, rating);
+        mutationFn: async ({ entry, rating, mode, history }: { entry: TrackedWord; rating: SrsRating; mode: 'flashcard' | 'quiz'; history?: ReviewHistoryItem[] }) => {
+            const scheduler = await getScheduler(settings.data?.desired_retention ?? 0.9);
+            const past = history ?? (needsHistory(entry) ? await fetchReviewHistory(user!.id, entry.vocabulary_id) : []);
+            const next = reviewCard(scheduler, cardFor(scheduler, entry, past), rating);
             unwrap(
                 await db()
                     .from('user_vocabulary')
                     .update({
-                        ease_factor: next.ease_factor,
+                        fsrs_card: next.fsrs_card,
                         interval_days: next.interval_days,
                         repetitions: next.repetitions,
                         lapses: next.lapses,

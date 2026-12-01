@@ -64,3 +64,13 @@ Nguồn đối chiếu khác: [Supabase Free/project pausing](https://supabase.c
 - `npm run build`: TypeScript + production build.
 - `npm run test:e2e`: desktop/mobile, gồm CMS, file audio thật qua player, ghi âm cục bộ tồn tại sau reload và không upload, thư viện có Service Worker khi ngắt mạng.
 - Còn cần kiểm thử tài khoản Supabase/SMTP, Gemini, Azure thật và Safari/iOS thiết bị thật. Các test có mock dịch vụ không chứng minh chất lượng chấm âm học hay độ tin cậy vận hành production.
+
+## Cập nhật 01/12/2026 — các mục “Chưa thêm” ở trên đã được làm
+
+| Mục | Đã làm | Giới hạn còn lại |
+|---|---|---|
+| SRS chưa phải FSRS | FSRS-7 qua thư viện `ts-fsrs` (MIT), tỉ lệ nhớ mục tiêu 80–95%. Từ đang học được chuyển bằng cách phát lại `vocabulary_reviews` qua FSRS; giữ nguyên hạn ôn hiện tại. Từ thiếu lịch sử được ước lượng từ khoảng ôn/ease SM-2 | Dùng tham số mặc định; chưa tối ưu tham số theo lịch sử từng người (cần optimizer) |
+| Không nghe lại giọng qua nhiều thiết bị | Đồng bộ chủ động từng bản lên Supabase Storage riêng tư (20 bản, Pro 60, ≤ 0,6 MB/bản); xóa khi xóa tài khoản | Hạn mức 1 GB của gói Free giới hạn tổng số người dùng đồng bộ |
+| Thiếu leaderboard, kết bạn | Kết bạn bằng mã 8 ký tự (không tìm theo email/tên), bảng tuần bạn bè + toàn hệ thống (tự chọn tham gia) | XP dựa trên hoạt động có thời điểm do máy chủ ghi và trần mỗi ngày; câu trả lời đúng vẫn do trình duyệt báo nên không chống gian lận tuyệt đối |
+| Thiếu push | Web Push chuẩn, nhắc vào giờ chọn nếu hôm đó chưa học, gửi thử từ Cài đặt | Cần cấu hình VAPID + pg_cron; iOS chỉ khi đã thêm vào Màn hình chính; ~144 người/khung giờ với gói Workers Free |
+| Thiếu gói Pro/thanh toán | 49.000 đ/tháng, đơn chuyển khoản có mã + VietQR, admin xác nhận/hủy/tặng/thu hồi, giá lấy từ DB | Kích hoạt thủ công, không tự gia hạn; nghĩa vụ pháp lý/thuế/hoàn tiền do chủ dự án tự lo; chưa quét thử QR bằng app ngân hàng thật |

@@ -99,7 +99,73 @@ Wrangler in ra URL deploy. URL production là `https://englishai.pages.dev` (n�
 3. CORS: API cùng domain với site nên không cần cấu hình thêm. Chỉ khi gọi API từ domain khác (ví dụ API deploy riêng thành Worker) mới cần thêm domain đó vào `ALLOWED_ORIGINS` và vào `connect-src` của CSP trong `public/_headers`.
 4. Domain riêng (tùy chọn): Pages → Custom domains. Nhớ thêm domain vào Supabase Redirect URLs.
 
-## 4. Kiểm thử trên production
+## 4. Tính năng mở rộng (đều miễn phí)
+
+### 4.1 Migration 01/12/2026
+
+Chạy `supabase/migrations/20261201000001_social_billing_push_sync.sql` **sau** ba migration trước (hoặc `db push`). Migration này thêm:
+
+- FSRS (`user_vocabulary.fsrs_card`, `user_settings.desired_retention`). Từ cũ tự chuyển sang FSRS ở lần ôn kế tiếp bằng cách phát lại lịch sử ôn đã lưu; không cần chạy script.
+- Bạn bè, bảng xếp hạng tuần, gói Pro (đơn chuyển khoản), Web Push, đồng bộ nhật ký giọng nói.
+- Bucket Storage riêng tư `voice-journal` (600 KB/file, chỉ `audio/wav`) và chính sách truy cập theo thư mục người dùng. Kiểm tra: Storage → Buckets → `voice-journal` hiện **Private**.
+
+### 4.2 Gemini chỉ dùng gói miễn phí (không phát sinh phí)
+
+Google xác nhận: project **không liên kết billing** thì khi vượt hạn mức, API trả lỗi 429 thay vì tính tiền. Ứng dụng không thể tự biết project của key có billing hay không, nên hãy làm đúng các bước:
+
+1. Tạo key trong [AI Studio](https://aistudio.google.com/app/apikey) với một project **mới, riêng cho EnglishAI**.
+2. Mở [Google Cloud Console → Billing → My projects](https://console.cloud.google.com/billing/projects): project đó phải ở trạng thái **Billing disabled**. Không bấm “Set up billing”/“Upgrade” trong AI Studio.
+3. Trong AI Studio, trang API keys phải ghi tier **Free**.
+4. Đặt `LIMIT_GLOBAL_AI_PER_DAY`, `LIMIT_GLOBAL_AI_PER_MINUTE` thấp hơn hạn mức trong [AI Studio → Rate limits](https://aistudio.google.com/rate-limit) để người dùng nhận thông báo rõ ràng trước khi Google trả 429.
+5. Nếu sau này ai đó liên kết billing cho project này, các trần trong ứng dụng vẫn giới hạn số yêu cầu, **nhưng không còn bảo đảm 0 đồng**. Kiểm tra lại bước 2 định kỳ.
+
+Gói Pro **không** nâng các trần toàn hệ thống, nên bán Pro không làm vượt hạn mức miễn phí; người dùng Pro chỉ có phần chia lớn hơn trong cùng hạn mức đó (đã ghi rõ trên trang Gói Pro và Điều khoản).
+
+### 4.3 Nhắc học bằng thông báo đẩy
+
+1. `npm run gen:vapid` → đặt 4 secret: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:email-quản-trị`), `CRON_SECRET`:
+   ```bash
+   npx wrangler pages secret put VAPID_PUBLIC_KEY --project-name englishai
+   # … tương tự cho 3 biến còn lại, rồi deploy lại
+   ```
+2. Supabase → Database → Extensions: bật **pg_cron** và **pg_net** (có trong gói Free).
+3. SQL Editor (thay `<url>` và `<CRON_SECRET>`):
+   ```sql
+   select vault.create_secret('https://<url>', 'englishai_site_url');
+   select vault.create_secret('<CRON_SECRET>', 'englishai_cron_secret');
+   select cron.schedule(
+     'englishai-study-reminders',
+     '*/5 * * * *',
+     $$
+     select net.http_post(
+       url := (select decrypted_secret from vault.decrypted_secrets where name = 'englishai_site_url') || '/api/push/dispatch',
+       headers := jsonb_build_object(
+         'Content-Type', 'application/json',
+         'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'englishai_cron_secret')
+       ),
+       body := '{}'::jsonb,
+       timeout_milliseconds := 10000
+     );
+     $$
+   );
+   ```
+4. Kiểm tra: Cài đặt → Nhắc học → bật thông báo → **Gửi thử**. Lịch chạy xem ở `select * from cron.job_run_details order by start_time desc limit 5;`.
+
+Giới hạn cần biết:
+- Mỗi lần chạy xử lý tối đa `PUSH_BATCH_USERS` người (mặc định 12, tối đa 3 thiết bị/người) để không vượt **50 subrequest/lần gọi** của Workers gói Free. Chạy 5 phút/lần → khoảng 144 người cho mỗi khung giờ nhắc. Nếu đông hơn, một số người đến lượt sau khi qua giờ sẽ không được nhắc hôm đó.
+- Theo [tài liệu Supabase](https://supabase.com/docs/guides/functions/schedule-functions), pg_net lưu tạm header (gồm `CRON_SECRET`) trong hàng đợi request cho đến khi gửi xong. Lộ secret này chỉ cho phép kích hoạt sớm lượt gửi nhắc (mỗi người tối đa 1 lần/ngày), không truy cập được dữ liệu.
+- iPhone/iPad: chỉ nhận thông báo khi người dùng đã thêm web vào Màn hình chính (iOS 16.4+).
+
+### 4.4 Gói Pro (chuyển khoản + admin duyệt)
+
+1. Quản trị → **Gói Pro & thanh toán**: chọn ngân hàng, nhập số tài khoản, tên chủ tài khoản (viết hoa không dấu), liên hệ hỗ trợ, giá (mặc định 49.000 đ/tháng).
+2. Bấm **Tạo QR thử 1.000 đ**, quét bằng app ngân hàng: tên người nhận và số tiền phải đúng (không cần chuyển). Sau đó mới bật **Mở bán gói Pro**.
+3. Khi có đơn: đối chiếu sao kê theo **nội dung chuyển khoản** (mã `EAI…`) và số tiền → **Xác nhận đã nhận tiền**. Pro được cộng nối tiếp thời hạn. Đơn chờ giữ 3 ngày; đơn hết hạn vẫn xác nhận được nếu tiền về muộn.
+4. Tặng Pro cho học viên: nhập mã bạn bè của họ (xem ở trang Cộng đồng).
+
+Không có phí cổng thanh toán. Phí chuyển khoản (nếu có) do ngân hàng quy định. Trước khi bán cho công chúng, bạn cần tự hoàn thiện nghĩa vụ pháp lý (đăng ký kinh doanh, thuế, hóa đơn, chính sách hoàn tiền) — ứng dụng không xử lý các việc này.
+
+## 5. Kiểm thử trên production
 
 Làm theo [TESTING.md → Checklist kiểm thử thực tế](TESTING.md#checklist-kiểm-thử-thực-tế). Tối thiểu:
 
@@ -127,3 +193,8 @@ Rồi trên điện thoại và máy tính: đăng ký → onboarding → chat �
 | Đăng ký không nhận được email       | SMTP mặc định giới hạn 2 email/giờ và chỉ gửi tới thành viên team → cấu hình SMTP riêng |
 | Không bật được micro                | Phải mở qua HTTPS; kiểm tra quyền micro của trang trong trình duyệt                     |
 | Project Supabase "Paused"           | Gói Free tạm dừng sau 1 tuần không hoạt động → Restore trong dashboard                  |
+| Cài đặt báo "chưa cấu hình thông báo đẩy" | Thiếu/sai `VAPID_*` (khóa công khai 87 ký tự, bí mật 43 ký tự) → chạy lại `npm run gen:vapid` |
+| Không nhận được nhắc học            | `cron.job_run_details` báo lỗi, `CRON_SECRET` trong Vault khác secret Cloudflare, hoặc hôm đó bạn đã học |
+| Đồng bộ ghi âm báo "Kho lưu trữ chưa được tạo" | Chưa chạy migration 01/12/2026 trên project này                               |
+| Trang Gói Pro báo "chưa mở đăng ký" | Admin chưa nhập tài khoản nhận tiền và bật "Mở bán gói Pro"                            |
+| `npm run build` lỗi `EPERM … dist`  | Thư mục `dist/` do tài khoản Windows khác tạo → xóa bằng PowerShell chạy quyền Administrator |

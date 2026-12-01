@@ -15,13 +15,15 @@ import {
     pronunciationRequestSchema,
     writingEvaluateRequestSchema,
     type AppConfigResponse,
+    type PlanInfo,
     type SpeakingStartResponse,
 } from '../shared/schemas';
 import { chatSystemPrompt, roleplaySystemPrompt, speakingSystemPrompt } from './ai/prompts';
 import type { ChatTurn, Providers, TextChatProvider } from './ai/types';
 import { bearerToken, type AuthUser } from './auth';
-import type { QuotaKind, QuotaResult, Repo, VoiceStartResult } from './data/repo';
-import type { AppConfig, Env } from './env';
+import type { QuotaKind, QuotaResult, Repo, ServiceOps, VoiceStartResult } from './data/repo';
+import type { AppConfig, Env, PlanLimits } from './env';
+import { mapLimit, PUSH_SERVICE, sendPush, type PushMessage } from './push/webpush';
 import { ApiError, logError, ProviderError, toApiError } from './errors';
 import { EnglishEvaluationService } from './services/evaluation';
 import { decodePronunciationAudio } from './ai/azure-pronunciation';
@@ -32,9 +34,12 @@ export type AppDeps = {
     repoFor: ((token: string) => Repo) | null;
     providers: Providers;
     checkDatabase?: () => Promise<boolean>;
+    service?: ServiceOps | null;
+    /** Outgoing HTTP for Web Push (injected in tests). */
+    pushFetch?: typeof fetch;
 };
 
-type Vars = { deps: AppDeps; user: AuthUser; repo: Repo };
+type Vars = { deps: AppDeps; user: AuthUser; repo: Repo; plan?: PlanInfo };
 type AppEnv = { Bindings: Env; Variables: Vars };
 type Ctx = Context<AppEnv>;
 
@@ -84,6 +89,24 @@ export function createApp(resolveDeps: (env: Env) => AppDeps) {
         }, database ? 200 : 503);
     });
 
+    // Scheduled study reminders. Called by a scheduler (e.g. Supabase pg_cron + pg_net)
+    // with `Authorization: Bearer <CRON_SECRET>`; every run claims a small batch.
+    app.post('/push/dispatch', async (c) => {
+        const { config, service, pushFetch } = c.get('deps');
+        if (!config.cronSecret || !config.push || !service) {
+            throw new ApiError('FEATURE_DISABLED', 'Thông báo nhắc học chưa được cấu hình.');
+        }
+        const token = bearerToken(c.req.header('Authorization')) ?? '';
+        if (!(await constantTimeEqual(token, config.cronSecret))) throw new ApiError('UNAUTHORIZED', 'Không có quyền.');
+        const targets = (await service.claimDueReminders(config.pushBatchUsers)).filter((t) => PUSH_SERVICE.test(t.endpoint)).slice(0, 45);
+        const results = await mapLimit(targets, 6, async (t) => ({
+            id: t.id,
+            status: await sendPush(t, reminderMessage(t.words_due), config.push!, pushFetch),
+        }));
+        await service.recordPushResults(results);
+        return c.json({ claimed: targets.length, delivered: results.filter((r) => r.status >= 200 && r.status < 300).length });
+    });
+
     // ------------------------------------------------------------ authenticated
     const authed = new Hono<AppEnv>();
     authed.use('*', async (c, next) => {
@@ -101,8 +124,12 @@ export function createApp(resolveDeps: (env: Env) => AppDeps) {
 
     authed.get('/config', async (c) => {
         const { config } = c.get('deps');
-        const usage = await c.get('repo').usageToday();
+        const [usage, plan] = await Promise.all([c.get('repo').usageToday(), planFor(c)]);
+        const limits = limitsFor(config, plan);
         const body: AppConfigResponse = {
+            plan,
+            planLimits: { free: pickPlan(config.limits), pro: config.proLimits },
+            pushPublicKey: config.push?.publicKey ?? null,
             features: {
                 pronunciationAssessment: Boolean(c.get('deps').providers.pronunciation),
                 aiText: config.aiTextEnabled,
@@ -111,11 +138,11 @@ export function createApp(resolveDeps: (env: Env) => AppDeps) {
                 liveModel: config.aiVoiceEnabled ? config.gemini?.liveModel ?? null : null,
             },
             limits: {
-                chatPerDay: config.limits.chatPerDay,
-                assistPerDay: config.limits.assistPerDay,
-                evalPerDay: config.limits.evalPerDay,
+                chatPerDay: limits.chatPerDay,
+                assistPerDay: limits.assistPerDay,
+                evalPerDay: limits.evalPerDay,
                 aiPerMinute: config.limits.aiPerMinute,
-                voiceSecondsPerDay: config.limits.voiceSecondsPerDay,
+                voiceSecondsPerDay: limits.voiceSecondsPerDay,
                 voiceSessionSeconds: config.limits.voiceSessionSeconds,
             },
             usage,
@@ -323,7 +350,7 @@ export function createApp(resolveDeps: (env: Env) => AppDeps) {
             topic: body.topic ?? null,
             scenarioId: scenario?.id ?? null,
             sessionSeconds: config.limits.voiceSessionSeconds,
-            userDailySeconds: config.limits.voiceSecondsPerDay,
+            userDailySeconds: limitsFor(config, await planFor(c)).voiceSecondsPerDay,
             minuteLimit: config.limits.aiPerMinute,
             globalDailySeconds: config.limits.globalVoiceSecondsPerDay,
             globalConcurrent: config.limits.voiceConcurrentGlobal,
@@ -446,6 +473,23 @@ export function createApp(resolveDeps: (env: Env) => AppDeps) {
         return c.json(await withQuota(c, 'stt', 1, provider, () => provider.assess(audio, body.referenceText)));
     });
 
+    // ---- Web Push: send a test notification to the caller's own devices
+    authed.post('/push/test', async (c) => {
+        const { config, service, pushFetch } = c.get('deps');
+        if (!config.push || !service) throw new ApiError('FEATURE_DISABLED', 'Thông báo đẩy chưa được cấu hình trên máy chủ.');
+        const repo = c.get('repo');
+        const subscriptions = (await repo.listPushSubscriptions()).filter((s) => PUSH_SERVICE.test(s.endpoint));
+        if (subscriptions.length === 0) throw new ApiError('VALIDATION_ERROR', 'Thiết bị này chưa bật thông báo.');
+        if (!(await repo.claimPushTest(c.get('user').id))) {
+            throw new ApiError('RATE_LIMITED', 'Bạn vừa gửi thử. Hãy đợi một phút rồi thử lại.');
+        }
+        const message: PushMessage = { title: 'EnglishAI', body: 'Thông báo đã hoạt động. Bạn sẽ được nhắc học vào giờ đã chọn.', url: '/app/settings', tag: 'test' };
+        const results = await mapLimit(subscriptions, 5, async (s) => ({ id: s.id, status: await sendPush(s, message, config.push!, pushFetch) }));
+        await service.recordPushResults(results);
+        const delivered = results.filter((r) => r.status >= 200 && r.status < 300).length;
+        return c.json({ sent: results.length, delivered });
+    });
+
     // ---- account deletion (requires typing DELETE in the UI)
     authed.delete('/account', async (c) => {
         await parseJson(c, deleteAccountRequestSchema, 200);
@@ -496,9 +540,47 @@ function uuidParam(c: Ctx): string {
     return id;
 }
 
+/** The user's plan, looked up once per request. */
+async function planFor(c: Ctx): Promise<PlanInfo> {
+    const cached = c.get('plan');
+    if (cached) return cached;
+    const row = await c.get('repo').getPlan(c.get('user').id);
+    const plan: PlanInfo = { plan: row.plan === 'pro' ? 'pro' : 'free', currentPeriodEnd: row.current_period_end ?? null };
+    c.set('plan', plan);
+    return plan;
+}
+
+function pickPlan(limits: PlanLimits): PlanLimits {
+    return { chatPerDay: limits.chatPerDay, assistPerDay: limits.assistPerDay, evalPerDay: limits.evalPerDay, voiceSecondsPerDay: limits.voiceSecondsPerDay };
+}
+
+/** Per-user daily limits for the plan. Whole-app caps (config.limits.global*) are never raised. */
+function limitsFor(config: AppConfig, plan: PlanInfo): PlanLimits {
+    return plan.plan === 'pro' ? config.proLimits : pickPlan(config.limits);
+}
+
+function reminderMessage(wordsDue: number): PushMessage {
+    return wordsDue > 0
+        ? { title: 'Đến giờ học tiếng Anh', body: `Bạn có ${wordsDue} từ đến hạn ôn. Chỉ cần 5 phút để giữ nhịp học.`, url: '/app/vocabulary?tab=review', tag: 'reminder' }
+        : { title: 'Đến giờ học tiếng Anh', body: 'Hôm nay bạn chưa học. Dành 5 phút luyện nói hoặc làm một bài ngữ pháp nhé.', url: '/app', tag: 'reminder' };
+}
+
+async function constantTimeEqual(a: string, b: string) {
+    const encoder = new TextEncoder();
+    const [x, y] = await Promise.all([
+        crypto.subtle.digest('SHA-256', encoder.encode(a)),
+        crypto.subtle.digest('SHA-256', encoder.encode(b)),
+    ]);
+    const xa = new Uint8Array(x);
+    const ya = new Uint8Array(y);
+    let diff = 0;
+    for (let i = 0; i < xa.length; i++) diff |= xa[i] ^ ya[i];
+    return diff === 0;
+}
+
 async function consumeQuota(c: Ctx, kind: QuotaKind, requests: number, provider: { name: string; model: string }) {
     const { config } = c.get('deps');
-    const limits = config.limits;
+    const limits = { ...config.limits, ...limitsFor(config, await planFor(c)) };
     const dailyLimit = { chat: limits.chatPerDay, assist: limits.assistPerDay, evaluation: limits.evalPerDay, stt: limits.assistPerDay }[kind];
     const result = await c.get('repo').consumeQuota({
         userId: c.get('user').id,

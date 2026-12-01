@@ -114,6 +114,9 @@ test.describe('signed-in app', () => {
         '/app/progress',
         '/app/profile',
         '/app/settings',
+        '/app/community',
+        '/app/community?tab=friends',
+        '/app/pro',
         '/app/admin',
     ];
     for (const route of routes) {
