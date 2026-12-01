@@ -1,3 +1,4 @@
+import { setGeminiTransport } from './ai/gemini/client';
 import { createProviders } from './ai/registry';
 import { createApp, type AppDeps } from './app';
 import { createTokenVerifier } from './auth';
@@ -7,6 +8,8 @@ import { loadConfig, type Env } from './env';
 /** Production wiring: real Supabase + configured AI providers. */
 export function productionDeps(env: Env): AppDeps {
     const config = loadConfig(env);
+    const proxy = env.GEMINI_PROXY;
+    setGeminiTransport(proxy ? (url, init) => proxy.fetch(url, init) : null);
     const supabase = config.supabase;
     return {
         config,

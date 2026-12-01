@@ -1,0 +1,11 @@
+# Gemini egress Worker (free plan). Deploy: npx wrangler deploy -c workers/gemini-proxy/wrangler.toml
+name = "englishai-gemini-proxy"
+main = "index.ts"
+compatibility_date = "2026-09-01"
+# No public URL: only the Pages project calls it, through a service binding.
+workers_dev = false
+preview_urls = false
+
+# Run next to a US Google Cloud region, where the Gemini API is available.
+[placement]
+region = "gcp:us-central1"

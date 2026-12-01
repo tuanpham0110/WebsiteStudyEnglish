@@ -198,3 +198,24 @@ Rồi trên điện thoại và máy tính: đăng ký → onboarding → chat �
 | Đồng bộ ghi âm báo "Kho lưu trữ chưa được tạo" | Chưa chạy migration 01/12/2026 trên project này                               |
 | Trang Gói Pro báo "chưa mở đăng ký" | Admin chưa nhập tài khoản nhận tiền và bật "Mở bán gói Pro"                            |
 | `npm run build` lỗi `EPERM … dist`  | Thư mục `dist/` do tài khoản Windows khác tạo → xóa bằng PowerShell chạy quyền Administrator |
+
+## Gemini bị chặn theo vị trí (“User location is not supported”)
+
+Cloudflare chạy Pages Functions tại trung tâm dữ liệu gần người truy cập nhất. Người dùng ở Việt Nam thường đi qua **Hong Kong (HKG)**, nơi Gemini API không hỗ trợ, nên mọi lệnh gọi Gemini từ server bị trả `400 FAILED_PRECONDITION: User location is not supported for the API use` (giao diện báo “Không kết nối được tới nhà cung cấp AI”). Chạy trên máy cá nhân ở Việt Nam thì không gặp.
+
+Cách xử lý (miễn phí):
+
+- `workers/gemini-proxy/` là một Worker riêng, gói Free, được ghim chạy gần vùng `gcp:us-central1` bằng `[placement] region`, **không có URL công khai** (`workers_dev = false`). Nó chỉ chuyển tiếp lệnh gọi REST tới `generativelanguage.googleapis.com`.
+- Pages gọi Worker này qua service binding `GEMINI_PROXY` (khai báo trong `wrangler.toml`). Phần còn lại của web vẫn chạy gần người dùng.
+- Luyện nói realtime: server lấy token qua proxy; âm thanh đi thẳng từ trình duyệt (Việt Nam) tới Gemini Live như cũ.
+
+Deploy Worker **trước** Pages khi tạo mới hoặc khi sửa proxy:
+
+```bash
+npm run deploy:proxy     # wrangler deploy -c workers/gemini-proxy/wrangler.toml
+npm run deploy           # Pages (build + deploy)
+```
+
+Đặt `[placement] region` trực tiếp cho Pages Functions không được Cloudflare ghi nhận chính thức; khi thử, khoảng 3–50% request trả HTTP 500 từ hạ tầng Cloudflare. Vì vậy dự án dùng Worker riêng.
+
+Kiểm tra: tail log `npx wrangler pages deployment tail <deployment-url> --project-name englishai-pdt`, gửi một tin chat; nếu thấy `User location is not supported` thì Worker proxy chưa được deploy hoặc binding sai tên.

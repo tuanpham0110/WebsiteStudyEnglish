@@ -19,6 +19,17 @@ export type GeminiResponse = {
 
 const BLOCKED_FINISH = new Set(['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'RECITATION']);
 
+type Transport = (url: string, init: RequestInit) => Promise<Response>;
+let transport: Transport = (url, init) => fetch(url, init);
+
+/**
+ * Route Gemini REST calls through another fetcher, e.g. the GEMINI_PROXY service
+ * binding (a Worker pinned to a region where the Gemini API is available).
+ */
+export function setGeminiTransport(next: Transport | null) {
+    transport = next ?? ((url, init) => fetch(url, init));
+}
+
 export async function geminiPost(
     apiKey: string,
     path: string,
@@ -27,7 +38,7 @@ export async function geminiPost(
 ): Promise<Response> {
     let response: Response;
     try {
-        response = await fetch(`${BASE_URL}/${options.apiVersion ?? 'v1beta'}/${path}`, {
+        response = await transport(`${BASE_URL}/${options.apiVersion ?? 'v1beta'}/${path}`, {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
             body: JSON.stringify(body),

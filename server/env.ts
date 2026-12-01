@@ -42,6 +42,9 @@ export type Env = {
     // Shared secret for the scheduled reminder dispatcher (POST /api/push/dispatch).
     CRON_SECRET?: string;
     PUSH_BATCH_USERS?: string;
+
+    /** Service binding to workers/gemini-proxy (Gemini egress pinned to a US region). */
+    GEMINI_PROXY?: { fetch(input: string, init?: RequestInit): Promise<Response> };
 };
 
 export type Limits = {

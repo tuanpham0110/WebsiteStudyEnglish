@@ -19,7 +19,8 @@
         "deploy": "npm run build && wrangler pages deploy dist --project-name englishai-pdt",
         "test:e2e": "playwright test",
         "smoke:gemini": "node scripts/gemini-smoke.mjs",
-        "gen:vapid": "node scripts/generate-vapid.mjs"
+        "gen:vapid": "node scripts/generate-vapid.mjs",
+        "deploy:proxy": "wrangler deploy -c workers/gemini-proxy/wrangler.toml"
     },
     "dependencies": {
         "@fontsource/be-vietnam-pro": "^5.3.0",
