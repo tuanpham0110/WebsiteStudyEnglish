@@ -55,8 +55,8 @@ export function ReviewDeck({ words }: { words: TrackedWord[] }) {
     }
 
     const card = queue[index];
-    const historyReady = !needsHistory(card) || history.isSuccess;
-    const pastReviews = needsHistory(card) ? history.data : [];
+    const historyReady = !needsHistory(card) || history.isSuccess || history.isError;
+    const pastReviews = needsHistory(card) && history.isSuccess ? history.data : [];
     const preview = scheduler.data && historyReady ? previewLabels(scheduler.data, cardFor(scheduler.data, card, pastReviews)) : null;
     const rate = async (rating: SrsRating) => {
         try {

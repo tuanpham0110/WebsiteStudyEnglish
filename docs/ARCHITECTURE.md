@@ -145,7 +145,7 @@ Kế hoạch học và gợi ý trên Dashboard được tạo bằng **quy tắ
 - Tùy chọn loa ngoài ngừng gửi micro khi AI phát âm thanh và thêm khoảng chờ 350 ms. Chế độ mặc định vẫn cho ngắt lời; luôn yêu cầu echo cancellation/noise suppression khi mở micro. Cần thử trên thiết bị thật.
 - `/api/health` truy vấn DB với timeout 5 giây và trả 503 khi không truy cập được, để giám sát phát hiện project pause/sự cố. Không tự khôi phục dự án Supabase.
 - PWA chỉ cache shell công khai `/offline.html` cùng tài nguyên của nó. IndexedDB riêng chứa bài đọc/thẻ catalog được tải chủ động (25 mục). Không cache API, JWT, chat hay dữ liệu người học; tự luyện thẻ offline không đồng bộ SRS.
-- SRS vẫn là SM-2 đơn giản; nhãn `mastered` không còn loại từ khỏi lịch ôn. FSRS cần một dự án chuyển đổi và đánh giá riêng.
+- SRS ban đầu dùng SM-2 và đã bỏ giới hạn loại từ `mastered` khỏi lịch ôn; từ 01/12/2026 đã chuyển sang FSRS-7 (`ts-fsrs`, xem mục dưới).
 
 ## Bổ sung 01/12/2026
 

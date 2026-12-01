@@ -3,13 +3,13 @@
 ## Chạy
 
 ```bash
-npm test               # 114 test: DB/RLS (PostgreSQL thật qua PGlite), API, logic frontend
-npm run test:e2e       # 48 test Playwright: Chromium desktop 1280×800 + Pixel 7 (mobile)
+npm test               # unit/integration: DB/RLS (PostgreSQL thật qua PGlite), API, logic frontend
+npm run test:e2e       # Playwright: Chromium desktop 1280×800 + Pixel 7 (mobile)
 npm run smoke:gemini   # Gemini thật — cần GEMINI_API_KEY
 npm run test:rls:remote  # Supabase thật — cần SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY
 ```
 
-Lần chạy gần nhất (10/10/2026): `npm test` 114/114 pass, `npm run test:e2e` 48/48 pass, `tsc -b` sạch, build thành công, API chạy được trong `wrangler pages dev` (runtime workerd). Hai smoke test tích hợp thật **chưa chạy** vì chưa có khóa/tài khoản (integration pending).
+Đã bao gồm kiểm thử cho các tính năng bổ sung 01/12/2026 (`supabase/tests/social.test.ts`, `server/test/pro-push.test.ts`, `server/test/webpush.test.ts`, `src/lib/vietqr.test.ts`, `src/lib/logic.test.ts` phần FSRS, `e2e/features.spec.ts`). Hai smoke test tích hợp thật **chưa chạy** vì chưa có khóa/tài khoản (integration pending).
 
 ## Các lớp kiểm thử
 

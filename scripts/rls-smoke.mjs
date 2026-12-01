@@ -75,6 +75,37 @@ try {
         p_user: A.id, p_kind: 'chat', p_units: 1, p_requests: 1, p_user_daily_limit: 5, p_user_minute_limit: 5, p_global_daily_limit: 100000,
     });
     expect('server (secret key) can call the quota function', !serverQuota.error && serverQuota.data?.allowed === true, serverQuota.error?.message);
+
+    // 2026-11-08 & 2026-12-01 features: CMS, friends/leaderboard, billing, push, voice clips
+    const adminLessonWrite = await B.client.from('lessons').insert({
+        id: `smoke-unauth-${randomBytes(3).toString('hex')}`,
+        kind: 'grammar',
+        level: 'A1',
+        topic: 'test',
+        title: 'Blocked',
+        content: {},
+        is_published: false,
+    });
+    expect('regular user cannot create lessons', Boolean(adminLessonWrite.error), adminLessonWrite.error?.message);
+
+    const billingTamper = await B.client.from('billing_settings').update({ enabled: true }).eq('id', true).select('id');
+    expect('regular user cannot modify billing_settings', Boolean(billingTamper.error) || (billingTamper.data ?? []).length === 0, billingTamper.error?.message);
+
+    const friendsA = await A.client.rpc('list_friends');
+    expect('friend code generated for new profile', /^[A-HJ-NP-Z2-9]{8}$/.test(friendsA.data?.friend_code ?? ''), friendsA.error?.message);
+    const bProfiles = await B.client.from('profiles').select('id').eq('id', A.id);
+    expect('B cannot read A profile directly even with friend code', !bProfiles.error && bProfiles.data.length === 0, bProfiles.error?.message);
+
+    const badPush = await B.client.from('push_subscriptions').insert({
+        user_id: B.id,
+        endpoint: 'https://evil.example/push',
+        p256dh: 'B' + 'A'.repeat(86),
+        auth: 'A'.repeat(22),
+    });
+    expect('push_subscriptions rejects unknown push origins', Boolean(badPush.error), badPush.error?.message);
+
+    const voiceBucket = await admin.storage.getBucket('voice-journal');
+    expect('voice-journal private bucket exists', !voiceBucket.error && voiceBucket.data?.public === false, voiceBucket.error?.message);
 } catch (error) {
     expect('setup', false, error.message);
 } finally {

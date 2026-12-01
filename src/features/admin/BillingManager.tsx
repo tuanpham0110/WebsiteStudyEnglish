@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { Alert, Badge, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Field, Input, Select, Switch } from '@/components/ui/form';
 import { Tabs } from '@/components/ui/tabs';
@@ -34,11 +35,18 @@ type Overview = {
 
 const dateFmt = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 
+const ORDER_STATUS_LABEL: Record<AdminOrder['status'], { label: string; tone: 'warning' | 'success' | 'neutral' | 'danger' }> = {
+    pending: { label: 'Chờ xác nhận', tone: 'warning' },
+    paid: { label: 'Đã kích hoạt', tone: 'success' },
+    cancelled: { label: 'Đã hủy', tone: 'neutral' },
+    expired: { label: 'Hết hạn', tone: 'danger' },
+};
+
 /** VietQR account names: upper case ASCII without Vietnamese diacritics. */
 export function toAccountName(value: string) {
     return value
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .replace(/đ/g, 'd')
         .replace(/Đ/g, 'D')
         .toUpperCase()
@@ -63,8 +71,8 @@ function SettingsForm({ settings }: { settings: BillingSettings }) {
                         bank_bin: patch.bank_bin || null,
                         bank_name: patch.bank_name || null,
                         account_number: patch.account_number || null,
-                        account_name: patch.account_name || null,
-                        support_contact: patch.support_contact || null,
+                        account_name: patch.account_name?.trim() || null,
+                        support_contact: patch.support_contact?.trim() || null,
                     })
                     .eq('id', true),
             );
@@ -76,7 +84,8 @@ function SettingsForm({ settings }: { settings: BillingSettings }) {
         onError: (e) => toast.error(errorMessage(e)),
     });
     const set = <K extends keyof BillingSettings>(key: K, value: BillingSettings[K]) => setForm((f) => ({ ...f, [key]: value }));
-    const complete = Boolean(form.bank_bin && form.account_number && form.account_name);
+    const trimmedName = form.account_name?.trim() ?? '';
+    const complete = Boolean(form.bank_bin && form.account_number && trimmedName.length >= 2);
 
     const testQr = async () => {
         try {
@@ -155,12 +164,18 @@ function Orders() {
     const [notes, setNotes] = useState<Record<string, string>>({});
     const [grantCode, setGrantCode] = useState('');
     const [grantMonths, setGrantMonths] = useState(1);
+    const [revoking, setRevoking] = useState<Overview['subscriptions'][number] | null>(null);
     const overview = useQuery({
         queryKey: ['admin-billing', status],
         refetchInterval: 60_000,
         queryFn: async () => unwrap(await db().rpc('admin_billing_overview', { p_status: status })) as Overview,
     });
-    const refresh = () => void qc.invalidateQueries({ queryKey: ['admin-billing'] });
+    const refresh = () => {
+        void qc.invalidateQueries({ queryKey: ['admin-billing'] });
+        void qc.invalidateQueries({ queryKey: ['my-plan'] });
+        void qc.invalidateQueries({ queryKey: ['my-orders'] });
+        void qc.invalidateQueries({ queryKey: ['app-config'] });
+    };
     const confirm = useMutation({
         mutationFn: async (id: string) => {
             const r = unwrap(await db().rpc('admin_confirm_payment', { p_order: id, p_note: notes[id] ?? null })) as { ok: boolean; reason?: string };
@@ -176,7 +191,10 @@ function Orders() {
         mutationFn: async (id: string) => {
             unwrap(await db().rpc('admin_cancel_payment', { p_order: id, p_note: notes[id] ?? null }));
         },
-        onSuccess: refresh,
+        onSuccess: () => {
+            toast.success('Đã hủy đơn.');
+            refresh();
+        },
         onError: (e) => toast.error(errorMessage(e)),
     });
     const grant = useMutation({
@@ -195,7 +213,11 @@ function Orders() {
         mutationFn: async (userId: string) => {
             unwrap(await db().rpc('admin_revoke_pro', { p_user: userId }));
         },
-        onSuccess: refresh,
+        onSuccess: () => {
+            toast.success('Đã thu hồi gói Pro.');
+            setRevoking(null);
+            refresh();
+        },
         onError: (e) => toast.error(errorMessage(e)),
     });
 
@@ -230,7 +252,7 @@ function Orders() {
                                 </span>
                                 <span className="tabular">{order.source === 'admin_grant' ? 'Tặng' : formatVnd(order.amount_vnd)}</span>
                                 <span className="text-muted">· {order.months} tháng · tạo {dateFmt.format(new Date(order.created_at))}</span>
-                                <Badge tone={order.status === 'paid' ? 'success' : order.status === 'pending' ? 'warning' : 'neutral'}>{order.status}</Badge>
+                                <Badge tone={ORDER_STATUS_LABEL[order.status].tone}>{ORDER_STATUS_LABEL[order.status].label}</Badge>
                                 {order.user_reported_at && <Badge tone="primary">Người mua báo đã chuyển {dateFmt.format(new Date(order.user_reported_at))}</Badge>}
                             </div>
                             {(order.status === 'pending' || order.status === 'expired') && (
@@ -283,13 +305,23 @@ function Orders() {
                                 {s.display_name} <span className="font-mono text-xs text-muted">{s.user_ref}</span>
                             </span>
                             <span className="text-muted">đến {dateFmt.format(new Date(s.current_period_end))}</span>
-                            <Button size="sm" variant="ghost" onClick={() => revoke.mutate(s.user_id)}>
+                            <Button size="sm" variant="ghost" onClick={() => setRevoking(s)}>
                                 Thu hồi
                             </Button>
                         </li>
                     ))}
                 </ul>
             </div>
+            <ConfirmDialog
+                open={revoking !== null}
+                onClose={() => setRevoking(null)}
+                title={`Thu hồi gói Pro của ${revoking?.display_name ?? ''}?`}
+                description="Người dùng sẽ trở về hạn mức miễn phí ngay lập tức."
+                confirmLabel="Thu hồi"
+                danger
+                loading={revoke.isPending}
+                onConfirm={() => revoking && revoke.mutate(revoking.user_id)}
+            />
         </div>
     );
 }

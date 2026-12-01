@@ -739,7 +739,7 @@ set search_path = ''
 as $$
     with zones as (select name from pg_catalog.pg_timezone_names),
     candidates as (
-        select s.user_id, case when z.name is not null then s.timezone else 'Asia/Ho_Chi_Minh' end as zone, s.reminder_hour
+        select s.user_id, case when z.name is not null then s.timezone else 'Asia/Ho_Chi_Minh' end as zone, s.reminder_hour, s.last_reminder_on
           from public.user_settings s
           left join zones z on z.name = s.timezone
          where s.reminder_enabled
@@ -749,11 +749,13 @@ as $$
         select c.user_id, (now() at time zone c.zone)::date as local_day
           from candidates c
          where extract(hour from now() at time zone c.zone) = c.reminder_hour
+           and c.last_reminder_on is distinct from (now() at time zone c.zone)::date
            and not exists (
                select 1 from public.learning_progress p
                 where p.user_id = c.user_id
                   and p.occurred_at >= ((now() at time zone c.zone)::date)::timestamp at time zone c.zone
            )
+         order by c.user_id
          limit greatest(1, least(p_limit, 1000))
     ),
     claimed as (

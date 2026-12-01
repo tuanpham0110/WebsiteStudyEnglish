@@ -111,7 +111,15 @@ export function ReminderSettings({ settings }: { settings: UserSettings }) {
                         />
                         <Switch
                             checked={settings.reminder_enabled}
-                            onChange={(v) => update.mutate({ reminder_enabled: v })}
+                            onChange={(v) =>
+                                update.mutate(
+                                    { reminder_enabled: v },
+                                    {
+                                        onSuccess: () => toast.success(v ? 'Đã bật nhắc học mỗi ngày.' : 'Đã tắt nhắc học mỗi ngày.'),
+                                        onError: (err) => toast.error(errorMessage(err)),
+                                    },
+                                )
+                            }
                             label="Nhắc học mỗi ngày"
                             description="Áp dụng cho mọi thiết bị đã bật thông báo."
                         />
@@ -119,7 +127,20 @@ export function ReminderSettings({ settings }: { settings: UserSettings }) {
                             <label htmlFor="reminder-hour" className="text-sm text-fg-2">
                                 Giờ nhắc ({settings.timezone})
                             </label>
-                            <Select id="reminder-hour" className="w-28" value={settings.reminder_hour} onChange={(e) => update.mutate({ reminder_hour: Number(e.target.value) })}>
+                            <Select
+                                id="reminder-hour"
+                                className="w-28"
+                                value={settings.reminder_hour}
+                                onChange={(e) =>
+                                    update.mutate(
+                                        { reminder_hour: Number(e.target.value) },
+                                        {
+                                            onSuccess: () => toast.success('Đã lưu giờ nhắc.'),
+                                            onError: (err) => toast.error(errorMessage(err)),
+                                        },
+                                    )
+                                }
+                            >
                                 {Array.from({ length: 24 }, (_, h) => (
                                     <option key={h} value={h}>
                                         {String(h).padStart(2, '0')}:00

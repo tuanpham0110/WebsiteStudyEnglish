@@ -173,6 +173,24 @@ describe('push reminders', () => {
         await expectDbError(asUser(db, B, (q) => q.query(`select public.claim_due_reminders(1)`)), /permission denied/);
     });
 
+    it('advances across batches when more users are due than p_limit', async () => {
+        const hour = (await db.query<{ h: number }>(`select extract(hour from now() at time zone 'Asia/Ho_Chi_Minh')::int as h`)).rows[0].h;
+        const epC = 'https://fcm.googleapis.com/fcm/send/user-c';
+        await asUser(db, C, (q) => q.query(`insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, $2, $3, $4)`, [C, epC, p256dh, auth]));
+        await asUser(db, B, (q) => q.query(`update public.user_settings set reminder_enabled = true, reminder_hour = $2, timezone = 'Asia/Ho_Chi_Minh' where user_id = $1`, [B, hour]));
+        await asUser(db, C, (q) => q.query(`update public.user_settings set reminder_enabled = true, reminder_hour = $2, timezone = 'Asia/Ho_Chi_Minh' where user_id = $1`, [C, hour]));
+        await db.query(`update public.user_settings set last_reminder_on = null where user_id in ($1, $2)`, [B, C]);
+
+        const claimOne = () => asService(db, (q) => q.query<{ r: { user_id: string }[] }>(`select public.claim_due_reminders(1) as r`)).then((r) => r.rows[0].r);
+        const batch1 = await claimOne();
+        const batch2 = await claimOne();
+        const batch3 = await claimOne();
+        expect(batch1.map((x) => x.user_id)).toEqual([B]);
+        expect(batch2.map((x) => x.user_id)).toEqual([C]);
+        expect(batch3).toEqual([]);
+        await db.query(`delete from public.push_subscriptions where user_id = $1`, [C]);
+    });
+
     it('drops subscriptions the push service reports as gone and rate-limits test pushes', async () => {
         const id = (await db.query<{ id: string }>(`select id from public.push_subscriptions where user_id = $1`, [B])).rows[0].id;
         const record = (status: number) => asService(db, (q) => q.query(`select public.record_push_results($1)`, [JSON.stringify([{ id, status }])]));

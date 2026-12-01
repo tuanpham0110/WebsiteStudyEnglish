@@ -83,7 +83,16 @@ function PayOrder({ order, billing }: { order: PaymentOrder; billing: BillingSet
                                 Tôi đã chuyển khoản
                             </Button>
                         )}
-                        <Button variant="ghost" loading={cancel.isPending} onClick={() => cancel.mutate(order.id)}>
+                        <Button
+                            variant="ghost"
+                            loading={cancel.isPending}
+                            onClick={() =>
+                                cancel.mutate(order.id, {
+                                    onSuccess: () => toast.success('Đã hủy đơn.'),
+                                    onError: (e) => toast.error(errorMessage(e)),
+                                })
+                            }
+                        >
                             Hủy đơn
                         </Button>
                     </div>
@@ -143,7 +152,9 @@ export default function ProPage() {
             <Card>
                 <CardHeader title="So sánh hạn mức" />
                 <CardBody className="overflow-x-auto">
-                    {!limits ? (
+                    {config.isError ? (
+                        <Alert tone="warning">{errorMessage(config.error)}</Alert>
+                    ) : !limits ? (
                         <Skeleton className="h-32 w-full" />
                     ) : (
                         <table className="w-full text-sm">

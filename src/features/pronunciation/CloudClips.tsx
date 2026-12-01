@@ -20,12 +20,10 @@ function CloudRow({ clip, userId, onLocalSaved, isLocal }: { clip: CloudClip; us
         onSuccess: () => void qc.invalidateQueries({ queryKey: ['cloud-clips'] }),
         onError: (e) => toast.error(errorMessage(e)),
     });
-    const fetchAudio = async () => {
+    const loadBlob = async () => {
         setLoading(true);
         try {
-            const blob = await downloadClip(clip);
-            setUrl(URL.createObjectURL(blob));
-            return blob;
+            return await downloadClip(clip);
         } catch (error) {
             toast.error(errorMessage(error));
             return null;
@@ -33,8 +31,12 @@ function CloudRow({ clip, userId, onLocalSaved, isLocal }: { clip: CloudClip; us
             setLoading(false);
         }
     };
+    const play = async () => {
+        const blob = await loadBlob();
+        if (blob) setUrl(URL.createObjectURL(blob));
+    };
     const keepOnDevice = async () => {
-        const blob = await fetchAudio();
+        const blob = await loadBlob();
         if (!blob) return;
         try {
             await saveRecording({ id: clip.id, userId, sentence: clip.sentence, createdAt: clip.recorded_at, audio: blob });
@@ -53,7 +55,7 @@ function CloudRow({ clip, userId, onLocalSaved, isLocal }: { clip: CloudClip; us
             {url ? (
                 <audio src={url} controls autoPlay className="w-full" />
             ) : (
-                <Button size="sm" variant="outline" loading={loading} onClick={() => void fetchAudio()}>
+                <Button size="sm" variant="outline" loading={loading} onClick={() => void play()}>
                     Nghe
                 </Button>
             )}
