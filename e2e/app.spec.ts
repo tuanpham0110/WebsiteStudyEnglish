@@ -51,7 +51,7 @@ test.describe('signed-in app', () => {
     test('dashboard shows data from the database and correct navigation per viewport', async ({ page }, info) => {
         await page.goto('/app');
         await expect(page.getByRole('heading', { level: 1 })).toContainText('Linh');
-        await expect(page.getByText('3 ngày')).toBeVisible();
+        await expect(page.getByText('3 ngày', { exact: true })).toBeVisible();
         await expect(page.getByText('Ôn 4 từ đến hạn')).toBeVisible();
         if (info.project.name === 'mobile') {
             await expect(page.getByRole('navigation', { name: 'Điều hướng nhanh' })).toBeVisible();

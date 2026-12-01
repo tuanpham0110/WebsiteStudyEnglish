@@ -2,21 +2,23 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Logo } from '@/components/layout/Logo';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
-import { Garland, SnowToggle } from '@/components/decor/Festive';
+import { ChristmasLights, FestiveMenu, Garland, HangingOrnaments } from '@/components/decor/Festive';
 import { ConfigMissing } from '@/components/layout/ConfigMissing';
 import { isSupabaseConfigured } from '@/lib/env';
 
 export function AuthShell({ title, description, children, footer }: { title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode }) {
     return (
-        <div className="flex min-h-dvh flex-col">
-            <header className="flex h-16 items-center justify-between px-4 sm:px-6">
+        <div className="relative flex min-h-dvh flex-col">
+            <HangingOrnaments className="top-[78px]" />
+            <header className="relative z-10 flex h-16 items-center justify-between px-4 sm:px-6">
                 <Logo />
                 <div className="flex items-center">
-                    <SnowToggle />
+                    <FestiveMenu />
                     <ThemeToggle />
                 </div>
             </header>
-            <main id="main" className="flex flex-1 items-start justify-center px-4 pt-6 pb-16 sm:items-center sm:pt-0">
+            <ChristmasLights />
+            <main id="main" className="relative flex flex-1 items-start justify-center px-4 pt-6 pb-16 sm:items-center sm:pt-0">
                 {!isSupabaseConfigured ? (
                     <ConfigMissing />
                 ) : (

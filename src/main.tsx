@@ -5,8 +5,9 @@ import { Toaster } from 'sonner';
 import { App } from './App';
 import { AuthProvider } from './providers/AuthProvider';
 import { ThemeProvider, useTheme } from './providers/ThemeProvider';
-import { SnowProvider } from './providers/SnowProvider';
+import { FestiveProvider } from './providers/FestiveProvider';
 import { SnowFall } from './components/decor/SnowFall';
+import { SantaFollower } from './components/decor/SantaFollower';
 import './index.css';
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
@@ -28,13 +29,14 @@ createRoot(document.getElementById('root')!).render(
     <StrictMode>
         <QueryClientProvider client={queryClient}>
             <ThemeProvider>
-                <SnowProvider>
+                <FestiveProvider>
                     <AuthProvider>
                         <SnowFall />
                         <App />
+                        <SantaFollower />
                         <ThemedToaster />
                     </AuthProvider>
-                </SnowProvider>
+                </FestiveProvider>
             </ThemeProvider>
         </QueryClientProvider>
     </StrictMode>,

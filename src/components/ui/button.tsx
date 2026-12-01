@@ -11,7 +11,7 @@ const base =
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50';
 
 const variants: Record<Variant, string> = {
-    primary: 'bg-primary text-primary-fg hover:bg-primary-hover shadow-card hover:shadow-card-hover',
+    primary: 'btn-shine bg-primary text-primary-fg hover:bg-primary-hover shadow-card hover:shadow-card-hover',
     pine: 'bg-pine text-pine-fg hover:bg-pine-hover shadow-card hover:shadow-card-hover',
     secondary: 'bg-surface-2 text-fg hover:bg-surface-3',
     outline: 'border border-border-strong bg-surface text-fg hover:border-pine/50 hover:bg-surface-2',

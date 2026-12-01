@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { useSnow } from '@/providers/SnowProvider';
+import { useFestive } from '@/providers/FestiveProvider';
 
-type Flake = { x: number; y: number; r: number; vy: number; phase: number; sway: number; alpha: number };
+type Flake = { x: number; y: number; r: number; vy: number; phase: number; sway: number; alpha: number; crystal: boolean; spin: number };
 
 /**
  * Light snowfall on a fixed canvas painted *behind* the page (z-index −1): flakes show
@@ -9,7 +9,7 @@ type Flake = { x: number; y: number; r: number; vy: number; phase: number; sway:
  * hidden, caps device-pixel ratio and flake count to stay cheap on phones.
  */
 export function SnowFall() {
-    const { enabled } = useSnow();
+    const { snow: enabled } = useFestive();
     const ref = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
@@ -33,6 +33,8 @@ export function SnowFall() {
             phase: Math.random() * Math.PI * 2,
             sway: 0.2 + Math.random() * 0.5,
             alpha: 0.35 + Math.random() * 0.45,
+            crystal: Math.random() < 0.28,
+            spin: Math.random() * Math.PI,
         });
 
         const resize = () => {
@@ -62,10 +64,31 @@ export function SnowFall() {
                 f.phase += 0.012 * dt;
                 f.x += Math.sin(f.phase) * f.sway * 0.4 * dt;
                 if (f.y > height + 6) Object.assign(f, spawn(false));
-                ctx.fillStyle = `rgb(${rgb} / ${f.alpha})`;
-                ctx.beginPath();
-                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                ctx.fill();
+                if (f.crystal) {
+                    // Six-armed snow crystal, slowly turning.
+                    f.spin += 0.006 * dt;
+                    const arm = f.r * 2.6;
+                    ctx.strokeStyle = `rgb(${rgb} / ${f.alpha})`;
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    for (let k = 0; k < 6; k++) {
+                        const a = f.spin + (k * Math.PI) / 3;
+                        ctx.moveTo(f.x, f.y);
+                        ctx.lineTo(f.x + Math.cos(a) * arm, f.y + Math.sin(a) * arm);
+                        const bx = f.x + Math.cos(a) * arm * 0.55;
+                        const by = f.y + Math.sin(a) * arm * 0.55;
+                        for (const side of [0.7, -0.7]) {
+                            ctx.moveTo(bx, by);
+                            ctx.lineTo(bx + Math.cos(a + side) * arm * 0.3, by + Math.sin(a + side) * arm * 0.3);
+                        }
+                    }
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = `rgb(${rgb} / ${f.alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
             }
             frame = requestAnimationFrame(tick);
         };

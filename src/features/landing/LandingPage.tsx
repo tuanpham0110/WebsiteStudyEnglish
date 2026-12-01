@@ -16,7 +16,7 @@ import {
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/feedback';
-import { GiftIcon, PineIcon } from '@/components/decor/Festive';
+import { GiftIcon, HangingOrnaments, PineIcon, TwinkleStars } from '@/components/decor/Festive';
 
 const SKILLS = [
     { icon: MessageSquareText, title: 'AI Chat', text: '7 chế độ: bạn trò chuyện, gia sư, ngữ pháp, từ vựng, phỏng vấn, du lịch, công việc. Sửa lỗi, dịch, giải thích từ.' },
@@ -98,8 +98,10 @@ export default function LandingPage() {
     return (
         <div>
             {/* Hero */}
-            <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-2">
-                <div>
+            <section className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-24 pb-14 sm:px-6 md:pt-28 md:pb-20 lg:grid-cols-2">
+                <HangingOrnaments />
+                <TwinkleStars />
+                <div className="relative">
                     <Badge tone="pine" className="mb-4 gap-1.5 px-2.5 py-1">
                         <PineIcon className="h-4 w-4" /> Mùa Giáng sinh · Học tiếng Anh cùng AI
                     </Badge>
@@ -127,7 +129,7 @@ export default function LandingPage() {
                     </ul>
                 </div>
                 <div className="relative">
-                    <GiftIcon className="absolute -top-5 -left-4 hidden h-10 w-10 -rotate-12 text-primary sm:block" />
+                    <GiftIcon className="festive-bounce absolute -top-5 -left-4 z-10 hidden h-10 w-10 text-primary sm:block" />
                     <DemoChat />
                 </div>
             </section>

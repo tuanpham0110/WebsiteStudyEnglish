@@ -8,7 +8,7 @@ import { hasStoredTheme, useTheme } from '@/providers/ThemeProvider';
 import { useDashboardStats } from '@/features/dashboard/useDashboard';
 import { Button } from '@/components/ui/button';
 import { FullPageSpinner } from '@/components/ui/feedback';
-import { Garland, PineIcon, SnowToggle } from '@/components/decor/Festive';
+import { ChristmasLights, FestiveMenu, PineIcon } from '@/components/decor/Festive';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { ADMIN_ITEM, MOBILE_TABS, NAV_SECTIONS, type NavItem } from './nav';
@@ -134,14 +134,14 @@ function TopBar() {
                 <div className="flex shrink-0 items-center gap-1">
                     <StatusChips />
                     <span className="mx-2 h-6 w-px bg-border" aria-hidden />
-                    <SnowToggle />
+                    <FestiveMenu />
                     <ThemeToggle />
                     <Link to="/app/profile" className="ml-1 rounded-full" aria-label="Hồ sơ của bạn">
                         <Avatar size="sm" />
                     </Link>
                 </div>
             </div>
-            <Garland />
+            <ChristmasLights />
         </header>
     );
 }
@@ -209,7 +209,7 @@ export function AppLayout() {
                 <div className="flex h-16 items-center px-5">
                     <Logo to="/app" />
                 </div>
-                <Garland />
+                <ChristmasLights />
                 <div className="min-h-0 flex-1">
                     <NavContent />
                 </div>
@@ -223,11 +223,11 @@ export function AppLayout() {
                     </Button>
                     <Logo to="/app" />
                     <div className="flex items-center">
-                        <SnowToggle />
+                        <FestiveMenu />
                         <ThemeToggle />
                     </div>
                 </div>
-                <Garland />
+                <ChristmasLights />
             </header>
             <MobileDrawer open={drawer} onClose={() => setDrawer(false)} />
 

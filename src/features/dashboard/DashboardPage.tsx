@@ -3,6 +3,7 @@ import { ArrowRight, BookA, CalendarCheck2, Clock, Flame, MessageSquareText, Mic
 import { ACTIVITY_LABEL, type Activity } from '@shared/constants';
 import { ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
+import { ChristmasBanner } from '@/components/decor/ChristmasBanner';
 import { EmptyState, ErrorState, Progress, Skeleton } from '@/components/ui/feedback';
 import { StatCard } from '@/components/common/StatCard';
 import { BarChartPanel } from '@/components/common/BarChartCard';
@@ -48,6 +49,7 @@ export default function DashboardPage() {
                     </>
                 }
             />
+            <ChristmasBanner />
 
             {stats.isError ? (
                 <Card>

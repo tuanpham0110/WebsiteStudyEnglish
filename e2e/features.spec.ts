@@ -132,14 +132,41 @@ test('settings explain reminders and leaderboard visibility', async ({ page }) =
     expect(JSON.parse((await optIn).postData() ?? '{}')).toEqual({ leaderboard_opt_in: true });
 });
 
-test('snowfall sits behind content, can be turned off and stays off after reload', async ({ page }) => {
+test('festive effects: snow behind content, Santa follows the mouse, all can be switched off and stay off', async ({ page }, info) => {
     await page.goto('/');
     const snow = page.getByTestId('snowfall');
     await expect(snow).toBeAttached();
     expect(await snow.evaluate((el) => ({ z: getComputedStyle(el).zIndex, events: getComputedStyle(el).pointerEvents }))).toEqual({ z: '-10', events: 'none' });
-    await page.getByRole('button', { name: 'Tắt hiệu ứng tuyết rơi' }).first().click();
+    await expect(page.getByTestId('christmas-lights').first()).toBeVisible();
+
+    const layer = page.getByTestId('santa-layer');
+    await expect(layer).toBeAttached();
+    expect(await layer.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+    if (info.project.name === 'desktop') {
+        const sleigh = page.getByTestId('santa-sleigh');
+        const x = async () => (await sleigh.boundingBox())!.x;
+        await page.mouse.move(300, 500);
+        await page.waitForTimeout(1200);
+        const nearLeft = await x();
+        await page.mouse.move(1100, 500, { steps: 6 });
+        await page.waitForTimeout(1200);
+        expect(await x()).toBeGreaterThan(nearLeft + 300);
+        // Clicking through the effect layer still reaches the page.
+        await page.getByRole('link', { name: 'Đăng nhập' }).first().click();
+        await expect(page).toHaveURL(/\/login/);
+        await page.goto('/');
+    }
+
+    await page.getByRole('button', { name: 'Hiệu ứng Giáng sinh' }).first().click();
+    await page.getByRole('switch', { name: 'Tuyết rơi' }).click();
+    await page.getByRole('switch', { name: 'Ông già Noel bay theo' }).click();
+    await page.getByRole('switch', { name: 'Đèn nháy' }).click();
     await expect(snow).toHaveCount(0);
+    await expect(layer).toHaveCount(0);
+    await expect(page.getByTestId('christmas-lights')).toHaveCount(0);
     await page.reload();
     await expect(page.getByTestId('snowfall')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Bật hiệu ứng tuyết rơi' }).first()).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('santa-layer')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Hiệu ứng Giáng sinh' }).first().click();
+    await expect(page.getByRole('switch', { name: 'Tuyết rơi' })).toHaveAttribute('aria-checked', 'false');
 });

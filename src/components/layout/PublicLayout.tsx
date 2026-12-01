@@ -3,7 +3,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { ButtonLink } from '@/components/ui/button';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
-import { Garland, SnowToggle } from '@/components/decor/Festive';
+import { ChristmasLights, FestiveMenu } from '@/components/decor/Festive';
 
 export function PublicHeader() {
     const { session } = useAuth();
@@ -26,7 +26,7 @@ export function PublicHeader() {
                     </a>
                 </nav>
                 <div className="flex items-center gap-0.5 sm:gap-2">
-                    <SnowToggle />
+                    <FestiveMenu />
                     <ThemeToggle />
                     {session ? (
                         <ButtonLink to="/app" size="sm">
@@ -44,7 +44,7 @@ export function PublicHeader() {
                     )}
                 </div>
             </div>
-            <Garland />
+            <ChristmasLights />
         </header>
     );
 }
