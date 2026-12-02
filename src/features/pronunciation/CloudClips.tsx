@@ -54,7 +54,9 @@ function CloudRow({ clip, userId, onLocalSaved, isLocal }: { clip: CloudClip; us
             <p className="text-xs text-muted">
                 {new Date(clip.recorded_at).toLocaleString('vi-VN')} · {Math.round(clip.size_bytes / 1024)} KB
             </p>
-            {url ? (
+            {clip.sync_status !== 'ready' ? (
+                <Alert tone="warning">Chưa hoàn tất đồng bộ. {isLocal ? 'Hãy giữ bản trên thiết bị và nhấn “Đồng bộ lên tài khoản” ở bản ghi đó để thử lại.' : 'Hãy mở thiết bị có bản ghi gốc để thử đồng bộ lại.'}</Alert>
+            ) : url ? (
                 <audio src={url} controls autoPlay className="w-full" />
             ) : (
                 <Button size="sm" variant="outline" loading={loading} onClick={() => void play()}>
@@ -62,7 +64,7 @@ function CloudRow({ clip, userId, onLocalSaved, isLocal }: { clip: CloudClip; us
                 </Button>
             )}
             <div className="flex flex-wrap gap-2">
-                {!isLocal && (
+                {!isLocal && clip.sync_status === 'ready' && (
                     <Button size="sm" variant="ghost" onClick={() => void keepOnDevice()}>
                         <CloudDownload className="h-4 w-4" aria-hidden /> Lưu vào thiết bị này
                     </Button>

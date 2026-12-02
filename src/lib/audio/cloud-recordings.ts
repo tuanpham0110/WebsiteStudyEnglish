@@ -3,11 +3,17 @@
 // can be uploaded; Storage policies only allow <user id>/<clip id>.wav.
 import { db, unwrap } from '@/lib/supabase';
 import type { SavedRecording } from './recordings';
+import { z } from 'zod';
 
 export const VOICE_BUCKET = 'voice-journal';
 export const MAX_CLOUD_BYTES = 600_000;
 
-export type CloudClip = { id: string; sentence: string; recorded_at: string; size_bytes: number; storage_path: string };
+const cloudClipSchema = z.object({
+    id: z.string(), sentence: z.string(), recorded_at: z.string(),
+    size_bytes: z.number().int().positive(), storage_path: z.string(),
+    sync_status: z.enum(['pending', 'ready']),
+});
+export type CloudClip = z.infer<typeof cloudClipSchema>;
 
 function friendly(message: string) {
     const limit = /voice_clip_limit:(\d+)/.exec(message);
@@ -17,8 +23,7 @@ function friendly(message: string) {
 }
 
 export async function listCloudClips(): Promise<CloudClip[]> {
-    return (unwrap(await db().from('voice_clips').select('id, sentence, recorded_at, size_bytes, storage_path').order('recorded_at', { ascending: false }).limit(100)) ??
-        []) as CloudClip[];
+    return z.array(cloudClipSchema).parse(unwrap(await db().rpc('list_my_voice_clips')));
 }
 
 export async function uploadClip(userId: string, recording: SavedRecording): Promise<void> {
@@ -41,12 +46,14 @@ export async function uploadClip(userId: string, recording: SavedRecording): Pro
     }
     const { error } = await db().storage.from(VOICE_BUCKET).upload(path, recording.audio, { contentType: 'audio/wav', upsert: false });
     if (error) {
-        if (String(error.statusCode) === '409' ||
-            (String(error.statusCode) === '400' && /^(the resource|asset) already exists\.?$/i.test(error.message))) return;
+        const duplicate = String(error.statusCode) === '409' ||
+            (String(error.statusCode) === '400' && /^(the resource|asset) already exists\.?$/i.test(error.message));
         // Keep the reservation: a lost response does not prove the upload failed.
         // Retrying is safe; deleting metadata here could orphan a successful file.
-        throw friendly(error.message);
+        if (!duplicate) throw friendly(error.message);
     }
+    const stored = (await listCloudClips()).find((c) => c.id === recording.id && c.storage_path === path);
+    if (stored?.sync_status !== 'ready') throw new Error('Chưa xác nhận được bản ghi trên tài khoản. Hãy giữ bản trên thiết bị và thử đồng bộ lại.');
 }
 
 export async function downloadClip(clip: CloudClip): Promise<Blob> {

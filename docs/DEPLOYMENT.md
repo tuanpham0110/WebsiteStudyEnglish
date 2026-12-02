@@ -178,6 +178,12 @@ Rồi trên điện thoại và máy tính: đăng ký → onboarding → chat �
 
 ## Cập nhật sau này
 
+### Trạng thái đồng bộ ghi âm (giai đoạn 1)
+
+Áp dụng `supabase/migrations/20261202000004_voice_clip_sync_status.sql` trước khi deploy frontend mới. RPC `list_my_voice_clips()` chỉ trả bản ghi của người gọi và suy ra `ready` khi object tương ứng tồn tại trong bucket `voice-journal`; reservation không có object là `pending`. Không cần backfill cờ trạng thái, không xóa dữ liệu cũ và không thay cách tính quota. Frontend cũ vẫn hoạt động với schema hiện tại, nhưng phải cập nhật frontend để sửa nhãn đồng bộ sai.
+
+Trên staging, kiểm tra upload thất bại → reload vẫn pending → retry thành công → reload ready; kiểm tra tài khoản khác không thấy bản ghi, retry khi hết slot, xóa file/metadata và xóa tài khoản. Test PGlite mô phỏng bảng Storage không thay thế kiểm tra Storage service thật. Lượt sửa này không tự áp dụng migration hoặc deploy production.
+
 ### Bản audit 02/12/2026
 
 Mã API mới cần các RPC trong `supabase/migrations/20261202000001_audit_hardening.sql`. Bản rà soát chỉ sửa và kiểm chứng trong repo, chưa áp dụng migration hay deploy lên dịch vụ thật.

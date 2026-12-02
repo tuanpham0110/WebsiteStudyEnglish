@@ -29,13 +29,16 @@ export function RecordingJournal({ userId, sentence, disabled, onRecordingChange
     const capture = useRef<PcmRecording | null>(null);
     const qc = useQueryClient();
     const cloud = useQuery({ queryKey: ['cloud-clips', userId], queryFn: listCloudClips, staleTime: 30_000 });
-    const syncedIds = new Set((cloud.data ?? []).map((c) => c.id));
+    const syncedIds = new Set((cloud.data ?? []).filter((c) => c.sync_status === 'ready').map((c) => c.id));
     const [syncing,setSyncing] = useState<string | null>(null);
+    const syncLock = useRef(false);
     const sync = async (clip: SavedRecording) => {
+        if (syncLock.current) return;
+        syncLock.current = true;
         setSyncing(clip.id); setError('');
         try { await uploadClip(userId,clip); await qc.invalidateQueries({ queryKey: ['cloud-clips'] }); toast.success('Đã đồng bộ bản ghi lên tài khoản.'); }
         catch (err) { setError(errorMessage(err)); }
-        finally { setSyncing(null); }
+        finally { syncLock.current = false; setSyncing(null); }
     };
     const mounted = useRef(false);
     const refresh = async () => setClips(await listRecordings(userId));
