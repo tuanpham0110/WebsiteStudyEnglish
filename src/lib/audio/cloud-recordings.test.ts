@@ -9,8 +9,42 @@ vi.mock('@/lib/supabase', () => ({ db: () => ({
 }), unwrap: (result: { data: unknown; error?: { message: string } }) => { if (result.error) throw new Error(result.error.message); return result.data; } }));
 const clip: SavedRecording = { id: 'clip', userId: 'A', sentence: 'Hello', createdAt: '2026-12-02T00:00:00Z', audio: new Blob(['wav'], { type: 'audio/wav' }) };
 const metadata = { id: 'clip', sentence: 'Hello', recorded_at: clip.createdAt, size_bytes: 3, storage_path: 'A/clip.wav' };
-beforeEach(() => { vi.clearAllMocks(); mock.rpc.mockResolvedValue({ data: [{ ...metadata, sync_status: 'ready' }], error: null }); });
+beforeEach(() => { vi.resetAllMocks(); mock.rpc.mockResolvedValue({ data: [{ ...metadata, sync_status: 'ready' }], error: null }); });
+
+describe('RPC validation', () => {
+    it.each([
+        ['null response', null], ['object instead of array', metadata],
+        ['missing status', [metadata]], ['unknown status', [{ ...metadata, sync_status: 'uploaded' }]],
+        ['string size', [{ ...metadata, size_bytes: '3', sync_status: 'ready' }]],
+        ['zero size', [{ ...metadata, size_bytes: 0, sync_status: 'ready' }]],
+        ['fractional size', [{ ...metadata, size_bytes: 1.5, sync_status: 'ready' }]],
+        ['missing path', [{ ...metadata, storage_path: undefined, sync_status: 'ready' }]],
+    ])('rejects %s', async (_label, data) => {
+        mock.rpc.mockResolvedValue({ data });
+        await expect(listCloudClips()).rejects.toMatchObject({ name: 'ZodError' });
+    });
+    it('accepts an empty account', async () => {
+        mock.rpc.mockResolvedValue({ data: [] });
+        await expect(listCloudClips()).resolves.toEqual([]);
+    });
+});
 describe('recoverable clip uploads', () => {
+    it('rejects oversized audio before reserving or uploading', async () => {
+        await expect(uploadClip('A', { ...clip, audio: new Blob([new Uint8Array(600001)]) })).rejects.toThrow('quá lớn');
+        expect(mock.insert).not.toHaveBeenCalled();
+        expect(mock.upload).not.toHaveBeenCalled();
+    });
+    it('does not upload after a reservation permission failure', async () => {
+        mock.insert.mockResolvedValue({ error: { code: '42501', message: 'permission denied' } });
+        await expect(uploadClip('A', clip)).rejects.toThrow('permission denied');
+        expect(mock.upload).not.toHaveBeenCalled();
+    });
+    it('rejects a ready row whose path does not match the uploaded object', async () => {
+        mock.insert.mockResolvedValue({ error: null });
+        mock.upload.mockResolvedValue({ error: null });
+        mock.rpc.mockResolvedValue({ data: [{ ...metadata, storage_path: 'B/clip.wav', sync_status: 'ready' }] });
+        await expect(uploadClip('A', clip)).rejects.toThrow('Chưa xác nhận');
+    });
     it('preserves pending state after reload rather than inferring success from metadata', async () => {
         mock.rpc.mockResolvedValue({ data: [{ ...metadata, sync_status: 'pending' }] });
         expect((await listCloudClips())[0].sync_status).toBe('pending');
