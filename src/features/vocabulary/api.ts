@@ -48,6 +48,11 @@ export const TOPIC_LABEL: Record<string, string> = {
     environment: 'Môi trường',
     emotions: 'Cảm xúc & giao tiếp',
     business: 'Kinh doanh',
+    community: 'Cộng đồng',
+    communication: 'Giao tiếp',
+    culture: 'Văn hóa',
+    science: 'Khoa học',
+    society: 'Xã hội',
     general: 'Từ thông dụng',
 };
 
@@ -60,10 +65,16 @@ export function useCatalog(filters: { level?: string; topic?: string; search?: s
         queryKey: ['vocab-catalog', filters],
         staleTime: 5 * 60_000,
         queryFn: async () => {
-            let query = db().from('vocabulary').select(VOCAB_COLUMNS).is('owner_id', null).order('level').order('word').limit(200);
+            let query = db().from('vocabulary').select(VOCAB_COLUMNS).is('owner_id', null).order('level').order('word').limit(1000);
             if (filters.level) query = query.eq('level', filters.level);
             if (filters.topic) query = query.eq('topic', filters.topic);
-            if (filters.search?.trim()) query = query.ilike('word', `%${filters.search.trim().replace(/[%_]/g, '')}%`);
+            const term = filters.search?.trim().replace(/[,%_().*"'\\]/g, '').slice(0, 80);
+            if (term) {
+                const pattern = `%${term}%`;
+                query = query.or(
+                    `word.ilike.${pattern},meaning_vi.ilike.${pattern},definition_en.ilike.${pattern},example_en.ilike.${pattern},example_vi.ilike.${pattern}`,
+                );
+            }
             return unwrap(await query) as VocabWord[];
         },
     });

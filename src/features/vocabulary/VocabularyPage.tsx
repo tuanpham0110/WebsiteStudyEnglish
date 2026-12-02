@@ -34,6 +34,7 @@ function WordRow({ word, tracked, actions }: { word: VocabWord; tracked?: Tracke
                     {word.ipa && <span className="text-sm text-muted">{word.ipa}</span>}
                     <SpeakButton text={word.word} />
                     {word.level && <Badge>{word.level}</Badge>}
+                    {word.topic && TOPIC_LABEL[word.topic] && <Badge tone="neutral">{TOPIC_LABEL[word.topic]}</Badge>}
                     {word.owner_id && <Badge tone="primary">Của tôi</Badge>}
                     {tracked && <Badge tone={tracked.status === 'mastered' ? 'success' : 'neutral'}>{STATUS_LABEL[tracked.status]}</Badge>}
                 </p>
@@ -88,8 +89,8 @@ export default function VocabularyPage() {
     return (
         <div className="space-y-5">
             <PageHeader
-                title="Từ vựng"
-                description="Học từ theo trình độ và chủ đề, lưu vào sổ từ và ôn tập đúng lúc bằng spaced repetition."
+                title="Từ điển Anh–Việt"
+                description="Tra từ theo tiếng Anh hoặc tiếng Việt, xem phiên âm, nghĩa, định nghĩa và ví dụ; lưu từ để học và ôn tập."
                 actions={
                     <Button onClick={() => setEditing({})}>
                         <Plus className="h-4 w-4" aria-hidden /> Thêm từ
@@ -118,7 +119,7 @@ export default function VocabularyPage() {
                             <label htmlFor="v-search" className="sr-only">
                                 Tìm từ
                             </label>
-                            <Input id="v-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm từ tiếng Anh…" className="pl-9" />
+                            <Input id="v-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm từ, nghĩa tiếng Việt hoặc ví dụ…" className="pl-9" />
                         </div>
                         <Select aria-label="Trình độ" value={level} onChange={(e) => setLevel(e.target.value)} className="sm:w-36">
                             <option value="">Mọi trình độ</option>
@@ -146,29 +147,34 @@ export default function VocabularyPage() {
                     ) : catalog.data?.length === 0 ? (
                         <EmptyState title="Không tìm thấy từ nào" description="Thử bỏ bớt bộ lọc, hoặc tự thêm từ của bạn." />
                     ) : (
-                        <ul className="divide-y divide-border">
-                            {catalog.data!.map((w) => {
-                                const t = trackedMap.get(w.id);
-                                return (
-                                    <WordRow
-                                        key={w.id}
-                                        word={w}
-                                        tracked={t}
-                                        actions={
-                                            t ? (
-                                                <Button variant="ghost" size="sm" onClick={() => void notify(m.untrack.mutateAsync(w.id), 'Đã bỏ khỏi sổ từ.')}>
-                                                    <BookmarkCheck className="h-4 w-4 text-success" aria-hidden /> Đã lưu
-                                                </Button>
-                                            ) : (
-                                                <Button variant="soft" size="sm" onClick={() => void notify(m.track.mutateAsync(w.id), `Đã thêm “${w.word}”.`)}>
-                                                    <BookmarkPlus className="h-4 w-4" aria-hidden /> Học từ này
-                                                </Button>
-                                            )
-                                        }
-                                    />
-                                );
-                            })}
-                        </ul>
+                        <>
+                            <p className="px-4 pt-3 text-xs text-muted" role="status">
+                                {catalog.data?.length ?? 0} mục từ{search.trim() ? ` phù hợp với “${search.trim()}”` : ''}
+                            </p>
+                            <ul className="divide-y divide-border">
+                                {catalog.data!.map((w) => {
+                                    const t = trackedMap.get(w.id);
+                                    return (
+                                        <WordRow
+                                            key={w.id}
+                                            word={w}
+                                            tracked={t}
+                                            actions={
+                                                t ? (
+                                                    <Button variant="ghost" size="sm" onClick={() => void notify(m.untrack.mutateAsync(w.id), 'Đã bỏ khỏi sổ từ.')}>
+                                                        <BookmarkCheck className="h-4 w-4 text-success" aria-hidden /> Đã lưu
+                                                    </Button>
+                                                ) : (
+                                                    <Button variant="soft" size="sm" onClick={() => void notify(m.track.mutateAsync(w.id), `Đã thêm “${w.word}”.`)}>
+                                                        <BookmarkPlus className="h-4 w-4" aria-hidden /> Học từ này
+                                                    </Button>
+                                                )
+                                            }
+                                        />
+                                    );
+                                })}
+                            </ul>
+                        </>
                     )}
                 </Card>
             )}

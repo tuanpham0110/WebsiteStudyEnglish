@@ -16,7 +16,16 @@ describe('content administration RLS', () => {
             pronunciation: 7,
         });
         const vocabularyCount = await db.query<{count: string}>(`select count(*)::text as count from public.vocabulary`);
-        expect(Number(vocabularyCount.rows[0].count)).toBe(142);
+        expect(Number(vocabularyCount.rows[0].count)).toBe(246);
+        const dictionarySearch = await db.query<{word: string}>(
+            `select word from public.vocabulary
+             where owner_id is null and (
+                 word ilike $1 or meaning_vi ilike $1 or definition_en ilike $1
+                 or example_en ilike $1 or example_vi ilike $1
+             )`,
+            ['%môi trường sống%'],
+        );
+        expect(dictionarySearch.rows.map(({word}) => word)).toContain('habitat');
         const newLessons = await db.query(
             `select id from public.lessons where id in ('future-forms','reading-saturday-market','listening-pharmacy','pron-short-long-i')`,
         );
