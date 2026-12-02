@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { AppConfig } from '../env';
+import { ApiError } from '../errors';
 import type { ConversationRow, PushSubscriptionRow, ReminderTarget, Repo, ServiceOps, SpeakingSessionRow } from './repo';
 
 const VOICE_BUCKET = 'voice-journal';
@@ -105,23 +106,14 @@ export function createSupabaseRepo(config: SupabaseConfig, accessToken: string):
         },
 
         async createFallbackSession(i) {
-            return one(
-                'create_fallback_session',
-                await admin
-                    .from('speaking_sessions')
-                    .insert({
-                        user_id: i.userId,
-                        transport: 'fallback',
-                        provider: i.provider,
-                        model: i.model,
-                        level: i.level,
-                        topic: i.topic,
-                        scenario_id: i.scenarioId,
-                        max_seconds: i.maxSeconds,
-                    })
-                    .select('id')
-                    .single(),
-            );
+            const result = await admin.rpc('create_fallback_session', {
+                p_user: i.userId, p_provider: i.provider, p_model: i.model, p_level: i.level,
+                p_topic: i.topic, p_scenario: i.scenarioId, p_max_seconds: i.maxSeconds, p_minute_limit: i.minuteLimit,
+            });
+            if (result.error?.message.includes('fallback_rate_limited')) {
+                throw new ApiError('RATE_LIMITED', 'Bạn tạo phiên quá nhanh. Hãy đợi khoảng một phút rồi thử lại.');
+            }
+            return { id: one<string>('create_fallback_session', result) };
         },
 
         async finishSpeakingSession(userId, sessionId, status, errorCode) {
@@ -150,28 +142,9 @@ export function createSupabaseRepo(config: SupabaseConfig, accessToken: string):
 
         async appendTranscripts(userId, sessionId, lines) {
             if (lines.length === 0) return;
-            const last = check(
-                'transcript_seq',
-                await admin
-                    .from('speaking_transcripts')
-                    .select('seq')
-                    .eq('session_id', sessionId)
-                    .order('seq', { ascending: false })
-                    .limit(1)
-                    .maybeSingle(),
-            ) as { seq: number } | null;
-            const start = (last?.seq ?? -1) + 1;
             check(
                 'append_transcripts',
-                await admin.from('speaking_transcripts').insert(
-                    lines.map((line, index) => ({
-                        session_id: sessionId,
-                        user_id: userId,
-                        seq: start + index,
-                        role: line.role,
-                        text: line.text.slice(0, 4000),
-                    })),
-                ),
+                await admin.rpc('append_speaking_transcripts', { p_user: userId, p_session: sessionId, p_lines: lines }),
             );
         },
 

@@ -2,6 +2,8 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { Crown, Flame, LogOut, Menu, MoreHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { toast } from 'sonner';
+import { errorMessage } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
 import { useAppConfig, useProfile, useSettings } from '@/hooks/useUserData';
 import { hasStoredTheme, useTheme } from '@/providers/ThemeProvider';
@@ -77,7 +79,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
                         <p className="truncate text-sm font-semibold">{profile.data?.display_name ?? 'Học viên'}</p>
                         <p className="truncate text-xs text-muted">{user?.email}</p>
                     </div>
-                    <Button variant="ghost" size="icon-sm" onClick={() => void signOut()} aria-label="Đăng xuất" title="Đăng xuất">
+                    <Button variant="ghost" size="icon-sm" onClick={() => void signOut().catch((e) => toast.error(errorMessage(e)))} aria-label="Đăng xuất" title="Đăng xuất">
                         <LogOut className="h-4 w-4" />
                     </Button>
                 </div>

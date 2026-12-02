@@ -88,6 +88,18 @@ describe('Gemini text provider', () => {
 });
 
 describe('Gemini Live ephemeral token', () => {
+    it('uses the database lease deadline even when provisioning starts later', async () => {
+        const fetchMock = vi.fn(async () => Response.json({ name: 'auth_tokens/bounded' }));
+        vi.stubGlobal('fetch', fetchMock);
+        const expiresAt = new Date(Date.now() + 25_000).toISOString();
+        const provider = new GeminiRealtimeVoiceProvider({ apiKey: 'k', model: 'm', apiVersion: 'v1beta' });
+        await provider.createSession({ systemInstruction: 's', voice: 'Kore', maxSeconds: 300, expiresAt });
+        const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+        expect(body.expireTime).toBe(expiresAt);
+        expect(body.newSessionExpireTime).toBe(expiresAt);
+        await expect(provider.createSession({ systemInstruction: 's', voice: 'Kore', maxSeconds: 300, expiresAt: '2000-01-01T00:00:00Z' })).rejects.toMatchObject({ kind: 'unavailable' });
+        expect(fetchMock).toHaveBeenCalledOnce();
+    });
     it('mints a single-use token with the whole setup locked and a short expiry', async () => {
         const fetchMock = vi.fn(async () => Response.json({ name: 'auth_tokens/abc123' }));
         vi.stubGlobal('fetch', fetchMock);
@@ -111,8 +123,8 @@ describe('Gemini Live ephemeral token', () => {
             outputAudioTranscription: {},
         });
         const expire = Date.parse(body.expireTime);
-        expect(expire - before).toBeGreaterThanOrEqual(320_000 - 1000);
-        expect(expire - before).toBeLessThan(330_000);
+        expect(expire - before).toBeGreaterThanOrEqual(300_000 - 1000);
+        expect(expire - before).toBeLessThan(301_000);
         expect(Date.parse(body.newSessionExpireTime) - before).toBeLessThanOrEqual(61_000);
 
         expect(grant.token).toBe('auth_tokens/abc123');

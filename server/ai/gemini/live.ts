@@ -37,10 +37,13 @@ export class GeminiRealtimeVoiceProvider implements RealtimeVoiceProvider {
         };
     }
 
-    async createSession(request: { systemInstruction: string; voice: string; maxSeconds: number }): Promise<RealtimeSessionGrant> {
+    async createSession(request: { systemInstruction: string; voice: string; maxSeconds: number; expiresAt?: string }): Promise<RealtimeSessionGrant> {
         const now = Date.now();
         // Messages are rejected after expireTime, which hard-caps the session length server-side.
-        const expiresAt = new Date(now + (request.maxSeconds + 20) * 1000).toISOString();
+        const expiresAt = request.expiresAt ?? new Date(now + request.maxSeconds * 1000).toISOString();
+        if (!Number.isFinite(Date.parse(expiresAt)) || Date.parse(expiresAt) <= now) {
+            throw new ProviderError('unavailable', 'voice grant expired before token provisioning');
+        }
         const setup = this.buildSetup(request.systemInstruction, request.voice);
 
         const response = await geminiPost(
@@ -49,7 +52,7 @@ export class GeminiRealtimeVoiceProvider implements RealtimeVoiceProvider {
             {
                 uses: 1,
                 expireTime: expiresAt,
-                newSessionExpireTime: new Date(now + 60_000).toISOString(),
+                newSessionExpireTime: new Date(Math.min(now + 60_000, Date.parse(expiresAt))).toISOString(),
                 bidiGenerateContentSetup: setup,
             },
             { apiVersion: this.apiVersion },

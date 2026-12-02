@@ -110,6 +110,7 @@ export async function sendPush(target: PushTarget, message: PushMessage, vapid: 
         const body = await encryptPayload(target, encoder.encode(JSON.stringify(message)));
         const response = await fetchImpl(target.endpoint, {
             method: 'POST',
+            redirect: 'error',
             headers: {
                 Authorization: await vapidAuthorization(target.endpoint, vapid),
                 'Content-Encoding': 'aes128gcm',

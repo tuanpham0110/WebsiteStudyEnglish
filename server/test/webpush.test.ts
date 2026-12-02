@@ -68,6 +68,7 @@ describe('VAPID (RFC 8292)', () => {
             return new Response(null, { status: 201 });
         }) as unknown as typeof fetch);
         expect(status).toBe(201);
+        expect(calls[0].init.redirect).toBe('error');
         const headers = calls[0].init.headers as Record<string, string>;
         expect(headers['Content-Encoding']).toBe('aes128gcm');
         expect(headers.TTL).toBe('43200');

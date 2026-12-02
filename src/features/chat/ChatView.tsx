@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { SendHorizontal, Square } from 'lucide-react';
+import { toast } from 'sonner';
 import type { ChatMode, ExplanationLanguage, Level } from '@shared/constants';
 import type { RoleplayScenario } from '@shared/roleplay';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,7 @@ export function ChatView(props: ChatViewProps) {
     const [input, setInput] = useState('');
     const [sending, setSending] = useState(false);
     const abortRef = useRef<AbortController | null>(null);
+    const retryingRef = useRef(false);
     const listRef = useRef<HTMLDivElement>(null);
     const { onMessagesChange } = props;
 
@@ -67,7 +69,7 @@ export function ChatView(props: ChatViewProps) {
 
     const send = async (text: string) => {
         const clean = text.trim();
-        if (!clean || sending) return;
+        if (!clean || sending || abortRef.current || loading || loadError || !props.aiEnabled) return;
         setSending(true);
         setInput('');
         const userLocal = tempId();
@@ -145,13 +147,21 @@ export function ChatView(props: ChatViewProps) {
 
     /** Retry: remove the failed exchange (also from the database) and send the text again. */
     const retry = async (failed: ChatMessage) => {
+        if (sending || abortRef.current || retryingRef.current) return;
         const index = messages.findIndex((m) => m.id === failed.id);
         const userMessage = failed.role === 'user' ? failed : [...messages.slice(0, index)].reverse().find((m) => m.role === 'user');
         if (!userMessage) return;
         const toRemove = messages.slice(messages.indexOf(userMessage), index + 1);
-        await deleteMessages(toRemove.filter((m) => m.persisted).map((m) => m.id)).catch(() => {});
-        setMessages((list) => list.filter((m) => !toRemove.includes(m)));
-        await send(userMessage.content);
+        retryingRef.current = true;
+        try {
+            await deleteMessages(toRemove.filter((m) => m.persisted).map((m) => m.id));
+            setMessages((list) => list.filter((m) => !toRemove.includes(m)));
+            await send(userMessage.content);
+        } catch (error) {
+            toast.error(errorMessage(error));
+        } finally {
+            retryingRef.current = false;
+        }
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -234,7 +244,7 @@ export function ChatView(props: ChatViewProps) {
                     onKeyDown={onKeyDown}
                     rows={1}
                     maxLength={2000}
-                    disabled={!props.aiEnabled}
+                    disabled={!props.aiEnabled || loading || Boolean(loadError)}
                     placeholder={props.aiEnabled ? 'Nhập tin nhắn bằng tiếng Anh…' : 'Tính năng AI chưa được bật'}
                     aria-describedby="chat-input-hint"
                     className="max-h-40 min-h-11 resize-none"
@@ -244,7 +254,7 @@ export function ChatView(props: ChatViewProps) {
                         <Square className="h-4 w-4" />
                     </Button>
                 ) : (
-                    <Button type="submit" size="icon" disabled={!input.trim() || !props.aiEnabled} aria-label="Gửi">
+                    <Button type="submit" size="icon" disabled={!input.trim() || !props.aiEnabled || loading || Boolean(loadError)} aria-label="Gửi">
                         <SendHorizontal className="h-4 w-4" />
                     </Button>
                 )}

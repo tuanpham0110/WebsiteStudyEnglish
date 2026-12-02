@@ -71,13 +71,18 @@ export async function streamChat(body: ChatStreamRequest, handlers: ChatStreamHa
     });
     if (!response.ok || !response.body) throw await toError(response);
     let streamError: ApiRequestError | null = null;
+    let completed = false;
     for await (const { event, data } of readSse(response.body)) {
         const payload = JSON.parse(data);
         if (event === 'meta') handlers.onMeta?.(payload);
         else if (event === 'delta') handlers.onDelta?.(payload.text);
         else if (event === 'correction') handlers.onCorrection?.(payload);
-        else if (event === 'done') handlers.onDone?.(payload);
+        else if (event === 'done') {
+            completed = true;
+            handlers.onDone?.(payload);
+        }
         else if (event === 'error') streamError = new ApiRequestError(payload.code ?? 'PROVIDER_ERROR', payload.message, 502);
     }
     if (streamError) throw streamError;
+    if (!completed) throw new ApiRequestError('PROVIDER_ERROR', 'Kết nối bị ngắt trước khi hoàn tất câu trả lời. Vui lòng thử lại.', 502);
 }

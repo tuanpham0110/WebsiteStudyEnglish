@@ -34,7 +34,7 @@ export function logProgressOnUnload(userId: string, row: ProgressRow) {
                 Prefer: 'return=minimal',
             },
             body: JSON.stringify({ user_id: userId, ...row, duration_seconds: Math.min(3600, Math.round(row.duration_seconds ?? 0)) }),
-        });
+        }).catch(() => { /* pagehide is best effort, including asynchronous network errors */ });
     } catch {
         /* best effort */
     }

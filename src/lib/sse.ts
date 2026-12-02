@@ -5,10 +5,15 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
     const reader = body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
+    let finished = false;
     try {
         while (true) {
             const { value, done } = await reader.read();
-            if (done) break;
+            if (done) {
+                finished = true;
+                buffer += decoder.decode();
+                break;
+            }
             buffer += decoder.decode(value, { stream: true });
             let match: RegExpExecArray | null;
             while ((match = /\r?\n\r?\n/.exec(buffer))) {
@@ -21,6 +26,7 @@ export async function* readSse(body: ReadableStream<Uint8Array>): AsyncGenerator
         const tail = parseBlock(buffer);
         if (tail) yield tail;
     } finally {
+        if (!finished) await reader.cancel().catch(() => {});
         reader.releaseLock();
     }
 }

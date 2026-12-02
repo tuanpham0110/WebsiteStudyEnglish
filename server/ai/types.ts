@@ -50,7 +50,7 @@ export type RealtimeSessionGrant = {
 export interface RealtimeVoiceProvider {
     readonly name: string;
     readonly model: string;
-    createSession(request: { systemInstruction: string; voice: string; maxSeconds: number }): Promise<RealtimeSessionGrant>;
+    createSession(request: { systemInstruction: string; voice: string; maxSeconds: number; expiresAt?: string }): Promise<RealtimeSessionGrant>;
 }
 
 export interface SpeechToTextProvider {

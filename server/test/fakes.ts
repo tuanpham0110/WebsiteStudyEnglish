@@ -55,7 +55,8 @@ export class FakeDb {
             async consumeQuota(i) {
                 db.quotaCalls.push({ kind: i.kind, dailyLimit: i.dailyLimit });
                 if (db.quotaOverride) return db.quotaOverride as never;
-                const used = db.usage.filter((u) => u.user_id === i.userId && u.kind === i.kind && u.status === 'ok').length;
+                const used = db.usage.filter((u) => u.user_id === i.userId &&
+                    (u.kind === i.kind || (['assist', 'stt'].includes(i.kind) && ['assist', 'stt'].includes(u.kind))) && u.status === 'ok').length;
                 if (used + i.units > i.dailyLimit) return { allowed: false, reason: 'user_daily', used, limit: i.dailyLimit };
                 const id = db.usage.length + 1;
                 db.usage.push({ id, user_id: i.userId, kind: i.kind, status: 'ok' });

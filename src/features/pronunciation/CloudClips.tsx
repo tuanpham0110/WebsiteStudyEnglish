@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CloudDownload, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { Alert, Skeleton } from '@/components/ui/feedback';
 import { errorMessage } from '@/lib/api';
 import { deleteCloudClip, downloadClip, listCloudClips, type CloudClip } from '@/lib/audio/cloud-recordings';
@@ -12,12 +13,13 @@ function CloudRow({ clip, userId, onLocalSaved, isLocal }: { clip: CloudClip; us
     const qc = useQueryClient();
     const [url, setUrl] = useState('');
     const [loading, setLoading] = useState(false);
+    const [deleteOpen, setDeleteOpen] = useState(false);
     useEffect(() => () => {
         if (url) URL.revokeObjectURL(url);
     }, [url]);
     const remove = useMutation({
         mutationFn: () => deleteCloudClip(clip),
-        onSuccess: () => void qc.invalidateQueries({ queryKey: ['cloud-clips'] }),
+        onSuccess: () => { setDeleteOpen(false); void qc.invalidateQueries({ queryKey: ['cloud-clips'] }); },
         onError: (e) => toast.error(errorMessage(e)),
     });
     const loadBlob = async () => {
@@ -65,10 +67,11 @@ function CloudRow({ clip, userId, onLocalSaved, isLocal }: { clip: CloudClip; us
                         <CloudDownload className="h-4 w-4" aria-hidden /> Lưu vào thiết bị này
                     </Button>
                 )}
-                <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => remove.mutate()}>
+                <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => setDeleteOpen(true)}>
                     <Trash2 className="h-4 w-4" aria-hidden /> Xóa khỏi tài khoản
                 </Button>
             </div>
+            <ConfirmDialog open={deleteOpen} onClose={() => { if (!remove.isPending) setDeleteOpen(false); }} onConfirm={() => remove.mutate()} title="Xóa bản ghi khỏi tài khoản?" description="Bản ghi đồng bộ sẽ bị xóa trên mọi thiết bị. Bản đã lưu riêng trên thiết bị vẫn còn." danger loading={remove.isPending} />
         </li>
     );
 }

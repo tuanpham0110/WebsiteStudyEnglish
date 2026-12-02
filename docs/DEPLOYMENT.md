@@ -6,7 +6,7 @@ Thời gian: khoảng 30–45 phút cho lần đầu.
 
 ## 0. Chuẩn bị
 
-- Node.js ≥ 22.12, Git.
+- Node.js ≥ 24, Git (theo yêu cầu của `ts-fsrs` 6).
 - Tài khoản miễn phí: [Cloudflare](https://dash.cloudflare.com/sign-up), [Supabase](https://supabase.com/dashboard), [Google AI Studio](https://aistudio.google.com/).
 - `npm install` trong thư mục dự án.
 
@@ -177,6 +177,19 @@ SUPABASE_URL=... SUPABASE_PUBLISHABLE_KEY=... SUPABASE_SECRET_KEY=... npm run te
 Rồi trên điện thoại và máy tính: đăng ký → onboarding → chat → luyện nói realtime (cho phép micro) → kết thúc → phân tích buổi nói → kiểm tra Dashboard cập nhật.
 
 ## Cập nhật sau này
+
+### Bản audit 02/12/2026
+
+Mã API mới cần các RPC trong `supabase/migrations/20261202000001_audit_hardening.sql`. Bản rà soát chỉ sửa và kiểm chứng trong repo, chưa áp dụng migration hay deploy lên dịch vụ thật.
+
+1. Sao lưu DB; thử migration trên staging sau toàn bộ migration trước đó, đặc biệt `20261201000001_social_billing_push_sync.sql`.
+2. Khi nâng cấp production, tạm ngừng cấp phiên nói mới và chờ token cũ hết hạn theo thời lượng tối đa đã cấu hình (cộng 20 giây của phiên bản cũ). Bước này cũng xử lý token có session đã bị xóa trước khi migration có thể backfill.
+3. Áp dụng migration một lần, deploy backend/frontend bằng Node 24+, rồi bật lại cấp phiên nói. Không để API mới chạy trước khi có các RPC mới.
+4. Kiểm tra tạo/kết thúc/xóa phiên nói, quota, upload/xóa ghi âm và xóa tài khoản trên staging, rồi chạy smoke test sau triển khai.
+
+Quota realtime giờ giữ **toàn bộ thời lượng được cấp** ngay khi tạo phiên, kể cả kết thúc sớm hoặc lỗi cấp/kết nối token; token phía provider không được thu hồi bằng thao tác kết thúc phiên của ứng dụng. Thời lượng học vẫn là thời gian thực tế, bị chặn ở thời lượng tối đa. Giao diện Cài đặt công bố quy tắc này. Hết phiên trên UI có thể vẫn cần chờ lease hết hạn mới cấp phiên khác.
+
+Storage phải xóa file qua Storage API trước khi xóa metadata. Migration ngăn tạo orphan mới qua thao tác xóa metadata, không tự xóa các object orphan từ trước; kiểm kê và xác nhận riêng trước khi dọn dữ liệu thật. Upload lỗi giữ reservation để có thể thử lại an toàn.
 
 - Mã nguồn: `npm run deploy` (Cách A) hoặc push lên nhánh chính (Cách B).
 - Nội dung học: sửa `content/*.mjs` → `npm run gen:seed` → chạy lại file seed trong SQL Editor.

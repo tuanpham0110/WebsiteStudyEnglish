@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { as, asAnon, asService, asUser, createTestDb, createUser, expectDbError, type Db } from './harness';
 
 const A = '00000000-0000-4000-8000-00000000000a';
@@ -330,6 +330,14 @@ describe('AI quota function', () => {
 });
 
 describe('voice session budget', () => {
+    // Each case starts after the preceding case's tokens have expired.
+    beforeEach(async () => {
+        await db.query(`update public.usage_logs set meta = meta || jsonb_build_object('lease_until', now() - interval '1 second') where kind = 'voice_session'`);
+    });
+    const elapse = async (session: string, seconds: number) => {
+        await db.query(`update public.speaking_sessions set started_at = now() - make_interval(secs => $2) where id = $1`, [session, seconds]);
+        await db.query(`update public.usage_logs u set meta = u.meta || jsonb_build_object('lease_until', s.started_at + make_interval(secs => s.max_seconds)) from public.speaking_sessions s where u.meta ->> 'session_id' = s.id::text and s.id = $1 and u.kind = 'voice_session'`, [session]);
+    };
     const start = (user: string, opts: { session?: number; daily?: number; concurrent?: number; globalDaily?: number } = {}) =>
         asService(db, (q) =>
             q.query<{ r: { allowed: boolean; reason?: string; session_id?: string; max_seconds?: number } }>(
@@ -352,7 +360,7 @@ describe('voice session budget', () => {
         expect(await start(A)).toMatchObject({ allowed: false, reason: 'session_active' });
 
         // Pretend the session started 400s ago: duration must be capped at the 300s grant.
-        await db.query(`update public.speaking_sessions set started_at = now() - interval '400 seconds' where id = $1`, [s1.session_id]);
+        await elapse(s1.session_id!, 400);
         const done = await finish(A, s1.session_id!);
         expect(done).toMatchObject({ ok: true, duration_seconds: 300 });
 
@@ -372,11 +380,11 @@ describe('voice session budget', () => {
     it('grants only the remaining daily budget and then refuses', async () => {
         const s = await start(B, { session: 300, daily: 420 });
         expect(s).toMatchObject({ allowed: true, max_seconds: 300 });
-        await db.query(`update public.speaking_sessions set started_at = now() - interval '300 seconds' where id = $1`, [s.session_id]);
+        await elapse(s.session_id!, 300);
         await finish(B, s.session_id!);
         const s2 = await start(B, { session: 300, daily: 420 });
         expect(s2).toMatchObject({ allowed: true, max_seconds: 120 });
-        await db.query(`update public.speaking_sessions set started_at = now() - interval '200 seconds' where id = $1`, [s2.session_id]);
+        await elapse(s2.session_id!, 200);
         await finish(B, s2.session_id!);
         expect(await start(B, { session: 300, daily: 420 })).toMatchObject({ allowed: false, reason: 'user_daily_voice' });
     });
@@ -385,7 +393,7 @@ describe('voice session budget', () => {
         const D = '00000000-0000-4000-8000-00000000000d';
         await createUser(db, D, 'dave@example.com');
         const s = await start(D, { session: 300, daily: 300 });
-        await db.query(`update public.speaking_sessions set started_at = now() - interval '300 seconds' where id = $1`, [s.session_id]);
+        await elapse(s.session_id!, 300);
         await finish(D, s.session_id!);
         const deleted = await asUser(db, D, (q) => q.query(`delete from public.speaking_sessions where id = $1`, [s.session_id]));
         expect(deleted.affectedRows).toBe(1);
@@ -395,7 +403,7 @@ describe('voice session budget', () => {
     });
 
     it('enforces the global concurrency cap', async () => {
-        const s = await start(ADMIN, { concurrent: 1 });
+        const s = await start(ADMIN, { concurrent: 1, daily: 100000 });
         expect(s.allowed).toBe(true);
         expect(await start(A, { concurrent: 1, daily: 100000 })).toMatchObject({ allowed: false, reason: 'global_concurrent' });
         await finish(ADMIN, s.session_id!);
@@ -403,7 +411,7 @@ describe('voice session budget', () => {
 
     it('expires abandoned sessions at their full budget', async () => {
         const s = await start(ADMIN, { session: 60, daily: 100000 });
-        await db.query(`update public.speaking_sessions set started_at = now() - interval '1 hour' where id = $1`, [s.session_id]);
+        await elapse(s.session_id!, 3600);
         const next = await start(ADMIN, { session: 60, daily: 100000 });
         expect(next.allowed).toBe(true);
         const old = await db.query<{ status: string; duration_seconds: number }>(

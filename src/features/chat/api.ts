@@ -56,9 +56,9 @@ export async function fetchMessages(conversationId: string): Promise<MessageRow[
             .from('messages')
             .select('id, role, content, correction, translation_vi, created_at')
             .eq('conversation_id', conversationId)
-            .order('created_at', { ascending: true })
+            .order('created_at', { ascending: false })
             .limit(500),
-    ) as MessageRow[];
+    )?.reverse() as MessageRow[];
 }
 
 export async function deleteMessages(ids: string[]) {

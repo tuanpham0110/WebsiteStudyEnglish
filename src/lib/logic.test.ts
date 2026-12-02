@@ -14,6 +14,21 @@ const row = (patch: Partial<StoredSrs> = {}): StoredSrs => ({
 });
 
 describe('FSRS scheduling', () => {
+    it('recovers malformed stored cards and normalizes invalid retention', async () => {
+        const scheduler = await getScheduler(Number.NaN);
+        expect(scheduler).toBe(await getScheduler(0.9));
+        for (const invalid of [{}, { stability: -1, dueAt: 'invalid' }, []]) {
+            const next = reviewCard(scheduler, cardFor(scheduler, row({ fsrs_card: invalid })), 2, now);
+            expect(next.repetitions).toBe(1);
+            expect(Number.isFinite(Date.parse(next.due_at))).toBe(true);
+        }
+    });
+    it('round-trips complete stored cards without losing their scheduling state', async () => {
+        const scheduler = await getScheduler();
+        const reviewed = reviewCard(scheduler, cardFor(scheduler, row()), 2, now);
+        const restored = cardFor(scheduler, row({ fsrs_card: JSON.parse(JSON.stringify(reviewed.fsrs_card)) }));
+        expect(restored).toEqual(reviewed.fsrs_card);
+    });
     it('grows intervals on successful recall and stores a JSON-safe card', async () => {
         const s = await getScheduler(0.9);
         const first = reviewCard(s, cardFor(s, row()), 2, now);

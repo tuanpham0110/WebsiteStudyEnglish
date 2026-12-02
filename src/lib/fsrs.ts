@@ -1,6 +1,7 @@
 // FSRS scheduling via ts-fsrs (default FSRS-7 parameters). Ratings in the UI and in
 // vocabulary_reviews stay 0 again · 1 hard · 2 good · 3 easy.
 import { DefaultScheduler, Rating } from 'ts-fsrs';
+import { z } from 'zod';
 
 export type SrsRating = 0 | 1 | 2 | 3;
 
@@ -41,10 +42,13 @@ const schedulers = new Map<number, Promise<FsrsScheduler>>();
 
 /** One scheduler per retention target (0.70–0.97). */
 export function getScheduler(desiredRetention = 0.9): Promise<FsrsScheduler> {
-    const key = Math.round(Math.min(0.97, Math.max(0.7, desiredRetention)) * 100);
+    const key = Math.round(Math.min(0.97, Math.max(0.7, Number.isFinite(desiredRetention) ? desiredRetention : 0.9)) * 100);
     let scheduler = schedulers.get(key);
     if (!scheduler) {
-        scheduler = createScheduler(key / 100);
+        scheduler = createScheduler(key / 100).catch((error) => {
+            schedulers.delete(key);
+            throw error;
+        });
         schedulers.set(key, scheduler);
     }
     return scheduler;
@@ -55,13 +59,15 @@ export function isDue(state: { due_at: string }, now = Date.now()): boolean {
     return Date.parse(state.due_at) <= now;
 }
 
-function revive(stored: Record<string, unknown>): FsrsCard {
-    return {
-        ...stored,
-        dueAt: new Date(String(stored.dueAt)),
-        lastReviewAt: stored.lastReviewAt ? new Date(String(stored.lastReviewAt)) : null,
-    } as FsrsCard;
-}
+const storedDate = z.union([z.string().datetime({ offset: true }), z.date()]).transform((v) => new Date(v));
+const storedCardSchema = z.object({
+    cardId: z.string().min(1), stability: z.number().nonnegative(), stabilityFast: z.number().nonnegative(),
+    difficulty: z.number().min(0).max(10), state: z.number().int().min(0).max(3),
+    scheduleStatus: z.enum(['new', 'learning', 'review', 'relearning']),
+    dueAt: storedDate, lastReviewAt: storedDate.nullable(),
+    reps: z.number().int().nonnegative(), lapses: z.number().int().nonnegative(),
+    scheduledDays: z.number().nonnegative(), learningStep: z.number().int().nonnegative(),
+});
 
 /**
  * The card to review. Words scheduled before FSRS have no stored card: their saved
@@ -69,7 +75,8 @@ function revive(stored: Record<string, unknown>): FsrsCard {
  * history, the old SM-2 interval and ease are used as a rough starting estimate.
  */
 export function cardFor(scheduler: FsrsScheduler, row: StoredSrs, history: ReviewHistoryItem[] = []): FsrsCard {
-    if (row.fsrs_card && typeof row.fsrs_card === 'object') return revive(row.fsrs_card as Record<string, unknown>);
+    const saved = storedCardSchema.safeParse(row.fsrs_card);
+    if (saved.success) return saved.data as FsrsCard;
     const createdAt = new Date(row.created_at);
     if (history.length > 0) {
         const sorted = [...history].sort((a, b) => a.reviewed_at.localeCompare(b.reviewed_at));

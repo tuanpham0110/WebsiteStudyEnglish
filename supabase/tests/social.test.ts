@@ -230,6 +230,8 @@ describe('voice journal sync', () => {
             await asUser(db, B, (q) => q.query(c.sql, c.params));
         }
         const extra = clip(B, uuid(21));
+        const retry = clip(B, uuid(1));
+        await asUser(db, B, (q) => q.query(`${retry.sql} on conflict(id) do nothing`, retry.params));
         await expectDbError(asUser(db, B, (q) => q.query(extra.sql, extra.params)), /voice_clip_limit:20/);
         await rpc(ADMIN, `select public.admin_grant_pro($1, 1) as r`, [await code(B)]);
         await asUser(db, B, (q) => q.query(extra.sql, extra.params));

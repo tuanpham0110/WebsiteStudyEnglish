@@ -15,6 +15,8 @@ import { useAppConfig, useLearnerContext } from '@/hooks/useUserData';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { api, errorMessage } from '@/lib/api';
 import { diffWords } from '@/lib/diff';
+import { useAuth } from '@/providers/AuthProvider';
+import { readDraft, saveDraft } from './draft';
 
 const PROMPTS: Record<WritingType, string[]> = {
     email: [
@@ -39,21 +41,12 @@ const CHANGE_LABEL: Record<WritingFeedback['changes'][number]['type'], string> =
     spelling: 'Chính tả',
     punctuation: 'Dấu câu',
 };
-const DRAFT_KEY = 'englishai.writing-draft';
-
-function readDraft(): { text: string; type: WritingType; prompt: string } | null {
-    try {
-        return JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null');
-    } catch {
-        return null;
-    }
-}
-
 export default function WritingPage() {
+    const { user } = useAuth();
     const learner = useLearnerContext();
     const config = useAppConfig();
     const qc = useQueryClient();
-    const draft = useMemo(readDraft, []);
+    const draft = useMemo(() => user ? readDraft(user.id) : null, [user?.id]);
     const [type, setType] = useState<WritingType>(draft?.type ?? 'paragraph');
     const [prompt, setPrompt] = useState(draft?.prompt ?? PROMPTS[draft?.type ?? 'paragraph'][0]);
     const [text, setText] = useState(draft?.text ?? '');
@@ -64,14 +57,10 @@ export default function WritingPage() {
 
     useEffect(() => {
         const t = setTimeout(() => {
-            try {
-                localStorage.setItem(DRAFT_KEY, JSON.stringify({ text, type, prompt }));
-            } catch {
-                /* storage unavailable */
-            }
+            if (user) saveDraft(user.id, { text, type, prompt });
         }, 500);
         return () => clearTimeout(t);
-    }, [text, type, prompt]);
+    }, [text, type, prompt, user?.id]);
 
     const words = text.trim() ? text.trim().split(/\s+/).length : 0;
     const effectiveLevel = level ?? learner.level;

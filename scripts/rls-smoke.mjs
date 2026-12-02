@@ -16,6 +16,7 @@ if (!URL_ || !PUB || !SECRET) {
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(URL_, SECRET, opts);
 const results = [];
+const createdUsers = [];
 const expect = (name, ok, detail) => results.push({ name, ok: Boolean(ok), detail });
 
 async function makeUser(tag) {
@@ -23,6 +24,7 @@ async function makeUser(tag) {
     const password = `Pw-${randomBytes(12).toString('hex')}1a`;
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { display_name: `RLS ${tag}` } });
     if (error) throw new Error(`createUser: ${error.message}`);
+    createdUsers.push(data.user.id); // also cleaned up if sign-in fails
     const client = createClient(URL_, PUB, opts);
     const { error: signInError } = await client.auth.signInWithPassword({ email, password });
     if (signInError) throw new Error(`signIn: ${signInError.message}`);
@@ -109,7 +111,10 @@ try {
 } catch (error) {
     expect('setup', false, error.message);
 } finally {
-    for (const u of [A, B]) if (u) await admin.auth.admin.deleteUser(u.id);
+    for (const id of createdUsers) {
+        const { error } = await admin.auth.admin.deleteUser(id);
+        expect('temporary user cleanup', !error, error?.message);
+    }
     const leftover = A ? await admin.from('profiles').select('id').eq('id', A.id) : { data: [] };
     expect('deleting a user removes their profile (cascade)', (leftover.data ?? []).length === 0);
 }

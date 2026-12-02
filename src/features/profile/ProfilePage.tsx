@@ -10,7 +10,7 @@ import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { ChoiceChip, Field, Input, Select } from '@/components/ui/form';
-import { Alert, Skeleton } from '@/components/ui/feedback';
+import { Alert, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { usePreferences, useProfile, useUpdatePreferences, useUpdateProfile } from '@/hooks/useUserData';
 import { api, errorMessage } from '@/lib/api';
 import { clearRecordings } from '@/lib/audio/recordings';
@@ -18,6 +18,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
 import { authErrorMessage } from '@/features/auth/AuthShell';
 import { passwordSchema } from '@/features/auth/schemas';
+import { clearDraft } from '@/features/writing/draft';
 
 const passwordForm = z
     .object({ password: passwordSchema, confirm: z.string() })
@@ -72,6 +73,9 @@ export default function ProfilePage() {
         setDeleting(true);
         try {
             await api('/api/account', { method: 'DELETE', body: { confirm: 'DELETE' } });
+            if (user) {
+                try { clearDraft(user.id); } catch { toast.error('Hãy xóa dữ liệu trang để dọn bản nháp cục bộ.'); }
+            }
             if (user && typeof indexedDB !== 'undefined') {
                 await clearRecordings(user.id).catch(() => toast.error('Tài khoản đã xóa. Hãy xóa dữ liệu trang trong trình duyệt để dọn bản ghi âm cục bộ.'));
             }
@@ -85,6 +89,7 @@ export default function ProfilePage() {
     };
 
     if (profile.isLoading || prefs.isLoading) return <Skeleton className="h-96 w-full" />;
+    if (profile.isError || prefs.isError) return <ErrorState message={errorMessage(profile.error ?? prefs.error)} onRetry={() => { void profile.refetch(); void prefs.refetch(); }} />;
 
     return (
         <div className="space-y-6">
@@ -188,7 +193,7 @@ export default function ProfilePage() {
             <Card>
                 <CardBody className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm text-fg-2">Đăng xuất khỏi thiết bị này.</p>
-                    <Button variant="outline" onClick={() => void signOut().then(() => navigate('/', { replace: true }))}>
+                    <Button variant="outline" onClick={() => void signOut().then(() => navigate('/', { replace: true })).catch((e) => toast.error(errorMessage(e)))}>
                         <LogOut className="h-4 w-4" aria-hidden /> Đăng xuất
                     </Button>
                 </CardBody>

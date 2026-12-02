@@ -33,7 +33,7 @@ Các tính năng AI **tắt mặc định** (`AI_TEXT_ENABLED`, `AI_VOICE_ENABLE
 
 ## Chạy trên máy
 
-Yêu cầu Node.js ≥ 22.12.
+Yêu cầu Node.js ≥ 24 (phù hợp với `ts-fsrs` 6).
 
 ```bash
 npm install

@@ -23,15 +23,13 @@ export function loadVoices(timeoutMs = 1500): Promise<SpeechSynthesisVoice[]> {
         if (typeof window === 'undefined' || !('speechSynthesis' in window)) return resolve([]);
         const now = englishVoices();
         if (now.length) return resolve(now);
-        const timer = setTimeout(() => resolve(englishVoices()), timeoutMs);
-        window.speechSynthesis.addEventListener(
-            'voiceschanged',
-            () => {
-                clearTimeout(timer);
-                resolve(englishVoices());
-            },
-            { once: true },
-        );
+        const finish = () => {
+            clearTimeout(timer);
+            window.speechSynthesis.removeEventListener('voiceschanged', finish);
+            resolve(englishVoices());
+        };
+        const timer = setTimeout(finish, timeoutMs);
+        window.speechSynthesis.addEventListener('voiceschanged', finish, { once: true });
     });
 }
 

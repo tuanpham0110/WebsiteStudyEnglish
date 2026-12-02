@@ -27,6 +27,7 @@ import { mapLimit, PUSH_SERVICE, sendPush, type PushMessage } from './push/webpu
 import { ApiError, logError, ProviderError, toApiError } from './errors';
 import { EnglishEvaluationService } from './services/evaluation';
 import { decodePronunciationAudio } from './ai/azure-pronunciation';
+import { readLimitedText } from './lib/request-body';
 
 export type AppDeps = {
     config: AppConfig;
@@ -318,6 +319,7 @@ export function createApp(resolveDeps: (env: Env) => AppDeps) {
         if (body.transport === 'fallback') {
             const text = requireText(c);
             const session = await repo.createFallbackSession({
+                minuteLimit: config.limits.aiPerMinute,
                 userId: user.id,
                 provider: `${text.name}+browser-speech`,
                 model: text.model,
@@ -361,7 +363,7 @@ export function createApp(resolveDeps: (env: Env) => AppDeps) {
             ? roleplaySystemPrompt({ scenario, level: body.level, forVoice: true })
             : speakingSystemPrompt({ level: body.level, topic: body.topic, forVoice: true });
         try {
-            const grant = await live.createSession({ systemInstruction, voice, maxSeconds: start.max_seconds });
+            const grant = await live.createSession({ systemInstruction, voice, maxSeconds: start.max_seconds, expiresAt: start.expires_at });
             const response: SpeakingStartResponse = {
                 transport: 'realtime',
                 sessionId: start.session_id,
@@ -512,10 +514,7 @@ function requireText(c: Ctx): TextChatProvider {
 }
 
 async function parseJson<T extends z.ZodType>(c: Ctx, schema: T, maxBytes: number): Promise<z.infer<T>> {
-    const declared = Number(c.req.header('Content-Length') ?? '0');
-    if (declared > maxBytes) throw new ApiError('PAYLOAD_TOO_LARGE', 'Dữ liệu gửi lên quá lớn.');
-    const raw = await c.req.text();
-    if (raw.length > maxBytes) throw new ApiError('PAYLOAD_TOO_LARGE', 'Dữ liệu gửi lên quá lớn.');
+    const raw = await readLimitedText(c.req.raw, maxBytes);
     let json: unknown;
     try {
         json = raw ? JSON.parse(raw) : {};

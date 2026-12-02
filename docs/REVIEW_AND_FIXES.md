@@ -1,4 +1,75 @@
-# Rà soát và khắc phục — 08/11/2026
+# Rà soát và khắc phục
+
+## Full Codebase Audit — 02/12/2026
+
+### Kiến trúc và phạm vi
+
+Đã khảo sát cấu trúc repo, cấu hình, dependency/lockfile, frontend, API, migrations/RLS/Storage, worker proxy, script và test. Frontend React 19 + Vite + TypeScript + React Query, tải trang bằng lazy routes; Hono chạy trên Cloudflare Pages Functions. Supabase cung cấp Auth, PostgREST, PostgreSQL/RLS và Storage. Trình duyệt đọc/ghi dữ liệu theo JWT và RLS; API xác thực token rồi dùng repo có quyền người dùng, kết hợp service-role RPC cho quota và các thao tác đặc quyền. Gemini text đi qua API/proxy riêng; âm thanh realtime dùng token ngắn hạn để kết nối trực tiếp Gemini Live. Azure pronunciation là tích hợp tùy chọn. IndexedDB giữ ghi âm chủ động theo tài khoản; thư viện offline không cache API xác thực.
+
+Các vùng tập trung rà soát: ranh giới Auth/AuthZ, RPC SECURITY DEFINER, quota và vòng đời token, upload/xóa Storage, stream/chat bất đồng bộ, chuyển tài khoản/cache, trạng thái lịch ôn, admin/billing/push, cùng việc thu dọn audio/listener. Không tìm thấy secret cấu hình thật trong file được Git theo dõi hoặc asset frontend đã build; không in giá trị secret ra báo cáo. Chưa có bằng chứng cho lỗi **Critical** trong phạm vi đã kiểm tra; đây không phải bảo đảm không còn lỗ hổng.
+
+### Phát hiện và thay đổi
+
+Đường dẫn dưới đây tính từ gốc repo. Các sửa SQL nằm trong migration mới `supabase/migrations/20261202000001_audit_hardening.sql`, giữ nguyên migration cũ và dữ liệu hiện có.
+
+| Mức | Trụ cột / vấn đề | Vị trí | Xử lý |
+|---|---|---|---|
+| High | Security/Performance: đọc toàn bộ body trước khi kiểm tra kích thước, kiểm tra ký tự thay vì byte | `server/app.ts`, `server/lib/request-body.ts` | Đọc stream có trần byte, chặn sớm Content-Length quá lớn và hủy reader khi vượt trần; test cả body không khai báo chiều dài và Unicode |
+| High | Security/Logic: xóa/kết thúc session có thể giải phóng quota/concurrency trong khi token voice vẫn dùng được | Migration audit; `server/ai/gemini/live.ts`, `server/data/repo.ts`, `server/app.ts` | Reservation bất biến trong usage log, lease độc lập session, deadline token lấy từ DB; finish không hoàn hoặc tính hai lần. Hành vi quota được công bố trong Settings và hướng dẫn triển khai |
+| High | Security: xóa metadata rồi upload tiếp có thể vượt hạn mức object ghi âm | Migration audit: `guard_voice_clip_delete`, `authorize_voice_clip_upload` | Chặn xóa metadata khi file còn tồn tại; kiểm tra ownership và khóa hàng trong quyền INSERT Storage để phối hợp upload/xóa |
+| High | Privacy: bản nháp viết dùng chung localStorage key giữa các tài khoản trên cùng trình duyệt | `src/features/writing/draft.ts`, `WritingPage.tsx`, `src/features/profile/ProfilePage.tsx` | Key theo user, validate schema, không tự nhận bản nháp cũ không rõ chủ; dọn khi xóa tài khoản |
+| Medium | Auth/Logic: bootstrap phiên cũ ghi đè auth event mới; cache/state có thể còn từ tài khoản trước; lỗi getSession giữ loading | `src/providers/AuthProvider.tsx` | Đăng ký event trước bootstrap, bỏ kết quả cũ, clear cache/remount khi đổi user, xử lý rejection; signOut truyền lỗi cho UI |
+| Medium | Logic/UX: SSE ngắt giữa chừng bị coi thành công; retry chat có thể làm mất lịch sử hiển thị khi DB xóa lỗi | `src/lib/api.ts`, `src/lib/sse.ts`, `server/lib/sse.ts`, `src/features/chat/ChatView.tsx` | Bắt buộc event done, giữ lỗi provider, cancel reader; khóa send/retry, chặn gửi khi history chưa tải, hiển thị lỗi thay vì bỏ qua lỗi xóa |
+| Medium | Logic: lấy 500 tin đầu thay vì 500 tin mới nhất khi hội thoại dài | `src/features/chat/api.ts` | Lấy descending rồi đảo thứ tự cho giao diện; phân trang toàn bộ vẫn là việc tiếp theo |
+| Medium | Logic/Storage: metadata còn sau upload gián đoạn làm retry báo thành công khi chưa có file; retry ở quota đầy bị chặn | `src/lib/audio/cloud-recordings.ts`, migration audit `limit_voice_clips` | Retry upload khi metadata trùng; chấp nhận lỗi object đã tồn tại có kiểm tra; giữ reservation khi kết quả upload chưa rõ; cho retry metadata hiện hữu ở trần quota |
+| Medium | Race: max(seq)+insert transcript qua hai request không nguyên tử | `server/data/supabase-repo.ts`, migration audit `append_speaking_transcripts` | RPC khóa session, kiểm tra chủ sở hữu, giới hạn số dòng, seq nguyên tử và realtime retry idempotent; chỉ service_role được gọi |
+| Medium | Abuse/Logic: tạo session fallback thiếu giới hạn bền vững; thời lượng finish có thể vượt max_seconds | `server/data/supabase-repo.ts`, `server/app.ts`, migration audit | RPC rate-limit dùng usage log không xóa được theo session; dùng cùng khóa quota theo user; chặn thời lượng ở grant |
+| Medium | Logic: assist/STT có quota riêng trái thông tin dùng chung trên Settings | Migration audit `consume_ai_quota`, `server/test/fakes.ts` | Gộp ngân sách ngày, không tính reservation voice_seconds thành request mới |
+| Medium | Logic: FSRS phục hồi JSON bằng ép kiểu, dữ liệu sai làm hỏng lượt ôn; cache promise lỗi không phục hồi | `src/lib/fsrs.ts` | Zod kiểm tra card; fallback tái dựng từ dữ liệu lịch ôn; chuẩn hóa NaN retention; loại promise lỗi khỏi cache |
+| Medium | Race/UX: push đăng ký lại thiết bị ở trần 10 thất bại; kiểm tra quota thiếu khóa | Migration audit `limit_push_subscriptions` | Khóa theo user và cho phép endpoint hiện hữu được đăng ký lại |
+| Medium | UX: tải hồ sơ lỗi vẫn hiện form mặc định; xóa bản ghi cloud không xác nhận | `src/features/profile/ProfilePage.tsx`, `src/features/pronunciation/CloudClips.tsx` | Trạng thái lỗi rõ ràng; dialog xác nhận xóa trên tài khoản |
+| Medium | Build/Test: Node cấu hình thấp hơn engine dependency; e2e có thể dùng preview cũ hoặc treo dọn process tree trên Windows | `.node-version`, `package.json`, `package-lock.json`, `playwright.config.ts`, `e2e/global-setup.ts` | Node 24+, e2e build riêng mỗi lượt, quản lý Vite preview trong cùng process, đóng connection và dọn đúng thư mục tạm; 2 workers, giữ assertion/timeout |
+| Low | Cleanup: listener TTS còn sau timeout; promise keepalive rejection không xử lý | `src/lib/speech/tts.ts`, `src/lib/progress.ts` | Gỡ listener ở cả hai nhánh; catch fetch bất đồng bộ |
+| Low | Defense in depth: push fetch theo redirect ngoài endpoint đã duyệt | `server/push/webpush.ts` | `redirect: 'error'`, regression assertion |
+| Low | Test hygiene: tài khoản smoke có thể không được dọn nếu sign-in lỗi | `scripts/rls-smoke.mjs` | Ghi nhận user ngay khi tạo, dọn trong finally và báo cleanup error |
+
+Các giao diện, quyền và tính năng hiện có được giữ. Thay đổi có tác động hành vi đáng chú ý là quota voice được tính theo **thời lượng cấp** thay vì hoàn theo client end; thời gian học vẫn tính thực tế. Token expiry được đối chiếu với [tài liệu Gemini ephemeral tokens](https://aistudio.google.com/docs/live-api/ephemeral-tokens). Xử lý upload trùng đối chiếu [Storage error codes](https://supabase.com/docs/guides/storage/debugging/error-codes) và [standard uploads](https://supabase.com/docs/guides/storage/uploads/standard-uploads).
+
+### Kiểm chứng thực tế
+
+Baseline: 157 unit/integration test pass. Sau sửa: **188/188**, 21 file (DB/RLS, server/provider, frontend). Bổ sung regression riêng cho request body, Auth, bản nháp, SSE, cloud upload, listener và SQL hardening; cập nhật các test hiện có để kiểm chứng quy tắc quota mới.
+
+| Lệnh / phạm vi | Kết quả |
+|---|---|
+| `npm run typecheck` | PASS |
+| `npm test` | PASS: 188/188, 21 file |
+| `npm run build` | PASS: TypeScript + production Vite; 2.844 modules, chunk lớn nhất khoảng 359 kB trước gzip, không có cảnh báo chunk quá lớn |
+| `node node_modules/wrangler/bin/wrangler.js pages functions build functions --outdir .wrangler/audit-functions` | PASS, Worker compiled; lượt cuối ngoài sandbox để Wrangler ghi log được |
+| `npm run test:e2e -- --output .wrangler/audit-e2e-final-verified` | PASS **82/82** desktop/mobile, **1,6 phút**, exit code 0 sau sửa cuối; chỉ đổi nơi lưu artifact để tránh ACL của thư mục kết quả cũ trên Windows |
+| `npm run smoke:gemini` | PASS 4/4 trên dịch vụ thật: text, JSON, ephemeral token, Live có audio |
+| `npm run test:rls:remote` | PASS 24/24 trên Supabase thật; đã dọn hai user tạm |
+| `npm audit` | 0 lỗ hổng được registry ghi nhận tại thời điểm chạy |
+| Lint | Chưa có script/config linter trong repo, không tính là PASS |
+
+Remote RLS smoke xác minh schema đang triển khai; **migration mới chưa áp dụng trên remote**. PGlite chạy migration và quyền/RLS với schema Auth/Storage mô phỏng, chưa chứng minh hành vi tranh chấp nhiều kết nối PostgreSQL hoặc Storage service thật. E2E mock API/Supabase, có Chromium và đường audio thật qua micro/WebSocket giả; smoke Gemini bổ sung bằng request thật nhưng không thay load test. Azure, email/SMTP, Safari/iPhone thật và tính chính xác chấm AI chưa được kiểm chứng ở đợt này. Không deploy, không thay secret hoặc xóa dữ liệu production.
+
+Trong các lượt trước, một test billing mobile timeout với bốn worker; lượt cuối dùng hai worker pass và không tăng timeout. Runner cũ có lần hoàn tất các ca nhưng treo ở shell teardown trên Windows; global setup mới đã loại cây process shell. Các lỗi EPERM do thư mục artifact/log được xử lý bằng thư mục build riêng, output mới và quyền ghi log Wrangler. Cảnh báo môi trường `NO_COLOR`/`FORCE_COLOR` không ảnh hưởng assertion.
+
+### Phần còn lại / hướng dài hạn
+
+| Mức | Vị trí | Công việc tiếp theo và lý do tách riêng |
+|---|---|---|
+| Medium | `src/features/vocabulary/api.ts` | Update card và insert review là hai thao tác: cần RPC giao dịch + optimistic concurrency cho nhiều tab, thiết kế retry tránh mất lịch sử |
+| Medium | `supabase/migrations/20261201000001_social_billing_push_sync.sql` — send/respond friend request | Rate-limit dựa trên hàng friendship có thể xóa; khóa theo cặp chưa giữ giới hạn toàn user, accept thiếu trần hai bên. Cần ledger chống spam và khóa theo hai tài khoản; chưa có bằng chứng vượt quyền đọc dữ liệu riêng |
+| Medium | `src/features/vocabulary/api.ts`, `src/features/lessons/api.ts`, `src/features/chat/api.ts` | Thay trần 200/500/1000 bằng cursor pagination hoặc aggregate DB; tránh bỏ sót từ đến hạn/lịch sử/bài hoàn thành ở tài khoản dùng lâu |
+| Medium | Migration social, hàm leaderboard | `rank <= 50` có thể trả hơn 50 hàng khi hòa điểm, tính tổng toàn hệ thống tốn chi phí khi lớn; cần tie-breaker, giới hạn kết quả và snapshot/index theo query plan thực tế |
+| Medium | `src/features/pronunciation/CloudClips.tsx` và luồng đồng bộ local | Metadata reservation sau upload lỗi có thể hiển thị như đã đồng bộ khi reload. Hàm retry đã an toàn; nên thêm trạng thái upload hoàn tất và nút retry riêng. Hiện có thể xóa hàng cloud lỗi rồi đồng bộ lại từ bản local |
+| Low | `server/app.ts`, `src/lib/supabase.ts`, các feature API | Tách route theo miền, sinh Database types từ Supabase và validate payload ở ranh giới thay vì nhiều ép kiểu. Không tái cấu trúc lớn trong lượt sửa bảo mật |
+| Low | `supabase/tests/`, `package.json`, cấu hình CI | Thêm kiểm thử PostgreSQL nhiều kết nối/Storage thật trên staging, ESLint hooks rules và CI typecheck/test/build/e2e; theo dõi dependency advisory định kỳ |
+
+Ưu tiên rollout migration theo [hướng dẫn triển khai](DEPLOYMENT.md#bản-audit-02122026), rồi kiểm tra staging các cuộc đua upload/xóa và cấp/kết thúc/xóa phiên. Không tự dọn object orphan cũ; phải kiểm kê dữ liệu thật trước.
+
+## Rà soát và khắc phục — 08/11/2026
 
 Nhận xét phản ánh đúng nhiều giới hạn của một MVP chi phí thấp, nhưng lẫn giữa lỗi, giới hạn công nghệ và tính năng chưa nằm trong phạm vi sản phẩm. Không phải tất cả đều là lỗi nghiêm trọng cần thay ngay.
 

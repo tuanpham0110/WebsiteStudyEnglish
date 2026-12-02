@@ -177,13 +177,14 @@ export default function SettingsPage() {
                             <UsageRow label="Chấm bài viết & báo cáo" used={config.data!.usage.evaluation} limit={config.data!.limits.evalPerDay} />
                             {config.data!.features.aiVoice && (
                                 <UsageRow
-                                    label="Luyện nói realtime"
+                                    label="Luyện nói realtime (thời lượng đã cấp)"
                                     used={Math.round(config.data!.usage.voice_seconds / 60)}
                                     limit={Math.round(config.data!.limits.voiceSecondsPerDay / 60)}
                                     unit="phút"
                                 />
                             )}
                             <p className="text-xs text-muted">
+                                Mỗi phiên realtime giữ toàn bộ thời lượng đã cấp đến khi token hết hạn, kể cả khi kết thúc sớm hoặc kết nối thất bại.{' '}
                                 Tối đa {config.data!.limits.aiPerMinute} yêu cầu AI mỗi phút. Khi hết hạn mức, hệ thống dừng tính năng và không tự chuyển sang dịch vụ trả phí.
                             </p>
                         </>

@@ -68,7 +68,7 @@ sequenceDiagram
 ```
 
 Các điểm then chốt:
-- Token **dùng 1 lần**, phải mở phiên trong 60 giây, hết hạn sau `maxSeconds + 20 s` → kể cả khi client gian lận, phiên không thể kéo dài quá ngân sách.
+- Token **dùng 1 lần**, phải mở phiên trong tối đa 60 giây (hoặc thời gian grant còn lại nếu ngắn hơn), hết hạn tại deadline DB cấp. Sau migration audit 02/12/2026 không cộng thêm 20 giây. Reservation và lease trong `usage_logs` độc lập với session có thể xóa; kết thúc sớm không giải phóng lease hay hoàn hạn mức ngày.
 - Toàn bộ cấu hình phiên (model, system prompt, giọng) **nằm trong token** và không có `fieldMask`; theo tài liệu API, khi đó setup lấy hoàn toàn từ token, client không thể đổi model hay prompt.
 - Phiên tối đa mặc định 5 phút (< 10 phút vòng đời kết nối, < 15 phút giới hạn phiên audio không nén) nên không cần session resumption.
 - Trạng thái "Đang nghe" chỉ hiển thị khi WebSocket đã `setupComplete` **và** track micro đang `live`. "AI đang suy nghĩ" dựa trên VAD phía client (năng lượng RMS) sau khi người học ngừng nói.
@@ -101,7 +101,7 @@ Các điểm then chốt:
 | Rate limit theo phút (mọi loại AI) | cùng các hàm trên |
 | Trần toàn hệ thống/ngày (yêu cầu AI, giây nói) và số phiên nói đồng thời | cùng các hàm trên |
 | Khóa tư vấn (advisory lock) để kiểm tra + ghi nguyên tử | plpgsql |
-| Thời lượng nói đo bằng đồng hồ server, giới hạn bởi ngân sách cấp; phiên bỏ dở tính đủ ngân sách | `finish_speaking_session`, nhánh `expired` |
+| Quota realtime tính toàn bộ thời lượng cấp ngay khi tạo; thời lượng học đo bằng đồng hồ server và chặn ở grant; không tính quota hai lần khi kết thúc/hết hạn | `start_voice_session`, `finish_speaking_session`, nhánh `expired` |
 | Xóa phiên/tài khoản không hoàn lại quota (`usage_logs` không xóa được; khi xóa tài khoản chỉ ẩn danh) | schema |
 | Không tự động chuyển sang dịch vụ trả phí | không có provider dự phòng trả phí nào được cấu hình |
 
@@ -114,7 +114,7 @@ Ngày quota tính theo UTC (7:00 sáng giờ Việt Nam). Hạn mức miễn ph�
 - **Admin:** `profiles.role = 'admin'` chỉ đặt được bằng SQL; `admin_overview()` kiểm tra quyền trong DB, chỉ trả số liệu tổng hợp.
 - **API:** validate mọi body bằng Zod, giới hạn kích thước, CORS allowlist (kèm wildcard cho preview), lỗi trả về thông điệp an toàn, log đã che khóa/token.
 - **Trình duyệt:** CSP chặt (`script-src 'self'`), `X-Frame-Options: DENY`, `Permissions-Policy: microphone=(self)`.
-- **Âm thanh:** không lưu file âm thanh trên máy chủ; audio AI chỉ giữ trong bộ nhớ để phát lại; micro tắt khi kết thúc phiên hoặc rời trang. Nhật ký phát âm lưu WAV trong IndexedDB khi người học chủ động ghi, theo user id (100 bản/32 MB); có tải xuống và xóa.
+- **Âm thanh:** audio AI chỉ giữ trong bộ nhớ để phát lại; micro tắt khi kết thúc phiên hoặc rời trang. Nhật ký phát âm lưu WAV trong IndexedDB khi người học chủ động ghi, theo user id (100 bản/32 MB); có tải xuống và xóa. Người học có thể chủ động đồng bộ từng bản lên bucket Supabase Storage riêng tư (20 bản, Pro 60, tối đa 600.000 byte/bản). Metadata phải tồn tại trước upload và chỉ được xóa sau khi file đã được xóa qua Storage API.
 
 ## Mô hình dữ liệu
 

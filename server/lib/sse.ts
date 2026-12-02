@@ -5,10 +5,11 @@
 export async function* parseSseJson(body: ReadableStream<Uint8Array>): AsyncGenerator<unknown, void, void> {
     const reader = body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = '';
+    let finished = false;
     try {
         while (true) {
             const { value, done } = await reader.read();
-            if (done) break;
+            if (done) { finished = true; break; }
             buffer += value;
             let boundary: RegExpExecArray | null;
             while ((boundary = /\r?\n\r?\n/.exec(buffer))) {
@@ -21,6 +22,7 @@ export async function* parseSseJson(body: ReadableStream<Uint8Array>): AsyncGene
         const tail = extractData(buffer);
         if (tail !== null) yield tail;
     } finally {
+        if (!finished) await reader.cancel().catch(() => {});
         reader.releaseLock();
     }
 }

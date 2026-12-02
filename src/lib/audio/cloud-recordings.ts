@@ -35,12 +35,16 @@ export async function uploadClip(userId: string, recording: SavedRecording): Pro
             storage_path: path,
         });
     if (row.error) {
-        if (/duplicate key/i.test(row.error.message)) return;
-        throw friendly(row.error.message);
+        // Metadata may exist after an interrupted upload. Retry the object upload
+        // instead of reporting success for a missing file.
+        if (row.error.code !== '23505') throw friendly(row.error.message);
     }
     const { error } = await db().storage.from(VOICE_BUCKET).upload(path, recording.audio, { contentType: 'audio/wav', upsert: false });
     if (error) {
-        await db().from('voice_clips').delete().eq('id', recording.id);
+        if (String(error.statusCode) === '409' ||
+            (String(error.statusCode) === '400' && /^(the resource|asset) already exists\.?$/i.test(error.message))) return;
+        // Keep the reservation: a lost response does not prove the upload failed.
+        // Retrying is safe; deleting metadata here could orphan a successful file.
         throw friendly(error.message);
     }
 }

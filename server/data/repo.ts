@@ -13,6 +13,7 @@ export type QuotaResult = {
 
 export type VoiceStartResult = {
     allowed: boolean;
+    expires_at?: string;
     reason?: 'session_active' | 'rate_limited' | 'user_daily_voice' | 'global_concurrent' | 'global_daily_voice';
     session_id?: string;
     max_seconds?: number;
@@ -100,6 +101,7 @@ export interface Repo {
         globalConcurrent: number;
     }): Promise<VoiceStartResult>;
     createFallbackSession(input: {
+        minuteLimit: number;
         userId: string;
         provider: string;
         model: string;

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
@@ -23,19 +23,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (!supabase) return;
         let active = true;
-        supabase.auth.getSession().then(({ data }) => {
+        let authEventReceived = false;
+        let currentUserId: string | null = null;
+        const applySession = (next: Session | null) => {
             if (!active) return;
-            setSession(data.session);
-            setLoading(false);
-        });
-        const { data } = supabase.auth.onAuthStateChange((event, next) => {
+            const nextId = next?.user.id ?? null;
+            if (nextId !== currentUserId) {
+                queryClient.clear();
+                setRecovery(false);
+            }
+            currentUserId = nextId;
             setSession(next);
             setLoading(false);
+        };
+        const { data } = supabase.auth.onAuthStateChange((event, next) => {
+            if (!active) return;
+            authEventReceived = true;
+            applySession(next);
             if (event === 'PASSWORD_RECOVERY') setRecovery(true);
             if (event === 'SIGNED_OUT') {
                 setRecovery(false);
                 queryClient.clear();
             }
+        });
+        void supabase.auth.getSession().then(({ data, error }) => {
+            if (!authEventReceived) applySession(error ? null : data.session);
+        }).catch(() => {
+            if (!authEventReceived) applySession(null);
         });
         return () => {
             active = false;
@@ -50,13 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             loading,
             recovery,
             signOut: async () => {
-                await supabase?.auth.signOut();
+                const result = await supabase?.auth.signOut();
+                if (result?.error) throw result.error;
             },
         }),
         [session, loading, recovery],
     );
 
-    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+    return <AuthContext.Provider value={value}><Fragment key={session?.user.id ?? 'guest'}>{children}</Fragment></AuthContext.Provider>;
 }
 
 export function useAuth() {
