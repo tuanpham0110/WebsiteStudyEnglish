@@ -20,7 +20,8 @@
         "test:e2e": "playwright test",
         "smoke:gemini": "node scripts/gemini-smoke.mjs",
         "gen:vapid": "node scripts/generate-vapid.mjs",
-        "deploy:proxy": "wrangler deploy -c workers/gemini-proxy/wrangler.toml"
+        "deploy:proxy": "wrangler deploy -c workers/gemini-proxy/wrangler.toml",
+        "smoke:prod": "node scripts/prod-smoke.mjs"
     },
     "dependencies": {
         "@hookform/resolvers": "^5.9.1",

@@ -7,11 +7,14 @@ npm test               # unit/integration: DB/RLS (PostgreSQL thật qua PGlite)
 npm run test:e2e       # Playwright: Chromium desktop 1280×800 + Pixel 7 (mobile)
 npm run smoke:gemini   # Gemini thật — cần GEMINI_API_KEY
 npm run test:rls:remote  # Supabase thật — cần SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY
+npm run smoke:prod     # web đã deploy (PROD_URL, mặc định englishai-pdt.pages.dev): chat, luyện nói, quota voice, giới hạn body
 ```
 
 Đã bao gồm kiểm thử cho các tính năng bổ sung 01/12/2026 (`supabase/tests/social.test.ts`, `server/test/pro-push.test.ts`, `server/test/webpush.test.ts`, `src/lib/vietqr.test.ts`, `src/lib/logic.test.ts` phần FSRS, `e2e/features.spec.ts`). Đợt audit 02/12/2026 bổ sung regression test cho quyền riêng tư theo tài khoản, request body, stream bị ngắt, quota, Storage và transcript. Dùng **Node 24 trở lên** theo yêu cầu của dependency `ts-fsrs` đang khóa trong repo.
 
 Kết quả kiểm chứng 02/12/2026: `npm run typecheck`, `npm test` (**188/188**, 21 file), `npm run build` và biên dịch Pages Functions bằng Wrangler đều pass. `npm audit` báo 0 lỗ hổng được registry ghi nhận tại thời điểm chạy. Hai smoke test thật đã chạy: Gemini **4/4**, Supabase RLS **24/24**; các tài khoản thử đã được dọn. Smoke RLS dùng schema đang triển khai, **không chứng minh migration audit mới đã được áp dụng**. Migration mới được kiểm thử cục bộ bằng PGlite.
+
+Sau khi áp dụng migration audit trên Supabase và deploy (02/12/2026): RLS thật **24/24**, `npm run smoke:prod` **13/13** trên https://englishai-pdt.pages.dev — chat + sửa lỗi kết thúc bằng `done`, phiên realtime cấp token và giữ chỗ đúng 300 giây không hoàn lại, phiên thứ hai bị từ chối (409), transcript lưu qua `append_speaking_transcripts`, phiên dự phòng tạo/trả lời/kết thúc, body quá lớn bị chặn (413); tài khoản thử đã xóa. Trang công khai `/`, `/login`, `/register` 6/6 trên trình duyệt (desktop + mobile).
 
 Repo chưa cấu hình script/linter; không tính lint là đã pass. E2E **82/82 PASS** desktop/mobile, luôn build lại checkout trong thư mục tạm và dùng hai worker để giảm tranh chấp tài nguyên trên máy Windows. Vite preview được quản lý trong cùng process và đóng qua API để tránh treo shell teardown. Nếu Windows chặn thư mục artifact của lượt cũ, dùng `npm run test:e2e -- --output .wrangler/e2e-results-new`. Chi tiết kết quả và giới hạn kiểm chứng được ghi trong [báo cáo audit](REVIEW_AND_FIXES.md#full-codebase-audit--02122026).
 
