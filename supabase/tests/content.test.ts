@@ -7,6 +7,21 @@ let db: Db;
 beforeAll(async () => { db = await createTestDb(); await createUser(db,ADMIN,'admin@test.example'); await createUser(db,USER,'user@test.example'); await db.query(`update public.profiles set role='admin' where id=$1`,[ADMIN]); });
 afterAll(async () => { await db?.close(); });
 describe('content administration RLS', () => {
+    it('loads the expanded learning catalog from migrations', async () => {
+        const lessonCounts = await db.query<{kind: string; count: string}>(`select kind, count(*)::text as count from public.lessons group by kind`);
+        expect(Object.fromEntries(lessonCounts.rows.map(({kind, count}) => [kind, Number(count)]))).toMatchObject({
+            grammar: 13,
+            reading: 9,
+            listening: 9,
+            pronunciation: 7,
+        });
+        const vocabularyCount = await db.query<{count: string}>(`select count(*)::text as count from public.vocabulary`);
+        expect(Number(vocabularyCount.rows[0].count)).toBe(142);
+        const newLessons = await db.query(
+            `select id from public.lessons where id in ('future-forms','reading-saturday-market','listening-pharmacy','pron-short-long-i')`,
+        );
+        expect(newLessons.rows).toHaveLength(4);
+    });
     it('only admins create drafts and edit shared catalog content', async () => {
         const insert = (q: Parameters<Parameters<typeof asUser>[2]>[0]) => q.exec(`insert into public.lessons(id,kind,level,topic,title,is_published) values('cms-draft','reading','B1','work','Draft',false)`);
         await expectDbError(asUser(db,USER,insert),/row-level security/);

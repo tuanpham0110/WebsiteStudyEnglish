@@ -80,6 +80,38 @@ export const pronunciationLessons = [
             { text: 'What are you up to this evening?' },
         ],
     },
+    {
+        id: 'pron-short-long-i',
+        level: 'A2',
+        topic: 'vowels',
+        title: 'Short /ɪ/ and long /iː/',
+        titleVi: 'Phân biệt /ɪ/ ngắn và /iː/ dài',
+        summary: 'Luyện các cặp từ dễ nhầm như ship/sheep và live/leave.',
+        tipsVi:
+            '/ɪ/ trong ship, sit ngắn và thả lỏng; /iː/ trong sheep, seat dài hơn, môi hơi kéo ngang. Độ dài nguyên âm có thể làm đổi nghĩa từ, vì vậy hãy luyện theo cặp và nghe lại.',
+        sentences: [
+            { text: 'The ship is near the beach.' },
+            { text: 'The sheep are in the green field.' },
+            { text: 'Please leave the keys on the seat.' },
+            { text: 'I live in a city with busy streets.' },
+        ],
+    },
+    {
+        id: 'pron-sentence-stress',
+        level: 'B1',
+        topic: 'stress',
+        title: 'Sentence stress and contrast',
+        titleVi: 'Trọng âm câu và ý tương phản',
+        summary: 'Nhấn từ mang thông tin mới để câu nói rõ ý hơn.',
+        tipsVi:
+            'Trong câu tiếng Anh, từ nội dung (danh từ, động từ chính, tính từ, trạng từ) thường được nhấn; từ chức năng thường nhẹ hơn. Khi muốn sửa hoặc đối chiếu thông tin, nhấn mạnh từ tương phản: “I wanted the BLUE one, not the black one.”',
+        sentences: [
+            { text: 'I NEED to finish the report TODAY.' },
+            { text: 'She bought the RED bag, not the blue one.' },
+            { text: 'We are meeting at the station at SIX.' },
+            { text: 'He said the train was late, not cancelled.' },
+        ],
+    },
 ];
 
 // Placement test: original questions spanning A1–C2. The result is an estimate,

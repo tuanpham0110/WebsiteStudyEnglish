@@ -1,6 +1,7 @@
-// Generates supabase/migrations/20261010000002_seed_content.sql from content/*.mjs.
+// Generates the bootstrap seed from content/*.mjs; pass an output path for a new additive migration.
 // Bootstrap only: existing content may have been edited in the CMS.
 import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { vocabulary } from '../content/vocabulary.mjs';
 import { grammarLessons } from '../content/grammar.mjs';
@@ -8,7 +9,9 @@ import { readingLessons } from '../content/reading.mjs';
 import { listeningLessons } from '../content/listening.mjs';
 import { pronunciationLessons, placementQuestions } from '../content/pronunciation-placement.mjs';
 
-const OUT = fileURLToPath(new URL('../supabase/migrations/20261010000002_seed_content.sql', import.meta.url));
+const OUT = process.argv[2]
+    ? resolve(process.argv[2])
+    : fileURLToPath(new URL('../supabase/migrations/20261010000002_seed_content.sql', import.meta.url));
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const q = (value) => (value === null || value === undefined ? 'null' : `'${String(value).replaceAll("'", "''")}'`);

@@ -291,4 +291,58 @@ export const grammarLessons = [
             { type: 'reorder', tokens: ['had', 'no sooner', 'I', 'sat down', 'than', 'the phone rang'], answer: 'no sooner had I sat down than the phone rang', vi: 'No sooner + had + S + V3 + than.' },
         ],
     },
+    {
+        id: 'future-forms',
+        level: 'A2',
+        topic: 'tenses',
+        title: 'Talking about the future',
+        titleVi: 'Các cách nói về tương lai',
+        summary: 'Phân biệt will, be going to và hiện tại tiếp diễn.',
+        explanationVi:
+            'Dùng will cho quyết định ngay lúc nói, lời hứa và dự đoán nêu ý kiến: I’ll help you. Dùng be going to cho dự định đã có trước hoặc dự đoán có bằng chứng hiện tại: We’re going to visit Hue. Look at those clouds! It’s going to rain. Dùng hiện tại tiếp diễn cho lịch hẹn đã sắp xếp: I’m meeting Mai at six.\n\nKhông dùng will ngay sau when, before, after hoặc if trong mệnh đề chỉ thời gian/điều kiện: I’ll call you when I arrive.',
+        explanationEn:
+            'Use will for spontaneous decisions, promises and opinions. Use be going to for prior plans or predictions based on present evidence. Use the present continuous for arranged appointments.',
+        structure: ['will + V (decision / promise / opinion)', 'am/is/are going to + V (plan / evidence)', 'am/is/are + V-ing (arrangement)'],
+        examples: [
+            { en: 'I’ll carry that bag for you.', vi: 'Để tôi xách chiếc túi đó giúp bạn.', correct: true },
+            { en: 'Look at the dark clouds. It’s going to rain.', vi: 'Nhìn mây đen kìa. Trời sắp mưa.', correct: true },
+            { en: 'We are having dinner with our neighbors tonight.', vi: 'Tối nay chúng tôi ăn tối với hàng xóm.', correct: true },
+            { en: 'I’ll text you when I will get home.', correct: false, fix: 'I’ll text you when I get home.', note: 'Mệnh đề thời gian sau when dùng hiện tại đơn.' },
+        ],
+        tips: ['Từ “tomorrow” không tự quyết định thì: hãy xem đó là dự định, lịch hẹn hay quyết định ngay lúc nói.'],
+        exercises: [
+            { type: 'mc', prompt: 'The phone is ringing. I ___ it.', options: ['answer', 'will answer', 'am going answer', 'answered'], answer: 1, vi: 'Quyết định ngay lúc nói → will.' },
+            { type: 'mc', prompt: 'We have decided on a holiday, but we have not booked anything. We ___ to Hue next month.', options: ['go', 'are going to travel', 'travelled', 'will travelling'], answer: 1, vi: 'Dự định đã có trước nhưng chưa sắp xếp thành lịch hẹn → be going to.' },
+            { type: 'fill', prompt: 'Look at that glass! It ___ (fall).', accepted: ['is going to fall'], vi: 'Có bằng chứng trước mắt → be going to.' },
+            { type: 'fix', prompt: 'I will call you as soon as I will arrive.', accepted: ['I will call you as soon as I arrive.', 'I’ll call you as soon as I arrive.'], vi: 'Mệnh đề thời gian sau “as soon as” dùng hiện tại đơn.' },
+            { type: 'reorder', tokens: ['meeting', 'are', 'they', 'the', 'with', 'manager', 'tomorrow'], answer: 'they are meeting with the manager tomorrow', vi: 'Lịch hẹn đã sắp xếp → hiện tại tiếp diễn.' },
+        ],
+    },
+    {
+        id: 'articles-and-quantifiers',
+        level: 'A2',
+        topic: 'determiners',
+        title: 'Articles and quantifiers',
+        titleVi: 'Mạo từ và từ chỉ lượng',
+        summary: 'Dùng a/an, the, some, any và much/many.',
+        explanationVi:
+            'Dùng a/an với một danh từ đếm được số ít chưa xác định: a book, an apple. Dùng the khi người nghe biết rõ đối tượng hoặc đối tượng đã được nhắc đến: I saw a dog. The dog was friendly. Danh từ số nhiều và không đếm được thường không cần mạo từ khi nói chung: Books are useful. Water is important.\n\nDùng some thường trong câu khẳng định; any thường trong câu hỏi và phủ định. Dùng many với danh từ đếm được số nhiều, much với danh từ không đếm được. “A lot of” dùng được với cả hai.',
+        explanationEn:
+            'Use a/an for one non-specific countable noun, and the for something known or specific. Use some in many affirmative sentences and any in questions or negatives. Use many with plural countable nouns and much with uncountable nouns.',
+        structure: ['a/an + singular countable noun', 'the + specific noun', 'some/any + plural or uncountable noun', 'many + plural countable / much + uncountable'],
+        examples: [
+            { en: 'Could I have an orange, please?', vi: 'Cho tôi một quả cam được không?', correct: true },
+            { en: 'The book on the table is mine.', vi: 'Cuốn sách trên bàn là của tôi.', correct: true },
+            { en: 'We don’t have much time.', vi: 'Chúng ta không có nhiều thời gian.', correct: true },
+            { en: 'She bought a bread at the shop.', correct: false, fix: 'She bought some bread at the shop.', note: '“Bread” thường là danh từ không đếm được.' },
+        ],
+        tips: ['“Some” cũng thường xuất hiện trong lời mời hoặc đề nghị: Would you like some tea?'],
+        exercises: [
+            { type: 'mc', prompt: 'I ate ___ egg and some toast for breakfast.', options: ['a', 'an', 'the', '—'], answer: 1, vi: '“Egg” bắt đầu bằng âm nguyên âm → an.' },
+            { type: 'mc', prompt: 'How ___ students are in your class?', options: ['much', 'many', 'any', 'some'], answer: 1, vi: '“Students” là danh từ đếm được số nhiều → many.' },
+            { type: 'fill', prompt: 'There isn’t ___ milk left in the fridge.', accepted: ['much', 'any'], vi: '“Milk” không đếm được; much hoặc any đều đúng trong câu phủ định.' },
+            { type: 'fix', prompt: 'I need an information about the bus.', accepted: ['I need some information about the bus.', 'I need information about the bus.'], vi: '“Information” không đếm được, không dùng “an”.' },
+            { type: 'reorder', tokens: ['some', 'we', 'apples', 'bought', 'and', 'oranges'], answer: 'we bought some apples and oranges', vi: 'Some + danh từ đếm được số nhiều trong câu khẳng định.' },
+        ],
+    },
 ];

@@ -102,4 +102,84 @@ Critics argue that this business model has hidden costs, from shorter attention 
             { prompt: 'The word “sinister” in paragraph 2 most nearly means…', options: ['harmful or evil', 'expensive', 'complicated', 'old-fashioned'], answer: 0 },
         ],
     },
+    {
+        id: 'reading-saturday-market',
+        level: 'A1',
+        topic: 'food',
+        title: 'Saturday at the market',
+        titleVi: 'Thứ Bảy ở chợ',
+        summary: 'Mai đi chợ cùng mẹ để mua nguyên liệu nấu bữa trưa.',
+        passage: `On Saturday morning, Mai goes to the market with her mother. They need food for lunch. First, they buy tomatoes, carrots and a bag of rice. The vegetables are fresh, and the seller gives them a small discount because they are regular customers.
+
+Next, Mai chooses some oranges. She asks the seller, “How much are these?” The seller says they are twenty thousand dong for a kilo. Mai’s mother buys one kilo.
+
+At home, Mai washes the vegetables while her mother cooks fish soup. Her younger brother sets the table. At twelve o’clock, the family eats together. Mai likes market day because she can help her mother and learn the names of new foods.`,
+        summaryVi: 'Mai cùng mẹ mua rau củ, gạo và cam ở chợ; sau đó cô phụ rửa rau để chuẩn bị bữa trưa cho cả nhà.',
+        questions: [
+            { prompt: 'When does Mai go to the market?', options: ['Saturday morning', 'Saturday evening', 'Sunday morning', 'Monday afternoon'], answer: 0 },
+            { prompt: 'Why does the seller give them a discount?', options: ['They buy fish', 'They are regular customers', 'They are late', 'They buy a lot of rice'], answer: 1 },
+            { prompt: 'How many oranges do they buy?', options: ['Half a kilo', 'One kilo', 'Two kilos', 'Three kilos'], answer: 1 },
+            { prompt: 'What does Mai do at home?', options: ['Sets the table', 'Cooks the fish', 'Washes the vegetables', 'Goes back to the market'], answer: 2 },
+        ],
+    },
+    {
+        id: 'reading-lunchbox',
+        level: 'A2',
+        topic: 'health',
+        title: 'A better lunch break',
+        titleVi: 'Giờ nghỉ trưa lành mạnh hơn',
+        summary: 'Một nhóm đồng nghiệp thay đổi thói quen ăn trưa và vận động.',
+        passage: `For months, Thu and her coworkers ate lunch at their desks. They often chose fast food because it was quick, but many of them felt sleepy in the afternoon. Thu suggested a small change: they would bring lunch from home three days a week and take a short walk together after eating.
+
+At first, the plan was difficult. Some people forgot to prepare food, and rainy weather stopped their walks. The group solved these problems by sharing simple recipes and keeping a list of indoor places where they could walk. They also agreed that nobody had to join every day.
+
+After six weeks, most of the team said they had more energy. They enjoyed talking about something other than work, too. The change did not take much time or money. Thu says the most important part was making the plan flexible enough for everyone.`,
+        summaryVi: 'Thu và đồng nghiệp mang cơm nhà vài ngày mỗi tuần và đi bộ ngắn sau bữa trưa. Sau sáu tuần, nhiều người thấy khỏe khoắn hơn; sự linh hoạt giúp duy trì thói quen.',
+        questions: [
+            { prompt: 'Why did the coworkers often choose fast food at first?', options: ['It was quick', 'It was free', 'They disliked cooking', 'The office had no kitchen'], answer: 0 },
+            { prompt: 'What did the group do when it rained?', options: ['Cancelled the plan forever', 'Walked indoors', 'Skipped lunch', 'Worked from home'], answer: 1 },
+            { prompt: 'How did most team members feel after six weeks?', options: ['More tired', 'More energetic', 'Less social', 'Hungrier'], answer: 1 },
+            { prompt: 'What does Thu say helped the plan work?', options: ['Making it flexible', 'Buying new equipment', 'Walking for an hour', 'Changing jobs'], answer: 0 },
+        ],
+    },
+    {
+        id: 'reading-community-gardens',
+        level: 'B1',
+        topic: 'community',
+        title: 'A garden on the empty lot',
+        titleVi: 'Khu vườn trên bãi đất trống',
+        summary: 'Cư dân biến một bãi đất bỏ hoang thành khu vườn cộng đồng.',
+        passage: `For years, an empty lot between two apartment buildings collected litter and attracted complaints. Residents had different ideas about what to do with it. Some wanted a car park, while others hoped for a place where children could play. A local teacher, Ms. Phuong, suggested a community garden as a low-cost way to bring people together.
+
+The project began with a weekend clean-up. A nearby shop donated tools, and the city provided soil and a water connection. Families planted herbs and vegetables in shared beds. To avoid arguments, volunteers made a simple schedule for watering and agreed that everyone could take a small share of the harvest.
+
+The garden has not solved every problem. It needs regular care, and some plants fail during very hot weeks. Still, the lot is now cleaner and busier. Neighbors who had never spoken before exchange gardening advice, and children learn where food comes from. The organisers say the biggest result is not the vegetables but the stronger relationships among residents.`,
+        summaryVi: 'Cư dân cùng dọn bãi đất trống và lập vườn cộng đồng. Dù cần chăm sóc thường xuyên, khu vườn giúp không gian sạch hơn, trẻ hiểu nguồn gốc thực phẩm và hàng xóm gắn kết.',
+        questions: [
+            { prompt: 'What problem did the empty lot have?', options: ['It was too expensive to rent', 'It collected litter', 'It had no sunlight', 'It was full of cars'], answer: 1 },
+            { prompt: 'How did the organisers reduce disagreements about the harvest?', options: ['They sold all the vegetables', 'They created a watering and sharing agreement', 'They closed the garden', 'They gave the lot to one family'], answer: 1 },
+            { prompt: 'What challenge does the garden still face?', options: ['It needs regular care', 'The city removed the water connection', 'No one visits it', 'The soil is always frozen'], answer: 0 },
+            { prompt: 'What do the organisers consider the biggest result?', options: ['A large vegetable harvest', 'More parking spaces', 'Stronger relationships among neighbors', 'A new apartment building'], answer: 2 },
+        ],
+    },
+    {
+        id: 'reading-right-to-repair',
+        level: 'C1',
+        topic: 'technology',
+        title: 'The case for repairing what we own',
+        titleVi: 'Lý do nên sửa chữa đồ dùng',
+        summary: 'Quyền sửa chữa có thể giảm rác thải nhưng còn gặp nhiều rào cản.',
+        passage: `A cracked phone screen or a failing washing machine is often treated as an invitation to buy a replacement. Yet the growing “right to repair” movement argues that owners should be able to fix products they have paid for, either themselves or through independent repair shops. Its supporters point to a straightforward environmental benefit: extending a product’s life can reduce demand for raw materials and keep usable equipment out of landfills.
+
+The obstacles are not merely technical. Some manufacturers restrict access to spare parts, diagnostic software or repair manuals. Others design products that are difficult to open without specialised tools. Companies say these controls protect safety, intellectual property and device security; critics counter that they can also limit competition and make repairs unnecessarily expensive.
+
+Policy changes may improve access, but they cannot guarantee that repair will always be the best option. A very old appliance, for instance, might consume far more electricity than an efficient replacement. The more useful principle is informed choice: people need clear information about durability, repair costs and energy use before deciding whether to fix or replace an item.`,
+        summaryVi: 'Phong trào quyền sửa chữa muốn người dùng tiếp cận linh kiện và hướng dẫn để kéo dài tuổi thọ sản phẩm. Tuy nhiên, sửa không phải lúc nào cũng tối ưu; người tiêu dùng cần thông tin rõ để cân nhắc chi phí, độ bền và năng lượng.',
+        questions: [
+            { prompt: 'What environmental benefit of repair is mentioned?', options: ['It eliminates all manufacturing', 'It can reduce raw-material demand and landfill waste', 'It makes devices use no electricity', 'It prevents every product from breaking'], answer: 1 },
+            { prompt: 'Why do critics object to some manufacturer controls?', options: ['They may restrict competition and raise repair costs', 'They make products too durable', 'They require customers to repair devices themselves', 'They reduce access to new products'], answer: 0 },
+            { prompt: 'Why might replacing an old appliance sometimes be preferable?', options: ['Older devices are always unsafe', 'A new appliance may use much less electricity', 'Repairs are always illegal', 'Replacement parts are never available'], answer: 1 },
+            { prompt: 'What principle does the writer support?', options: ['Always repair, regardless of cost', 'Always replace old products', 'Make an informed choice using clear information', 'Allow only manufacturers to make repairs'], answer: 2 },
+        ],
+    },
 ];
