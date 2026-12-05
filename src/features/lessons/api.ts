@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Level } from '@shared/constants';
 import type { ExerciseRow } from '@/lib/answers';
 import { db, unwrap } from '@/lib/supabase';
+import { fetchAllPages } from '@/lib/paging';
 import { useAuth } from '@/providers/AuthProvider';
 
 export type LessonKind = 'grammar' | 'reading' | 'listening' | 'pronunciation';
@@ -66,11 +67,12 @@ export function useCompletedLessons(activity: LessonKind) {
         queryKey: ['completed-lessons', user?.id, activity],
         enabled: Boolean(user),
         queryFn: async () => {
-            const rows = unwrap(
-                await db().from('learning_progress').select('ref_id, score').eq('activity', activity).eq('completed', true).not('ref_id', 'is', null).limit(1000),
-            ) as { ref_id: string; score: number | null }[];
+            // One row per completion, so a long-time learner can have thousands.
+            const rows = await fetchAllPages<{ ref_id: string; score: number | null }>((from, to) =>
+                db().from('learning_progress').select('ref_id, score').eq('activity', activity).eq('completed', true).not('ref_id', 'is', null).order('id').range(from, to),
+            );
             const map = new Map<string, number | null>();
-            for (const r of rows ?? []) {
+            for (const r of rows) {
                 const prev = map.get(r.ref_id);
                 const score = r.score === null ? null : Number(r.score);
                 map.set(r.ref_id, prev === undefined || prev === null ? score : Math.max(prev, score ?? 0));

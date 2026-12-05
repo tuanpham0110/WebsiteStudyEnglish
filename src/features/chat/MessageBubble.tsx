@@ -19,6 +19,8 @@ export type ChatMessage = {
     status: 'done' | 'streaming' | 'error';
     error?: string;
     persisted: boolean;
+    /** Set for messages read from the database (the cursor for older pages). */
+    created_at?: string;
 };
 
 export function CorrectionCard({ correction }: { correction: Correction }) {

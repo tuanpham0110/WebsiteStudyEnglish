@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { SendHorizontal, Square } from 'lucide-react';
 import { toast } from 'sonner';
@@ -42,14 +42,19 @@ export function ChatView(props: ChatViewProps) {
     const abortRef = useRef<AbortController | null>(null);
     const retryingRef = useRef(false);
     const listRef = useRef<HTMLDivElement>(null);
+    const [hasOlder, setHasOlder] = useState(false);
+    const [loadingOlder, setLoadingOlder] = useState(false);
+    /** Distance from the bottom to restore after older messages are put above. */
+    const keepFromBottom = useRef<number | null>(null);
     const { onMessagesChange } = props;
 
     const load = useCallback(async (id: string) => {
         setLoading(true);
         setLoadError(null);
         try {
-            const rows = await fetchMessages(id);
-            setMessages(rows.map((r) => ({ ...r, status: 'done', persisted: true })));
+            const page = await fetchMessages(id);
+            setMessages(page.rows.map((r) => ({ ...r, status: 'done', persisted: true })));
+            setHasOlder(page.hasOlder);
         } catch (error) {
             setLoadError(errorMessage(error));
         } finally {
@@ -62,9 +67,34 @@ export function ChatView(props: ChatViewProps) {
         return () => abortRef.current?.abort();
     }, [initialId, load]);
 
+    const loadOlder = async () => {
+        const oldest = messages.find((m) => m.created_at);
+        const list = listRef.current;
+        if (!conversationId || !oldest?.created_at || loadingOlder) return;
+        setLoadingOlder(true);
+        try {
+            const page = await fetchMessages(conversationId, { id: oldest.id, created_at: oldest.created_at });
+            if (list) keepFromBottom.current = list.scrollHeight - list.scrollTop;
+            setMessages((current) => [...page.rows.map((r) => ({ ...r, status: 'done' as const, persisted: true })), ...current]);
+            setHasOlder(page.hasOlder);
+        } catch (error) {
+            toast.error(errorMessage(error));
+        } finally {
+            setLoadingOlder(false);
+        }
+    };
+
+    // Before paint, so the view does not jump when older messages appear above.
+    useLayoutEffect(() => {
+        const list = listRef.current;
+        if (keepFromBottom.current === null || !list) return;
+        list.scrollTop = list.scrollHeight - keepFromBottom.current;
+    }, [messages]);
+
     useEffect(() => {
         onMessagesChange?.(messages.filter((m) => m.role === 'user' && m.persisted).length);
-        listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
+        if (keepFromBottom.current !== null) keepFromBottom.current = null;
+        else listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
     }, [messages, onMessagesChange]);
 
     const patch = (id: string, change: Partial<ChatMessage>) => setMessages((list) => list.map((m) => (m.id === id ? { ...m, ...change } : m)));
@@ -173,7 +203,7 @@ export function ChatView(props: ChatViewProps) {
         }
     };
 
-    const showOpening = props.scenario && messages.length === 0 && !loading;
+    const showOpening = props.scenario && messages.length === 0 && !loading && !hasOlder;
 
     return (
         <div className="flex h-full min-h-0 flex-col">
@@ -187,6 +217,13 @@ export function ChatView(props: ChatViewProps) {
                     <ErrorState message={loadError} onRetry={() => conversationId && void load(conversationId)} />
                 ) : (
                     <>
+                        {hasOlder && (
+                            <div className="flex justify-center">
+                                <Button variant="ghost" size="sm" loading={loadingOlder} onClick={() => void loadOlder()}>
+                                    Tải tin nhắn cũ hơn
+                                </Button>
+                            </div>
+                        )}
                         {showOpening && (
                             <MessageBubble
                                 message={{ id: 'opening', role: 'assistant', content: props.scenario!.opening, status: 'done', persisted: false }}

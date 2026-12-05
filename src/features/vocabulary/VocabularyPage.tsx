@@ -16,7 +16,7 @@ import { useLearnerContext } from '@/hooks/useUserData';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { isDue } from '@/lib/fsrs';
-import { TOPIC_LABEL, useCatalog, useTrackedWords, useVocabMutations, type TrackedWord, type VocabWord } from './api';
+import { TOPIC_LABEL, useCatalog, useCatalogPages, useTrackedWords, useVocabMutations, type TrackedWord, type VocabWord } from './api';
 import { ReviewDeck } from './ReviewDeck';
 import { VocabQuiz } from './VocabQuiz';
 import { toWordInput, WordFormDialog } from './WordForm';
@@ -64,7 +64,9 @@ export default function VocabularyPage() {
     const [deleting, setDeleting] = useState<VocabWord | null>(null);
     useStudyTimer('vocabulary');
 
-    const catalog = useCatalog({ level: level || undefined, topic: topic || undefined, search });
+    const catalog = useCatalogPages({ level: level || undefined, topic: topic || undefined, search });
+    const words = useMemo(() => catalog.data?.pages.flatMap((p) => p.words) ?? [], [catalog.data]);
+    const total = catalog.data?.pages[0]?.total ?? words.length;
     const levelCatalog = useCatalog({ level: learner.level });
     const tracked = useTrackedWords();
     const m = useVocabMutations();
@@ -97,7 +99,7 @@ export default function VocabularyPage() {
                     </Button>
                 }
             />
-            {tab === 'browse' && Boolean(catalog.data?.length) && <SaveOfflineButton item={{ id: `catalog-${level || 'all'}-${topic || 'all'}-${search.trim().slice(0,80)}`, kind: 'vocabulary', title: `Từ vựng ${level || 'mọi trình độ'} · ${TOPIC_LABEL[topic] || 'mọi chủ đề'}${search ? ` · ${search}` : ''}`, words: catalog.data!.map((w) => ({ word: w.word, meaning: w.meaning_vi, example: w.example_en ?? '' })) }} />}
+            {tab === 'browse' && words.length > 0 && <SaveOfflineButton item={{ id: `catalog-${level || 'all'}-${topic || 'all'}-${search.trim().slice(0,80)}`, kind: 'vocabulary', title: `Từ vựng ${level || 'mọi trình độ'} · ${TOPIC_LABEL[topic] || 'mọi chủ đề'}${search ? ` · ${search}` : ''}`, words: words.map((w) => ({ word: w.word, meaning: w.meaning_vi, example: w.example_en ?? '' })) }} />}
             <Tabs
                 label="Chức năng từ vựng"
                 panelId="vocab-panel"
@@ -144,17 +146,17 @@ export default function VocabularyPage() {
                                 <Skeleton key={i} className="h-16 w-full" />
                             ))}
                         </div>
-                    ) : catalog.isError ? (
+                    ) : catalog.isError && !catalog.data ? (
                         <ErrorState message={errorMessage(catalog.error)} onRetry={() => void catalog.refetch()} />
-                    ) : catalog.data?.length === 0 ? (
+                    ) : words.length === 0 ? (
                         <EmptyState title="Không tìm thấy từ nào" description="Thử bỏ bớt bộ lọc, hoặc tự thêm từ của bạn." />
                     ) : (
                         <>
                             <p className="px-4 pt-3 text-xs text-muted" role="status">
-                                {catalog.data?.length ?? 0} mục từ{search.trim() ? ` phù hợp với “${search.trim()}”` : ''}
+                                {words.length < total ? `Đang hiện ${words.length} / ${total}` : total} mục từ{search.trim() ? ` phù hợp với “${search.trim()}”` : ''}
                             </p>
                             <ul className="divide-y divide-border">
-                                {catalog.data!.map((w) => {
+                                {words.map((w) => {
                                     const t = trackedMap.get(w.id);
                                     return (
                                         <WordRow
@@ -176,6 +178,14 @@ export default function VocabularyPage() {
                                     );
                                 })}
                             </ul>
+                            {catalog.hasNextPage && (
+                                <div className="flex flex-col items-center gap-2 border-t border-border p-4">
+                                    {catalog.isFetchNextPageError && <p className="text-sm text-danger">{errorMessage(catalog.error)}</p>}
+                                    <Button variant="outline" loading={catalog.isFetchingNextPage} onClick={() => void catalog.fetchNextPage()}>
+                                        Xem thêm từ
+                                    </Button>
+                                </div>
+                            )}
                         </>
                     )}
                 </Card>

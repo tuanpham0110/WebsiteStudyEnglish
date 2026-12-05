@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Level } from '@shared/constants';
 import { db, unwrap } from '@/lib/supabase';
+import { fetchAllPages } from '@/lib/paging';
 import { cardFor, getScheduler, reviewCard, type FsrsScheduler, type ReviewHistoryItem, type SrsColumns, type SrsRating } from '@/lib/fsrs';
 import { useSettings } from '@/hooks/useUserData';
 import { useAuth } from '@/providers/AuthProvider';
@@ -60,23 +61,52 @@ function normalizeTracked(rows: unknown[]): TrackedWord[] {
     return (rows as TrackedWord[]).map((r) => ({ ...r, ease_factor: Number(r.ease_factor) }));
 }
 
-export function useCatalog(filters: { level?: string; topic?: string; search?: string }) {
+type CatalogFilters = { level?: string; topic?: string; search?: string };
+
+function catalogQuery(filters: CatalogFilters, withCount = false) {
+    // `id` last: a unique tie-breaker keeps range pages from overlapping.
+    let query = db()
+        .from('vocabulary')
+        .select(VOCAB_COLUMNS, withCount ? { count: 'exact' } : undefined)
+        .is('owner_id', null)
+        .order('level')
+        .order('word')
+        .order('id');
+    if (filters.level) query = query.eq('level', filters.level);
+    if (filters.topic) query = query.eq('topic', filters.topic);
+    const term = filters.search?.trim().replace(/[,%_().*"'\\]/g, '').slice(0, 80);
+    if (term) {
+        const pattern = `%${term}%`;
+        query = query.or(
+            `word.ilike.${pattern},meaning_vi.ilike.${pattern},definition_en.ilike.${pattern},example_en.ilike.${pattern},example_vi.ilike.${pattern}`,
+        );
+    }
+    return query;
+}
+
+/** Up to 1000 catalog words: a pool for quiz distractors, not a full listing. */
+export function useCatalog(filters: CatalogFilters) {
     return useQuery({
         queryKey: ['vocab-catalog', filters],
         staleTime: 5 * 60_000,
-        queryFn: async () => {
-            let query = db().from('vocabulary').select(VOCAB_COLUMNS).is('owner_id', null).order('level').order('word').limit(1000);
-            if (filters.level) query = query.eq('level', filters.level);
-            if (filters.topic) query = query.eq('topic', filters.topic);
-            const term = filters.search?.trim().replace(/[,%_().*"'\\]/g, '').slice(0, 80);
-            if (term) {
-                const pattern = `%${term}%`;
-                query = query.or(
-                    `word.ilike.${pattern},meaning_vi.ilike.${pattern},definition_en.ilike.${pattern},example_en.ilike.${pattern},example_vi.ilike.${pattern}`,
-                );
-            }
-            return unwrap(await query) as VocabWord[];
+        queryFn: async () => unwrap(await catalogQuery(filters).limit(1000)) as VocabWord[],
+    });
+}
+
+export const CATALOG_PAGE_SIZE = 100;
+
+/** The dictionary listing, one page at a time, with the total number of matches. */
+export function useCatalogPages(filters: CatalogFilters) {
+    return useInfiniteQuery({
+        queryKey: ['vocab-catalog', 'pages', filters],
+        staleTime: 5 * 60_000,
+        initialPageParam: 0,
+        queryFn: async ({ pageParam }) => {
+            const { data, error, count } = await catalogQuery(filters, pageParam === 0).range(pageParam, pageParam + CATALOG_PAGE_SIZE - 1);
+            if (error) throw new Error(error.message);
+            return { words: (data ?? []) as VocabWord[], total: count };
         },
+        getNextPageParam: (last, pages) => (last.words.length < CATALOG_PAGE_SIZE ? undefined : pages.length * CATALOG_PAGE_SIZE),
     });
 }
 
@@ -85,9 +115,12 @@ export function useTrackedWords() {
     return useQuery({
         queryKey: ['vocab-tracked', user?.id],
         enabled: Boolean(user),
+        // Every saved word: due counts and the review queue are wrong if any is missing.
         queryFn: async () =>
             normalizeTracked(
-                unwrap(await db().from('user_vocabulary').select(TRACKED_COLUMNS).order('created_at', { ascending: false }).limit(1000)) ?? [],
+                await fetchAllPages((from, to) =>
+                    db().from('user_vocabulary').select(TRACKED_COLUMNS).order('created_at', { ascending: false }).order('vocabulary_id').range(from, to),
+                ),
             ),
     });
 }

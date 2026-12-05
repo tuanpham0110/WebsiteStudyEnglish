@@ -50,15 +50,25 @@ export function useConversation(id: string | null) {
     });
 }
 
-export async function fetchMessages(conversationId: string): Promise<MessageRow[]> {
-    return unwrap(
-        await db()
-            .from('messages')
-            .select('id, role, content, correction, translation_vi, created_at')
-            .eq('conversation_id', conversationId)
-            .order('created_at', { ascending: false })
-            .limit(500),
-    )?.reverse() as MessageRow[];
+export const MESSAGE_PAGE_SIZE = 200;
+
+export type MessageCursor = Pick<MessageRow, 'id' | 'created_at'>;
+
+/**
+ * The newest messages of a conversation, oldest first; with `before`, the page
+ * just older than that message. Sorted by (created_at, id) so a page boundary
+ * between two messages with the same timestamp loses neither.
+ */
+export async function fetchMessages(conversationId: string, before?: MessageCursor): Promise<{ rows: MessageRow[]; hasOlder: boolean }> {
+    let query = db().from('messages').select('id, role, content, correction, translation_vi, created_at').eq('conversation_id', conversationId);
+    if (before) {
+        const at = `"${before.created_at}"`;
+        query = query.or(`created_at.lt.${at},and(created_at.eq.${at},id.lt."${before.id}")`);
+    }
+    const rows = (unwrap(
+        await query.order('created_at', { ascending: false }).order('id', { ascending: false }).limit(MESSAGE_PAGE_SIZE + 1),
+    ) ?? []) as MessageRow[];
+    return { rows: rows.slice(0, MESSAGE_PAGE_SIZE).reverse(), hasOlder: rows.length > MESSAGE_PAGE_SIZE };
 }
 
 export async function deleteMessages(ids: string[]) {
