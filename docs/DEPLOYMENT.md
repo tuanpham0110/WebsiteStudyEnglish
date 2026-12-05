@@ -184,6 +184,23 @@ Rồi trên điện thoại và máy tính: đăng ký → onboarding → chat �
 
 Kiểm tra sau khi chạy: `select proname from pg_proc where proname = 'review_vocabulary';` trả về 1 dòng.
 
+### Giới hạn lời mời kết bạn và bảng xếp hạng khi hòa điểm (06/12/2026)
+
+Chạy `supabase/migrations/20261206000002_friend_request_limits_leaderboard_ties.sql` trong SQL Editor, nên chạy **trước** frontend mới. Migration:
+- thêm bảng `friend_request_log`: người dùng không đọc hay xóa được bảng này; nó tự dọn các dòng cũ hơn 1 ngày;
+- thay ba hàm `send_friend_request`, `respond_friend_request`, `get_leaderboard`, giữ nguyên chữ ký hàm;
+- không đổi dữ liệu có sẵn.
+
+Sau khi áp dụng:
+- Hủy rồi gửi lại lời mời không còn reset giới hạn 20 lời mời/giờ.
+- Mỗi người chỉ nhận tối đa 3 lời mời/ngày từ cùng một người.
+- Giới hạn 200 bạn được kiểm tra cho cả hai bên khi chấp nhận.
+- Bảng xếp hạng chung trả tối đa 50 dòng, kể cả khi nhiều người hòa điểm.
+
+Frontend cũ vẫn chạy, nhưng với hai lý do mới (`recently_sent`, `their_friends_full`) chỉ hiện thông báo chung. Frontend mới hiện thông báo cụ thể.
+
+Kiểm tra sau khi chạy: `select count(*) from public.friend_request_log;` chạy được, trả về số lời mời đang chờ trong 24 giờ qua.
+
 ### Trạng thái đồng bộ ghi âm (giai đoạn 1)
 
 Áp dụng `supabase/migrations/20261202000004_voice_clip_sync_status.sql` trước khi deploy frontend mới. RPC `list_my_voice_clips()` chỉ trả bản ghi của người gọi và suy ra `ready` khi object tương ứng tồn tại trong bucket `voice-journal`; reservation không có object là `pending`. Không cần backfill cờ trạng thái, không xóa dữ liệu cũ và không thay cách tính quota. Frontend cũ vẫn hoạt động với schema hiện tại, nhưng phải cập nhật frontend để sửa nhãn đồng bộ sai.

@@ -22,6 +22,8 @@ const SEND_ERRORS: Record<string, string> = {
     rate_limited: 'Bạn gửi quá nhiều lời mời. Hãy thử lại sau một giờ.',
     too_many_pending: 'Bạn có quá nhiều lời mời đang chờ. Hãy hủy bớt.',
     too_many_friends: 'Danh sách bạn bè đã đạt giới hạn 200 người.',
+    their_friends_full: 'Danh sách bạn bè của người này đã đủ 200 người.',
+    recently_sent: 'Bạn đã gửi lời mời cho người này 3 lần hôm nay. Hãy thử lại vào ngày mai.',
 };
 
 export function useLeaderboard(scope: 'global' | 'friends', weekOffset: number) {
@@ -66,7 +68,8 @@ export function useFriendMutations() {
     });
     const respond = useMutation({
         mutationFn: async ({ userId, accept }: { userId: string; accept: boolean }) => {
-            unwrap(await db().rpc('respond_friend_request', { p_requester: userId, p_accept: accept }));
+            const { error } = await db().rpc('respond_friend_request', { p_requester: userId, p_accept: accept });
+            if (error) throw new Error(SEND_ERRORS[error.message] ?? error.message);
         },
         onSuccess: invalidate,
     });
