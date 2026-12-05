@@ -17,7 +17,9 @@ service = "englishai-gemini-proxy"
 [vars]
 # Public, non-secret configuration. Override per environment in the dashboard if needed.
 # Comma-separated list of origins allowed to call /api (production + preview domains).
-ALLOWED_ORIGINS = "https://englishai-pdt.pages.dev,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8788"
+# Same-origin requests are always allowed; loopback pages (Vite dev on :5173) are
+# allowed only while the API itself runs on loopback (wrangler pages dev).
+ALLOWED_ORIGINS = "https://englishai-pdt.pages.dev"
 # AI on: the Gemini key belongs to a project WITHOUT billing (free tier: over-quota = HTTP 429, never a charge).
 AI_TEXT_ENABLED = "true"
 AI_VOICE_ENABLED = "true"

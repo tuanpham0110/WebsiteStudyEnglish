@@ -63,6 +63,17 @@ describe('CORS', () => {
         expect(isAllowedOrigin('https://englishai.pages.dev.evil.com', 'https://other/api', list)).toBe(false);
     });
 
+    it('allows loopback pages only when the API itself runs on loopback (local dev)', () => {
+        expect(isAllowedOrigin('http://localhost:5173', 'http://127.0.0.1:8788/api/config', [])).toBe(true);
+        expect(isAllowedOrigin('http://127.0.0.1:5173', 'http://localhost:8788/api/config', [])).toBe(true);
+        // A deployed API rejects local pages unless they are explicitly listed.
+        expect(isAllowedOrigin('http://localhost:5173', 'https://englishai-pdt.pages.dev/api/config', [])).toBe(false);
+        expect(isAllowedOrigin('http://127.0.0.1:5173', 'https://englishai-pdt.pages.dev/api/config', ['https://englishai-pdt.pages.dev'])).toBe(false);
+        // Look-alike hosts are not loopback.
+        expect(isAllowedOrigin('http://localhost.evil.com', 'http://localhost:8788/api/config', [])).toBe(false);
+        expect(isAllowedOrigin('https://localhost:5173', 'http://localhost:8788/api/config', [])).toBe(false);
+    });
+
     it('rejects cross-origin requests from unknown sites', async () => {
         const { request } = makeTestApp();
         const res = await request('/api/health', { headers: { Origin: 'https://evil.com' } });
