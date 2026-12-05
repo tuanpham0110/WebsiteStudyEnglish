@@ -158,8 +158,8 @@ export default function WritingPage() {
                             </div>
                             {feedback.result.strengths.length > 0 && (
                                 <ul className="space-y-1 text-sm">
-                                    {feedback.result.strengths.map((s) => (
-                                        <li key={s} className="flex gap-2">
+                                    {feedback.result.strengths.map((s, i) => (
+                                        <li key={`${i}-${s}`} className="flex gap-2">
                                             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden /> {s}
                                         </li>
                                     ))}

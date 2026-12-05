@@ -164,7 +164,7 @@ export function ExerciseRunner({
                         const isWrongPick = checked && i === choice && !checked.correct;
                         return (
                             <button
-                                key={option}
+                                key={`${i}-${option}`}
                                 type="button"
                                 role="radio"
                                 aria-checked={choice === i}

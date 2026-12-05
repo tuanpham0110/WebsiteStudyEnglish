@@ -67,8 +67,8 @@ function AssistPanel({ result }: { result: AssistResult }) {
                 <p className="flex items-center gap-1 font-medium text-fg">
                     {result.result.natural} <SpeakButton text={result.result.natural} />
                 </p>
-                {result.result.alternatives.map((a) => (
-                    <p key={a} className="text-fg-2">
+                {result.result.alternatives.map((a, i) => (
+                    <p key={`${i}-${a}`} className="text-fg-2">
                         • {a}
                     </p>
                 ))}

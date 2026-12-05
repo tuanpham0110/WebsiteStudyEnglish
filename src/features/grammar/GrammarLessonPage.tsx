@@ -62,8 +62,8 @@ export default function GrammarLessonPage() {
                     <div>
                         <p className="mb-2 text-sm font-semibold">Cấu trúc</p>
                         <ul className="flex flex-wrap gap-2">
-                            {c.structure.map((s) => (
-                                <li key={s} className="rounded-md bg-surface-2 px-2.5 py-1 font-mono text-sm">
+                            {c.structure.map((s, i) => (
+                                <li key={`${i}-${s}`} className="rounded-md bg-surface-2 px-2.5 py-1 font-mono text-sm">
                                     {s}
                                 </li>
                             ))}

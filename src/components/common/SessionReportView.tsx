@@ -27,8 +27,8 @@ export function SessionReportView({ report, onSaveWord }: { report: SessionRepor
                 {report.strengths.length > 0 && (
                     <Section icon={<CheckCircle2 className="h-4 w-4" />} title="Điểm tốt">
                         <ul className="list-disc space-y-1 pl-5 text-sm text-fg-2">
-                            {report.strengths.map((s) => (
-                                <li key={s}>{s}</li>
+                            {report.strengths.map((s, i) => (
+                                <li key={`${i}-${s}`}>{s}</li>
                             ))}
                         </ul>
                     </Section>
@@ -37,8 +37,8 @@ export function SessionReportView({ report, onSaveWord }: { report: SessionRepor
                 {report.goodSentences.length > 0 && (
                     <Section icon={<MessageSquareQuote className="h-4 w-4" />} title="Câu bạn diễn đạt tốt">
                         <ul className="space-y-1.5">
-                            {report.goodSentences.map((s) => (
-                                <li key={s} className="rounded-lg bg-success-soft px-3 py-2 text-sm text-fg">
+                            {report.goodSentences.map((s, i) => (
+                                <li key={`${i}-${s}`} className="rounded-lg bg-success-soft px-3 py-2 text-sm text-fg">
                                     “{s}”
                                 </li>
                             ))}
@@ -109,8 +109,8 @@ export function SessionReportView({ report, onSaveWord }: { report: SessionRepor
                 {report.nextGoals.length > 0 && (
                     <Section icon={<Target className="h-4 w-4" />} title="Mục tiêu luyện tập tiếp theo">
                         <ul className="list-disc space-y-1 pl-5 text-sm text-fg-2">
-                            {report.nextGoals.map((g) => (
-                                <li key={g}>{g}</li>
+                            {report.nextGoals.map((g, i) => (
+                                <li key={`${i}-${g}`}>{g}</li>
                             ))}
                         </ul>
                     </Section>
