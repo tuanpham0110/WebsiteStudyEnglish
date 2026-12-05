@@ -1,4 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Database, Json } from '../../shared/database.types';
+
+type Db = SupabaseClient<Database>;
 import type { AppConfig } from '../env';
 import { ApiError } from '../errors';
 import type { ConversationRow, PushSubscriptionRow, ReminderTarget, Repo, ServiceOps, SpeakingSessionRow } from './repo';
@@ -24,19 +27,19 @@ const NO_SESSION = { persistSession: false, autoRefreshToken: false, detectSessi
 
 // Admin clients carry no user session, so the secret key's service_role (BYPASSRLS)
 // applies. They are cached per isolate; user clients are created per request.
-const adminClients = new Map<string, SupabaseClient>();
+const adminClients = new Map<string, Db>();
 
-export function adminClient(config: SupabaseConfig): SupabaseClient {
+export function adminClient(config: SupabaseConfig): Db {
     let client = adminClients.get(config.url);
     if (!client) {
-        client = createClient(config.url, config.secretKey, { auth: NO_SESSION });
+        client = createClient<Database>(config.url, config.secretKey, { auth: NO_SESSION });
         adminClients.set(config.url, client);
     }
     return client;
 }
 
-function userClient(config: SupabaseConfig, accessToken: string): SupabaseClient {
-    return createClient(config.url, config.publishableKey, {
+function userClient(config: SupabaseConfig, accessToken: string): Db {
+    return createClient<Database>(config.url, config.publishableKey, {
         auth: NO_SESSION,
         accessToken: async () => accessToken,
     });
@@ -53,6 +56,16 @@ function check<T>(scope: string, result: { data: T; error: { message: string } |
     return result.data;
 }
 
+/** A jsonb result: its shape is defined by the SQL function, and typed by the Repo interface. */
+function json<T>(scope: string, result: { data: Json; error: { message: string } | null }): T {
+    return check(scope, result) as T;
+}
+
+/** Plain data (AI reports, corrections) stored in a jsonb column. */
+function toJson(value: unknown): Json {
+    return value as Json;
+}
+
 function one<T>(scope: string, result: { data: T | null; error: { message: string } | null }): T {
     const data = check(scope, result);
     if (data === null) throw new DbError(scope, 'no row returned');
@@ -65,7 +78,7 @@ export function createSupabaseRepo(config: SupabaseConfig, accessToken: string):
 
     return {
         async consumeQuota(i) {
-            return check(
+            return json(
                 'consume_ai_quota',
                 await admin.rpc('consume_ai_quota', {
                     p_user: i.userId,
@@ -87,7 +100,7 @@ export function createSupabaseRepo(config: SupabaseConfig, accessToken: string):
         },
 
         async startVoiceSession(i) {
-            return check(
+            return json(
                 'start_voice_session',
                 await admin.rpc('start_voice_session', {
                     p_user: i.userId,
@@ -134,7 +147,7 @@ export function createSupabaseRepo(config: SupabaseConfig, accessToken: string):
         },
 
         async finishSpeakingSession(userId, sessionId, status, errorCode) {
-            return check(
+            return json(
                 'finish_speaking_session',
                 await admin.rpc('finish_speaking_session', {
                     p_user: userId,
@@ -182,7 +195,7 @@ export function createSupabaseRepo(config: SupabaseConfig, accessToken: string):
         async saveSessionReport(userId, sessionId, report) {
             check(
                 'save_session_report',
-                await admin.from('speaking_sessions').update({ report }).eq('id', sessionId).eq('user_id', userId),
+                await admin.from('speaking_sessions').update({ report: toJson(report) }).eq('id', sessionId).eq('user_id', userId),
             );
         },
 
@@ -204,7 +217,7 @@ export function createSupabaseRepo(config: SupabaseConfig, accessToken: string):
         },
 
         async getPlan(userId) {
-            return check('user_plan', await admin.rpc('user_plan', { p_user: userId }));
+            return json('user_plan', await admin.rpc('user_plan', { p_user: userId }));
         },
 
         async claimPushTest(userId) {
@@ -267,7 +280,7 @@ export function createSupabaseRepo(config: SupabaseConfig, accessToken: string):
         },
 
         async setMessageCorrection(messageId, correction) {
-            check('set_correction', await db.from('messages').update({ correction }).eq('id', messageId));
+            check('set_correction', await db.from('messages').update({ correction: toJson(correction) }).eq('id', messageId));
         },
 
         async setMessageTranslation(messageId, translation) {
@@ -279,11 +292,11 @@ export function createSupabaseRepo(config: SupabaseConfig, accessToken: string):
         },
 
         async saveConversationReport(conversationId, report) {
-            check('save_conversation_report', await db.from('conversations').update({ report }).eq('id', conversationId));
+            check('save_conversation_report', await db.from('conversations').update({ report: toJson(report) }).eq('id', conversationId));
         },
 
         async usageToday() {
-            return check('get_my_usage_today', await db.rpc('get_my_usage_today'));
+            return json('get_my_usage_today', await db.rpc('get_my_usage_today'));
         },
 
         async insertProgress(input) {

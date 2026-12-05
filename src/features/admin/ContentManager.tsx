@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { EditableLesson } from '@shared/content';
+import type { TablesInsert } from '@shared/database.types';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
@@ -56,7 +57,11 @@ export function ContentManager() {
                     if (saved) {
                         const { id, ...patch } = value;
                         unwrap(await db().from('lessons').update(patch).eq('id', id).select('id').single());
-                    } else unwrap(await db().from('lessons').insert(value as Record<string, unknown>));
+                    } else {
+                        // Widen the per-kind union to the row type (the insert overloads do not distribute over unions).
+                        const row: TablesInsert<'lessons'> = value;
+                        unwrap(await db().from('lessons').insert(row));
+                    }
                     setEditing(value); setSaved(true); toast.success('Đã lưu bài học.');
                     for (const queryKey of [['admin-content'], ['lessons'], ['lesson', value.id], ['admin-overview']]) void qc.invalidateQueries({ queryKey });
                 } finally { setSaving(false); }

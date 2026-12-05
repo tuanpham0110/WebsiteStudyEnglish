@@ -1,8 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@shared/database.types';
 import { env, isSupabaseConfigured } from './env';
 
-export const supabase: SupabaseClient | null = isSupabaseConfigured
-    ? createClient(env.supabaseUrl, env.supabaseKey, {
+export type Db = SupabaseClient<Database>;
+
+export const supabase: Db | null = isSupabaseConfigured
+    ? createClient<Database>(env.supabaseUrl, env.supabaseKey, {
             auth: {
                 flowType: 'pkce',
                 persistSession: true,
@@ -13,7 +16,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
     : null;
 
 /** For code paths that only run when the app is configured (inside protected routes). */
-export function db(): SupabaseClient {
+export function db(): Db {
     if (!supabase) throw new Error('Supabase chưa được cấu hình (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY).');
     return supabase;
 }

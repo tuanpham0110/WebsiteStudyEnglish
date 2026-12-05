@@ -1,6 +1,7 @@
 import type { Activity } from '@shared/constants';
 import { env } from './env';
 import { currentAccessToken, db } from './supabase';
+import type { Json } from '@shared/database.types';
 
 type ProgressRow = {
     activity: Activity;
@@ -42,7 +43,7 @@ export function logProgressOnUnload(userId: string, row: ProgressRow) {
 
 export async function logAttempts(
     userId: string,
-    attempts: { exercise_id: string | null; lesson_id: string | null; skill: string; answer: unknown; is_correct: boolean; score?: number | null }[],
+    attempts: { exercise_id: string | null; lesson_id: string | null; skill: string; answer: Json; is_correct: boolean; score?: number | null }[],
 ) {
     if (attempts.length === 0) return;
     const { error } = await db()

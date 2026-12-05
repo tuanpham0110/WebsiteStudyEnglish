@@ -23,7 +23,8 @@
         "smoke:gemini": "node scripts/gemini-smoke.mjs",
         "gen:vapid": "node scripts/generate-vapid.mjs",
         "deploy:proxy": "wrangler deploy -c workers/gemini-proxy/wrangler.toml",
-        "smoke:prod": "node scripts/prod-smoke.mjs"
+        "smoke:prod": "node scripts/prod-smoke.mjs",
+        "db:types": "node scripts/gen-db-types.mjs"
     },
     "dependencies": {
         "@hookform/resolvers": "^5.9.1",

@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import type { Level } from '@shared/constants';
 import { db, unwrap } from '@/lib/supabase';
 import { fetchAllPages } from '@/lib/paging';
+import type { Json } from '@shared/database.types';
 import { cardFor, getScheduler, reviewCard, type FsrsScheduler, type ReviewHistoryItem, type SrsColumns, type SrsRating } from '@/lib/fsrs';
 import { useSettings } from '@/hooks/useUserData';
 import { useAuth } from '@/providers/AuthProvider';
@@ -328,7 +329,9 @@ export function useVocabMutations() {
                 rating,
                 mode,
                 history,
-                rpc: async (args) => unwrap(await db().rpc('review_vocabulary', args)) as ReviewResult,
+                // The card holds Dates; send exactly what JSON serialization makes of them.
+                rpc: async (args) =>
+                    unwrap(await db().rpc('review_vocabulary', { ...args, p_fsrs_card: JSON.parse(JSON.stringify(args.p_fsrs_card)) as Json })) as ReviewResult,
                 fetchSchedule: () => fetchSchedule(userId, entry.vocabulary_id),
                 fetchHistory: () => fetchReviewHistory(userId, entry.vocabulary_id),
             });
