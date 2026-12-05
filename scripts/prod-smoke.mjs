@@ -43,6 +43,19 @@ try {
     check('chat streams and ends with done', /event: done/.test(chat) && !/event: error/.test(chat));
     check('grammar correction', correction, correction ? JSON.parse(correction.slice(5)).correction.corrected : 'missing');
 
+    // Mistake notebook: the correction above and a wrong exercise answer become cards (read through RLS).
+    const { data: exercise } = await client.from('exercises').select('id, lesson_id').eq('type', 'multiple_choice').limit(1).maybeSingle();
+    if (exercise) {
+        const { error: attemptError } = await client
+            .from('exercise_attempts')
+            .insert({ user_id: uid, exercise_id: exercise.id, lesson_id: exercise.lesson_id, skill: 'grammar', answer: { index: -1 }, is_correct: false });
+        if (attemptError) throw attemptError;
+    }
+    const { data: cards } = await client.from('mistake_cards').select('message_id, exercise_id, messages(correction)');
+    const fromChat = (cards ?? []).filter((c) => c.message_id && c.messages?.correction?.hasErrors).length;
+    const fromExercise = (cards ?? []).filter((c) => c.exercise_id === exercise?.id).length;
+    check('mistake cards from chat and exercise', (!correction || fromChat === 1) && exercise && fromExercise === 1, `chat ${fromChat}, exercise ${fromExercise}`);
+
     const voice = { transport: 'realtime', level: 'A2', topic: 'Free talk', voice: 'Kore' };
     const rt = await post('/api/speaking/sessions', voice);
     const rj = await rt.json();
