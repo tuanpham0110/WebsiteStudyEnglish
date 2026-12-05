@@ -1,7 +1,7 @@
 import { Fragment, createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
+import { isSupabaseConfigured } from '@/lib/env';
 
 type AuthContextValue = {
     session: Session | null;
@@ -14,15 +14,20 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// The Supabase SDK is the largest start-up dependency (~215 kB). Loading it after the
+// first render lets public pages (landing, legal) paint without waiting for it.
+const loadSupabase = () => import('@/lib/supabase').then((m) => m.supabase);
+
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [session, setSession] = useState<Session | null>(null);
-    const [loading, setLoading] = useState(Boolean(supabase));
+    const [loading, setLoading] = useState(isSupabaseConfigured);
     const [recovery, setRecovery] = useState(false);
     const queryClient = useQueryClient();
 
     useEffect(() => {
-        if (!supabase) return;
+        if (!isSupabaseConfigured) return;
         let active = true;
+        let unsubscribe = () => {};
         let authEventReceived = false;
         let currentUserId: string | null = null;
         const applySession = (next: Session | null) => {
@@ -36,24 +41,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setSession(next);
             setLoading(false);
         };
-        const { data } = supabase.auth.onAuthStateChange((event, next) => {
-            if (!active) return;
-            authEventReceived = true;
-            applySession(next);
-            if (event === 'PASSWORD_RECOVERY') setRecovery(true);
-            if (event === 'SIGNED_OUT') {
-                setRecovery(false);
-                queryClient.clear();
-            }
-        });
-        void supabase.auth.getSession().then(({ data, error }) => {
-            if (!authEventReceived) applySession(error ? null : data.session);
-        }).catch(() => {
-            if (!authEventReceived) applySession(null);
-        });
+        void loadSupabase()
+            .then((supabase) => {
+                if (!active) return;
+                if (!supabase) return applySession(null);
+                const { data } = supabase.auth.onAuthStateChange((event, next) => {
+                    if (!active) return;
+                    authEventReceived = true;
+                    applySession(next);
+                    if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+                    if (event === 'SIGNED_OUT') {
+                        setRecovery(false);
+                        queryClient.clear();
+                    }
+                });
+                unsubscribe = () => data.subscription.unsubscribe();
+                void supabase.auth
+                    .getSession()
+                    .then(({ data, error }) => {
+                        if (!authEventReceived) applySession(error ? null : data.session);
+                    })
+                    .catch(() => {
+                        if (!authEventReceived) applySession(null);
+                    });
+            })
+            .catch(() => {
+                // The SDK chunk could not be loaded (offline, or removed by a deploy).
+                if (!authEventReceived) applySession(null);
+            });
         return () => {
             active = false;
-            data.subscription.unsubscribe();
+            unsubscribe();
         };
     }, [queryClient]);
 
@@ -64,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             loading,
             recovery,
             signOut: async () => {
+                const supabase = await loadSupabase();
                 const result = await supabase?.auth.signOut();
                 if (result?.error) throw result.error;
             },

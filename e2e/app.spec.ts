@@ -12,6 +12,14 @@ test.describe('public pages', () => {
         await page.screenshot({ path: shot('landing', info.project.name), fullPage: true });
     });
 
+    test('landing page does not wait for the Supabase SDK', async ({ page }) => {
+        // Even if the SDK chunk never arrives, the public page renders and offers sign-up.
+        await page.route(/\/assets\/supabase-[^/]+\.js$/, (route) => route.abort());
+        await page.goto('/');
+        await expect(page.getByRole('heading', { level: 1 })).toContainText('Nói tiếng Anh tự tin hơn');
+        await expect(page.getByRole('link', { name: 'Bắt đầu miễn phí' }).first()).toBeVisible();
+    });
+
     test('theme toggle switches to dark mode', async ({ page }, info) => {
         await page.goto('/');
         const html = page.locator('html');

@@ -1,8 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { AppLayout } from '@/components/layout/AppLayout';
 import { PublicLayout } from '@/components/layout/PublicLayout';
-import { AdminRoute, GuestOnly, ProtectedRoute } from '@/components/layout/guards';
 import { FullPageSpinner } from '@/components/ui/feedback';
 import { RouteError, NotFoundPage } from '@/features/misc/RouteError';
 
@@ -11,6 +9,14 @@ const page = (loader: () => Promise<{ default: React.ComponentType }>) => {
     return <Component />;
 };
 const suspense = (node: ReactNode) => <Suspense fallback={<FullPageSpinner />}>{node}</Suspense>;
+
+// Signed-in shell and route guards read Supabase data: keep them (and the SDK) out of
+// the start-up bundle so public pages paint first.
+const guards = () => import('@/components/layout/guards');
+const ProtectedRoute = lazy(() => guards().then((m) => ({ default: m.ProtectedRoute })));
+const GuestOnly = lazy(() => guards().then((m) => ({ default: m.GuestOnly })));
+const AdminRoute = lazy(() => guards().then((m) => ({ default: m.AdminRoute })));
+const AppLayout = lazy(() => import('@/components/layout/AppLayout').then((m) => ({ default: m.AppLayout })));
 
 const router = createBrowserRouter([
     {
@@ -43,10 +49,10 @@ const router = createBrowserRouter([
     {
         path: '/app',
         errorElement: <RouteError />,
-        element: (
+        element: suspense(
             <ProtectedRoute>
                 <AppLayout />
-            </ProtectedRoute>
+            </ProtectedRoute>,
         ),
         children: [
             { index: true, element: page(() => import('@/features/dashboard/DashboardPage')) },

@@ -15,6 +15,8 @@ vi.mock('@/lib/supabase', () => ({ supabase: { auth: {
         return { data: { subscription: { unsubscribe: auth.unsubscribe } } };
     },
 } } }));
+// Configured regardless of the machine's .env files (CI has none).
+vi.mock('@/lib/env', () => ({ isSupabaseConfigured: true, env: { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k', apiBase: '' } }));
 
 const session = (id: string) => ({ user: { id }, access_token: `token-${id}` }) as Session;
 let client: QueryClient;
@@ -24,18 +26,27 @@ function Probe() {
     return <div>{latest.loading ? 'loading' : latest.user?.id ?? 'guest'}</div>;
 }
 const mount = () => render(<QueryClientProvider client={client}><AuthProvider><Probe /></AuthProvider></QueryClientProvider>);
+/** The SDK is loaded with a dynamic import: wait until the provider subscribed. */
+const subscribed = () => waitFor(() => expect(auth.listener).not.toBeNull());
 beforeEach(() => {
     vi.clearAllMocks();
+    auth.listener = null;
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     auth.getSession.mockResolvedValue({ data: { session: session('A') }, error: null });
 });
 afterEach(() => client.clear());
 
 describe('authentication lifecycle', () => {
+    it('renders the page right away and resolves the session once the SDK has loaded', async () => {
+        mount();
+        expect(screen.getByText('loading')).toBeInTheDocument();
+        expect(await screen.findByText('A')).toBeInTheDocument();
+    });
     it('does not restore a stale bootstrap session after sign-out', async () => {
         let resolve!: (value: unknown) => void;
         auth.getSession.mockImplementation(() => new Promise((r) => { resolve = r; }));
         mount();
+        await subscribed();
         act(() => auth.listener?.('SIGNED_OUT', null));
         await act(async () => resolve({ data: { session: session('A') }, error: null }));
         expect(screen.getByText('guest')).toBeInTheDocument();
