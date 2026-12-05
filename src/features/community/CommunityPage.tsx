@@ -7,7 +7,7 @@ import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Alert, Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/form';
-import { Tabs } from '@/components/ui/tabs';
+import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { CopyButton } from '@/components/common/CopyButton';
 import { errorMessage } from '@/lib/api';
 import { formatNumber } from '@/lib/format';
@@ -284,6 +284,7 @@ export default function CommunityPage() {
             <PageHeader title="Cộng đồng" description="Thi đua cùng bạn bè bằng điểm học tập hằng tuần. Chỉ tên hiển thị, trình độ và điểm được chia sẻ." />
             <Tabs<Tab>
                 label="Cộng đồng"
+                panelId="community-panel"
                 value={tab}
                 onChange={(t) => setParams(t === 'friends' ? { tab: 'friends' } : {}, { replace: true })}
                 items={[
@@ -291,7 +292,9 @@ export default function CommunityPage() {
                     { value: 'friends', label: 'Bạn bè' },
                 ]}
             />
-            {tab === 'leaderboard' ? <LeaderboardPanel /> : <FriendsPanel />}
+            <TabPanel id="community-panel" value={tab}>
+                {tab === 'leaderboard' ? <LeaderboardPanel /> : <FriendsPanel />}
+            </TabPanel>
         </div>
     );
 }

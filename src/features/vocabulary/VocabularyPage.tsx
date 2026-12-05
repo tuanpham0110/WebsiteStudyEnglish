@@ -8,7 +8,7 @@ import { Card, PageHeader } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { Input, Select } from '@/components/ui/form';
 import { Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
-import { Tabs } from '@/components/ui/tabs';
+import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { SpeakButton } from '@/components/common/SpeakButton';
 import { SaveOfflineButton } from '@/components/common/SaveOfflineButton';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
@@ -100,6 +100,7 @@ export default function VocabularyPage() {
             {tab === 'browse' && Boolean(catalog.data?.length) && <SaveOfflineButton item={{ id: `catalog-${level || 'all'}-${topic || 'all'}-${search.trim().slice(0,80)}`, kind: 'vocabulary', title: `Từ vựng ${level || 'mọi trình độ'} · ${TOPIC_LABEL[topic] || 'mọi chủ đề'}${search ? ` · ${search}` : ''}`, words: catalog.data!.map((w) => ({ word: w.word, meaning: w.meaning_vi, example: w.example_en ?? '' })) }} />}
             <Tabs
                 label="Chức năng từ vựng"
+                panelId="vocab-panel"
                 value={tab}
                 onChange={setTab}
                 className="w-fit max-w-full"
@@ -111,6 +112,7 @@ export default function VocabularyPage() {
                 ]}
             />
 
+            <TabPanel id="vocab-panel" value={tab}>
             {tab === 'browse' && (
                 <Card>
                     <div className="flex flex-col gap-2 border-b border-border p-4 sm:flex-row">
@@ -257,6 +259,7 @@ export default function VocabularyPage() {
                     {(tracked.data?.length ?? 0) < 4 && <p className="mt-4 text-center text-xs text-muted">Quiz đang dùng từ ở trình độ {learner.level} vì sổ từ của bạn còn ít hơn 4 từ.</p>}
                 </Card>
             )}
+            </TabPanel>
 
             <WordFormDialog
                 open={editing !== null}

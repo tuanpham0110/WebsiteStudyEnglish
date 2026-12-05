@@ -17,7 +17,7 @@ test.describe('community', () => {
         await expect(page.getByText('tối đa 120', { exact: false })).toBeVisible();
 
         const global = page.waitForRequest((r) => r.url().includes('/rpc/get_leaderboard') && rpcBody(r).p_scope === 'global');
-        await page.getByRole('tab', { name: 'Toàn hệ thống' }).click();
+        await page.getByRole('radio', { name: 'Toàn hệ thống' }).click();
         await global;
         await expect(page.getByText('Bạn đang ẩn trên bảng xếp hạng toàn hệ thống')).toBeVisible();
     });
