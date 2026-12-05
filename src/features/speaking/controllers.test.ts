@@ -176,6 +176,44 @@ describe('RealtimeSpeakingController', () => {
         ]);
     });
 
+    it('buffers model audio without re-rendering for every chunk, and replays it after the session', async () => {
+        const t = setup();
+        await t.controller.start();
+        const listener = vi.fn();
+        t.controller.subscribe(listener);
+        const chunk = (n: number) => t.events().onAudio?.(int16ToBase64(new Int16Array([n, n])));
+        chunk(1); // first chunk of the turn: new entry + "speaking"
+        const afterFirst = listener.mock.calls.length;
+        for (let i = 2; i <= 50; i++) chunk(i);
+        expect(listener.mock.calls.length).toBe(afterFirst);
+        expect(t.player.enqueue).toHaveBeenCalledTimes(50);
+
+        t.events().onOutputTranscript?.('Hello!');
+        t.events().onTurnComplete?.();
+        const entry = t.controller.getState().transcript.find((e) => e.role === 'assistant')!;
+        expect(entry.hasAudio).toBe(true);
+        await t.controller.end('user');
+        t.controller.replay(entry.id);
+        expect(t.player.playClip).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(t.player.playClip).mock.calls[0][0]).toHaveLength(50);
+    });
+
+    it('keeps replay audio for the last 20 assistant turns only', async () => {
+        const t = setup();
+        await t.controller.start();
+        for (let turn = 0; turn < 22; turn++) {
+            t.events().onAudio?.(int16ToBase64(new Int16Array([turn])));
+            t.events().onOutputTranscript?.(`Turn ${turn}`);
+            t.events().onTurnComplete?.();
+        }
+        const flags = t.controller.getState().transcript.map((e) => Boolean(e.hasAudio));
+        expect(flags.filter(Boolean)).toHaveLength(20);
+        expect(flags.slice(0, 2)).toEqual([false, false]);
+        await t.controller.end('user');
+        t.controller.replay(t.controller.getState().transcript[0].id);
+        expect(t.player.playClip).not.toHaveBeenCalled();
+    });
+
     it('stops playback immediately when the learner interrupts', async () => {
         const t = setup();
         await t.controller.start();

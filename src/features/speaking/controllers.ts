@@ -26,8 +26,8 @@ export type TranscriptEntry = {
     text: string;
     final: boolean;
     interrupted?: boolean;
-    /** Assistant audio kept in memory only (never uploaded) for "replay". */
-    audio?: Int16Array[];
+    /** Assistant audio is kept in memory only (never uploaded) for "replay". */
+    hasAudio?: boolean;
 };
 
 export type SpeakingState = {
@@ -209,6 +209,8 @@ export class RealtimeSpeakingController extends Store {
     private outputRate = 24000;
     private echoTailUntil = 0;
     private ending = false;
+    /** Assistant PCM per transcript entry, for replay (bounded by MAX_AUDIO_TURNS). */
+    private readonly audio = new Map<number, Int16Array[]>();
 
     constructor(
         private readonly options: { level: Level; topic?: string; scenarioId?: string; voice: LiveVoice; speakerMode?: boolean },
@@ -222,6 +224,7 @@ export class RealtimeSpeakingController extends Store {
         if (this.active) return;
         this.ending = false;
         Object.assign(this, { currentUser: null, currentAssistant: null, userSpokeThisTurn: false, modelAudioThisTurn: false });
+        this.audio.clear();
         this.set({ ...initialState('realtime'), status: 'requesting_mic' });
 
         // Created synchronously inside the click so the browser allows audio output.
@@ -300,9 +303,14 @@ export class RealtimeSpeakingController extends Store {
                 this.player?.enqueue(pcm);
                 this.modelAudioThisTurn = true;
                 const entry = this.ensureAssistant();
-                const audio = entry.audio ?? [];
-                audio.push(pcm);
-                this.updateEntry(entry.id, { audio });
+                // Audio arrives many times per second: buffer it outside the React
+                // state and publish a change only once per assistant turn.
+                const clips = this.audio.get(entry.id);
+                if (clips) clips.push(pcm);
+                else {
+                    this.audio.set(entry.id, [pcm]);
+                    this.updateEntry(entry.id, { hasAudio: true });
+                }
                 if (this.state.status !== 'speaking') this.set({ status: 'speaking' });
             },
             onOutputTranscript: (text) => {
@@ -370,10 +378,11 @@ export class RealtimeSpeakingController extends Store {
     }
 
     private trimAudio() {
-        const withAudio = this.state.transcript.filter((e) => e.audio?.length);
-        if (withAudio.length <= MAX_AUDIO_TURNS) return;
-        const drop = new Set(withAudio.slice(0, withAudio.length - MAX_AUDIO_TURNS).map((e) => e.id));
-        this.set({ transcript: this.state.transcript.map((e) => (drop.has(e.id) ? { ...e, audio: undefined } : e)) });
+        if (this.audio.size <= MAX_AUDIO_TURNS) return;
+        // Map keys keep insertion order: the oldest turns come first.
+        const drop = new Set([...this.audio.keys()].slice(0, this.audio.size - MAX_AUDIO_TURNS));
+        drop.forEach((id) => this.audio.delete(id));
+        this.set({ transcript: this.state.transcript.map((e) => (drop.has(e.id) ? { ...e, hasAudio: false } : e)) });
     }
 
     private onMicChunk({ pcm, rms }: MicChunk) {
@@ -476,11 +485,11 @@ export class RealtimeSpeakingController extends Store {
 
     replay(entryId: number) {
         if (this.active) return;
-        const entry = this.state.transcript.find((e) => e.id === entryId);
-        if (!entry?.audio?.length) return;
+        const clips = this.audio.get(entryId);
+        if (!clips?.length) return;
         this.replayPlayer ??= this.deps.createPlayer(this.outputRate);
         void this.replayPlayer.resume();
-        this.replayPlayer.playClip(entry.audio);
+        this.replayPlayer.playClip(clips);
     }
 
     destroy() {

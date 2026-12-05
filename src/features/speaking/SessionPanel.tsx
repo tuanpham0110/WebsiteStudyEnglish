@@ -139,7 +139,7 @@ export function SessionPanel({
                                 {e.text || <span className="italic">…</span>}
                                 {e.interrupted && <span className="ml-1 text-xs opacity-70">(bị ngắt lời)</span>}
                             </div>
-                            {e.role === 'assistant' && e.final && e.text && (isFallback || (e.audio?.length && !active)) && (
+                            {e.role === 'assistant' && e.final && e.text && (isFallback || (e.hasAudio && !active)) && (
                                 <Button variant="ghost" size="icon-sm" aria-label="Phát lại câu trả lời" title="Phát lại" onClick={() => controller.replay(e.id)}>
                                     <Play className="h-3.5 w-3.5" />
                                 </Button>
