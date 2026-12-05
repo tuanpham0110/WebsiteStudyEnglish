@@ -72,10 +72,10 @@ export function toApiError(error: unknown): ApiError {
 export function redact(text: string): string {
     return text
         .replace(/(key|token|access_token|apikey|authorization)=([^&\s"]+)/gi, '$1=[redacted]')
-        .replace(/Bearer\s+[A-Za-z0-9._\-]+/g, 'Bearer [redacted]')
-        .replace(/AIza[0-9A-Za-z_\-]{20,}/g, '[redacted-google-key]')
-        .replace(/sb_(secret|publishable)_[A-Za-z0-9_\-]+/g, 'sb_$1_[redacted]')
-        .replace(/auth_tokens\/[A-Za-z0-9_\-]+/g, 'auth_tokens/[redacted]')
+        .replace(/Bearer\s+[A-Za-z0-9._-]+/g, 'Bearer [redacted]')
+        .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[redacted-google-key]')
+        .replace(/sb_(secret|publishable)_[A-Za-z0-9_-]+/g, 'sb_$1_[redacted]')
+        .replace(/auth_tokens\/[A-Za-z0-9_-]+/g, 'auth_tokens/[redacted]')
         .slice(0, 500);
 }
 

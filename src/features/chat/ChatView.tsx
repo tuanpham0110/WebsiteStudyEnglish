@@ -31,9 +31,11 @@ export type ChatViewProps = {
 
 export function ChatView(props: ChatViewProps) {
     const qc = useQueryClient();
-    const [conversationId, setConversationId] = useState<string | null>(props.initialConversationId);
+    // The view is keyed by conversation in its parent: the id it was mounted for never changes.
+    const [initialId] = useState(props.initialConversationId);
+    const [conversationId, setConversationId] = useState<string | null>(initialId);
     const [messages, setMessages] = useState<ChatMessage[]>([]);
-    const [loading, setLoading] = useState(Boolean(props.initialConversationId));
+    const [loading, setLoading] = useState(Boolean(initialId));
     const [loadError, setLoadError] = useState<string | null>(null);
     const [input, setInput] = useState('');
     const [sending, setSending] = useState(false);
@@ -56,9 +58,9 @@ export function ChatView(props: ChatViewProps) {
     }, []);
 
     useEffect(() => {
-        if (props.initialConversationId) void load(props.initialConversationId);
+        if (initialId) void load(initialId);
         return () => abortRef.current?.abort();
-    }, []);
+    }, [initialId, load]);
 
     useEffect(() => {
         onMessagesChange?.(messages.filter((m) => m.role === 'user' && m.persisted).length);

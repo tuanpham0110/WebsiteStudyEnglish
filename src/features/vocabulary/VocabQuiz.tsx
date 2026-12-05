@@ -44,6 +44,7 @@ export function VocabQuiz({ tracked, catalog }: { tracked: TrackedWord[]; catalo
         return buildQuiz(pool, tracked);
         // Rebuild only when a new quiz is requested (seed) or the word pool size changes,
         // not on every refetch triggered by answering.
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional snapshot, see above
     }, [seed, tracked.length, catalog.length]);
     const [index, setIndex] = useState(0);
     const [picked, setPicked] = useState<number | null>(null);

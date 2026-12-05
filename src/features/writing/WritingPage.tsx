@@ -46,7 +46,8 @@ export default function WritingPage() {
     const learner = useLearnerContext();
     const config = useAppConfig();
     const qc = useQueryClient();
-    const draft = useMemo(() => user ? readDraft(user.id) : null, [user?.id]);
+    const userId = user?.id ?? null;
+    const draft = useMemo(() => (userId ? readDraft(userId) : null), [userId]);
     const [type, setType] = useState<WritingType>(draft?.type ?? 'paragraph');
     const [prompt, setPrompt] = useState(draft?.prompt ?? PROMPTS[draft?.type ?? 'paragraph'][0]);
     const [text, setText] = useState(draft?.text ?? '');
@@ -57,10 +58,10 @@ export default function WritingPage() {
 
     useEffect(() => {
         const t = setTimeout(() => {
-            if (user) saveDraft(user.id, { text, type, prompt });
+            if (userId) saveDraft(userId, { text, type, prompt });
         }, 500);
         return () => clearTimeout(t);
-    }, [text, type, prompt, user?.id]);
+    }, [text, type, prompt, userId]);
 
     const words = text.trim() ? text.trim().split(/\s+/).length : 0;
     const effectiveLevel = level ?? learner.level;

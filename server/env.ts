@@ -82,7 +82,7 @@ export type AppConfig = {
     pushBatchUsers: number;
 };
 
-const MODEL_ID = /^[a-z0-9][a-z0-9.\-]{2,80}$/;
+const MODEL_ID = /^[a-z0-9][a-z0-9.-]{2,80}$/;
 
 function int(value: string | undefined, fallback: number, min: number, max: number): number {
     const n = Number.parseInt(value ?? '', 10);

@@ -67,7 +67,7 @@ export async function createTestDb(): Promise<Db> {
         try {
             await db.exec(sql);
         } catch (error) {
-            throw new Error(`Migration ${file} failed: ${(error as Error).message}`);
+            throw new Error(`Migration ${file} failed: ${(error as Error).message}`, { cause: error });
         }
     }
     return db;
@@ -104,7 +104,7 @@ export async function expectDbError(promise: Promise<unknown>, pattern: RegExp) 
     } catch (error) {
         const message = (error as Error).message;
         if (!pattern.test(message)) {
-            throw new Error(`Expected error matching ${pattern}, got: ${message}`);
+            throw new Error(`Expected error matching ${pattern}, got: ${message}`, { cause: error });
         }
         return message;
     }

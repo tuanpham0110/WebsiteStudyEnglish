@@ -33,8 +33,9 @@ self.addEventListener('fetch',(event) => {
 // Study reminders (Web Push). The payload is JSON {title, body, url, tag} encrypted
 // by the server; only same-origin paths are opened.
 self.addEventListener('push',(event) => {
-    let data = {};
+    let data;
     try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+    if (!data || typeof data !== 'object') data = {};
     const title = typeof data.title === 'string' ? data.title.slice(0,80) : 'EnglishAI';
     const url = typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//') ? data.url : '/app';
     event.waitUntil(self.registration.showNotification(title,{
