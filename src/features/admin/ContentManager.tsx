@@ -44,7 +44,7 @@ export function ContentManager() {
         <Card>
             <CardHeader title="Từ vựng dùng chung" description="Tìm và chỉnh sửa catalog. Từ vựng riêng của người học không xuất hiện ở đây." />
             <CardBody className="space-y-3">
-                <div className="flex gap-2"><Input aria-label="Tìm từ trong catalog" placeholder="Tìm từ…" value={search} onChange={(e) => setSearch(e.target.value)} /><Button onClick={() => setWord({})}>Thêm từ dùng chung</Button></div>
+                <div className="flex flex-col gap-2 sm:flex-row"><Input aria-label="Tìm từ trong catalog" placeholder="Tìm từ…" value={search} onChange={(e) => setSearch(e.target.value)} /><Button className="shrink-0" onClick={() => setWord({})}>Thêm từ dùng chung</Button></div>
                 {vocabulary.isError && <ErrorState message={errorMessage(vocabulary.error)} onRetry={() => void vocabulary.refetch()} />}
                 <p className="text-xs text-muted">Hiển thị tối đa 50 từ. Dùng ô tìm kiếm để chọn từ khác.</p>
                 <ul className="divide-y divide-border">{vocabulary.data?.map((v) => <li key={v.id} className="flex items-center justify-between gap-3 py-2"><span className="text-sm"><strong>{v.word}</strong> — {v.meaning_vi}</span><Button size="sm" variant="outline" onClick={() => setWord(v)}>Sửa từ</Button></li>)}</ul>

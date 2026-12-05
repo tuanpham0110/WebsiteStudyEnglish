@@ -3,6 +3,8 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { BarDatum } from './BarChartCard';
 
+const reducedMotion = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
 export default function BarChartSvg({ data, unit, formatValue }: { data: BarDatum[]; unit: string; formatValue: (v: number) => string }) {
     return (
         <ResponsiveContainer width="100%" height="100%">
@@ -26,7 +28,7 @@ export default function BarChartSvg({ data, unit, formatValue }: { data: BarDatu
                         );
                     }}
                 />
-                <Bar dataKey="value" fill="var(--chart-1)" radius={[4, 4, 0, 0]} maxBarSize={24} />
+                <Bar dataKey="value" fill="var(--chart-1)" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={!reducedMotion()} />
             </BarChart>
         </ResponsiveContainer>
     );

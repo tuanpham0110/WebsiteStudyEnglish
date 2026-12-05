@@ -195,3 +195,12 @@ export async function mockBackend(page: Page, overrides: Partial<Record<string, 
 export async function horizontalOverflow(page: Page) {
     return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 }
+
+/** Visible buttons and links whose label is cut off (wider than the control). */
+export async function clippedControls(page: Page) {
+    return page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('button, a, [role="tab"], [role="radio"]')]
+            .filter((el) => el.offsetParent !== null && el.clientWidth > 1 && el.innerText.trim() && el.scrollWidth > el.clientWidth + 1)
+            .map((el) => el.innerText.trim().replace(/\s+/g, ' ').slice(0, 40)),
+    );
+}

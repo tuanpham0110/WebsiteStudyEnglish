@@ -188,7 +188,7 @@ export default function LandingPage() {
                             ['Chế độ văn bản', 'Khi trình duyệt không hỗ trợ giọng nói, bạn vẫn có thể gõ để luyện hội thoại.'],
                         ].map(([title, text], i) => (
                             <li key={title} className="flex gap-3 rounded-xl border border-border bg-bg p-4">
-                                <span className="tabular mt-0.5 text-sm font-semibold text-primary">Cấp {i + 1}</span>
+                                <span className="tabular mt-0.5 shrink-0 text-sm font-semibold whitespace-nowrap text-primary">Cấp {i + 1}</span>
                                 <div>
                                     <p className="font-semibold">{title}</p>
                                     <p className="text-sm text-fg-2">{text}</p>

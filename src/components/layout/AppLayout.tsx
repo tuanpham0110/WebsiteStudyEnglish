@@ -231,7 +231,7 @@ export function AppLayout() {
 
     return (
         <div className="min-h-dvh">
-            <a href="#main" className="sr-only z-50 rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+            <a href="#main" className="sr-only z-50 rounded-md bg-surface focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-3 focus:py-2">
                 Bỏ qua tới nội dung
             </a>
 

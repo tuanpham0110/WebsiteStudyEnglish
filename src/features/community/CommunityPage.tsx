@@ -56,23 +56,23 @@ function LeaderboardPanel() {
             </div>
 
             {data && (
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
                     <Card>
-                        <CardBody className="py-4">
+                        <CardBody className="px-3 py-3 sm:px-5 sm:py-4">
                             <p className="text-xs text-muted">Điểm của bạn</p>
-                            <p className="tabular text-2xl font-semibold">{formatNumber(data.me.xp)} XP</p>
+                            <p className="tabular text-lg font-semibold sm:text-2xl">{formatNumber(data.me.xp)} XP</p>
                         </CardBody>
                     </Card>
                     <Card>
-                        <CardBody className="py-4">
+                        <CardBody className="px-3 py-3 sm:px-5 sm:py-4">
                             <p className="text-xs text-muted">Hạng của bạn</p>
-                            <p className="tabular text-2xl font-semibold">{data.me.rank ? `#${data.me.rank}` : '—'}</p>
+                            <p className="tabular text-lg font-semibold sm:text-2xl">{data.me.rank ? `#${data.me.rank}` : '—'}</p>
                         </CardBody>
                     </Card>
                     <Card>
-                        <CardBody className="py-4">
+                        <CardBody className="px-3 py-3 sm:px-5 sm:py-4">
                             <p className="text-xs text-muted">Tuần</p>
-                            <p className="text-lg font-semibold">
+                            <p className="text-sm font-semibold sm:text-lg">
                                 {dateFmt.format(new Date(data.week_start))} – {weekEnd ? dateFmt.format(weekEnd) : ''}
                             </p>
                         </CardBody>
