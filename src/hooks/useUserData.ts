@@ -133,7 +133,6 @@ export function useAppConfig() {
         queryKey: ['app-config', user?.id],
         enabled: Boolean(user),
         staleTime: 30_000,
-        retry: 1,
         queryFn: () => api<AppConfigResponse>('/api/config'),
     });
 }

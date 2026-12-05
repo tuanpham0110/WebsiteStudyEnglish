@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { App } from './App';
+import { shouldRetryQuery } from './lib/api';
 import { AuthProvider } from './providers/AuthProvider';
 import { ThemeProvider, useTheme } from './providers/ThemeProvider';
 import { FestiveProvider } from './providers/FestiveProvider';
@@ -17,7 +18,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 const queryClient = new QueryClient({
     defaultOptions: {
-        queries: { retry: 1, refetchOnWindowFocus: false },
+        queries: { retry: shouldRetryQuery, refetchOnWindowFocus: false },
     },
 });
 
