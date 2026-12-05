@@ -2,10 +2,11 @@ import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { Compass } from 'lucide-react';
 import { ButtonLink } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/feedback';
+import { CHUNK_ERROR } from '@/lib/chunk-reload';
 
 export function RouteError() {
     const error = useRouteError();
-    const isChunkError = error instanceof Error && /dynamically imported module|Loading chunk/i.test(error.message);
+    const isChunkError = error instanceof Error && CHUNK_ERROR.test(error.message);
     if (isRouteErrorResponse(error) && error.status === 404) return <NotFoundPage />;
     return (
         <div className="flex min-h-dvh items-center justify-center bg-bg px-4">

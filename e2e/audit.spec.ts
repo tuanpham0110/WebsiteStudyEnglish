@@ -30,3 +30,18 @@ test('truncated chat streams show an error instead of a completed answer', async
     await page.getByRole('button', { name: 'Gửi', exact: true }).click();
     await expect(page.getByText('Kết nối bị ngắt trước khi hoàn tất câu trả lời. Vui lòng thử lại.')).toBeVisible();
 });
+
+test('a chunk removed by a new deploy reloads once, then explains instead of looping', async ({ page }) => {
+    await mockBackend(page);
+    await signIn(page);
+    await page.goto('/app');
+    await expect(page.locator('main')).toBeVisible();
+    // The old deployment's GrammarPage chunk is gone: Pages answers with the SPA HTML.
+    await page.route(/\/assets\/GrammarPage-[^/]+\.js$/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' }));
+    let loads = 0;
+    page.on('load', () => loads++);
+    await page.evaluate(() => window.history.pushState({}, '', '/app/grammar'));
+    await page.evaluate(() => window.dispatchEvent(new PopStateEvent('popstate')));
+    await expect(page.getByText('Ứng dụng vừa được cập nhật')).toBeVisible();
+    expect(loads).toBe(1);
+});

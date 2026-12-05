@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { App } from './App';
 import { shouldRetryQuery } from './lib/api';
+import { installChunkReload } from './lib/chunk-reload';
 import { AuthProvider } from './providers/AuthProvider';
 import { ThemeProvider, useTheme } from './providers/ThemeProvider';
 import { FestiveProvider } from './providers/FestiveProvider';
@@ -11,6 +12,8 @@ import { SnowFall } from './components/decor/SnowFall';
 import { FestiveBackdrop } from './components/decor/FestiveBackdrop';
 import { SantaFollower } from './components/decor/SantaFollower';
 import './index.css';
+
+installChunkReload();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     void navigator.serviceWorker.register('/sw.js').catch(() => {});
