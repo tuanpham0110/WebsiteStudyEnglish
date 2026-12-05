@@ -125,6 +125,7 @@ Ngày quota tính theo UTC (7:00 sáng giờ Việt Nam). Hạn mức miễn ph�
 | `lessons`, `exercises`, `vocabulary` (catalog) | nội dung học | seed khởi tạo; admin biên tập trực tiếp qua RLS |
 | `vocabulary` (owner_id = user), `user_vocabulary`, `vocabulary_reviews` | sổ từ cá nhân, trạng thái SRS | người dùng |
 | `exercise_attempts`, `learning_progress` | kết quả, thời gian học | người dùng (thời điểm do server quyết định) |
+| `mistake_cards` | sổ lỗi sai: thẻ ôn FSRS cho câu AI đã sửa và câu bài tập làm sai | trigger trên `messages`/`exercise_attempts`; người dùng chỉ sửa lịch ôn hoặc xóa |
 | `conversations`, `messages` | AI chat & nhập vai | API (với JWT người dùng) |
 | `speaking_sessions`, `speaking_transcripts` | phiên nói, bản ghi văn bản | API (secret key) |
 | `usage_logs` | siêu dữ liệu sử dụng (không có nội dung) | API (secret key) |
@@ -134,6 +135,8 @@ Bảng điều khiển dùng RPC `get_dashboard_stats(tz)` (security invoker) t�
 ## Gợi ý học tập
 
 Kế hoạch học và gợi ý trên Dashboard được tạo bằng **quy tắc cố định** (`src/lib/recommendations.ts`) từ dữ liệu thật: từ đến hạn ôn, kỹ năng có độ chính xác thấp, số ngày chưa luyện nói, mục tiêu phút/ngày. Giao diện ghi rõ đây là recommendation logic, không phải mô hình AI cá nhân hóa.
+
+**Bài học hôm nay** (`src/features/daily/plan.ts`) cũng theo quy tắc, không gọi AI: tối đa 10 từ đến hạn, 5 lỗi đến hạn, 5 câu tự đứng được từ bài ngữ pháp chưa học gần trình độ nhất (hết bài thì lấy bài điểm thấp nhất), và một chủ đề nói đổi theo ngày. Phiên được "đóng băng" khi tải xong để việc lưu kết quả không làm đổi bài giữa chừng; các bước đã xong lưu trong localStorage theo ngày giờ Việt Nam.
 
 ## Bổ sung sau rà soát 08/11/2026
 

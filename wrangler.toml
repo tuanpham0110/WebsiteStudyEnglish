@@ -27,6 +27,8 @@ AZURE_PRONUNCIATION_ENABLED = "false"
 GEMINI_TEXT_MODEL = "gemini-3.5-flash-lite"
 GEMINI_LIVE_MODEL = "gemini-3.8-live"
 GEMINI_LIVE_API_VERSION = "v1beta"
+# Optional: minimal | low | medium | high. Unset (or any other value) keeps the model's default.
+# GEMINI_THINKING_LEVEL = "low"
 # Per-user limits
 LIMIT_CHAT_PER_DAY = "60"
 LIMIT_ASSIST_PER_DAY = "40"
