@@ -106,16 +106,21 @@ test('FSRS review stores the scheduler state and shows interval previews', async
                 vocabulary: fixtures.vocabulary[0],
             },
         ],
+        'rpc:review_vocabulary': { ok: true },
     });
     await page.goto('/app/vocabulary?tab=review');
     await page.getByRole('button', { name: 'Xem nghĩa' }).click();
     await expect(page.getByRole('button', { name: /^Quên/ })).toContainText('phút');
-    const update = page.waitForRequest((r) => r.url().includes('/rest/v1/user_vocabulary') && r.method() === 'PATCH');
+    // Schedule + review log are written by one transactional RPC.
+    const update = page.waitForRequest((r) => r.url().includes('/rest/v1/rpc/review_vocabulary') && r.method() === 'POST');
     await page.getByRole('button', { name: /^Nhớ/ }).click();
     const body = JSON.parse((await update).postData() ?? '{}');
-    expect(body.fsrs_card).toMatchObject({ reps: 1, state: expect.any(Number), stability: expect.any(Number) });
-    expect(body.repetitions).toBe(1);
-    expect(Date.parse(body.due_at)).toBeGreaterThan(Date.now());
+    expect(body.p_fsrs_card).toMatchObject({ reps: 1, state: expect.any(Number), stability: expect.any(Number) });
+    expect(body.p_repetitions).toBe(1);
+    expect(body.p_rating).toBe(2);
+    expect(body.p_expected_last_reviewed_at).toBeNull();
+    expect(Date.parse(body.p_due_at)).toBeGreaterThan(Date.now());
+    await expect(page.getByText('Đã ôn 1 từ')).toBeVisible();
 });
 
 test('settings explain reminders and leaderboard visibility', async ({ page }) => {

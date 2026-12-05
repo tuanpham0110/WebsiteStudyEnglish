@@ -178,6 +178,12 @@ Rồi trên điện thoại và máy tính: đăng ký → onboarding → chat �
 
 ## Cập nhật sau này
 
+### Ôn từ vựng nguyên tử (06/12/2026)
+
+**Bắt buộc:** chạy `supabase/migrations/20261206000001_atomic_vocabulary_review.sql` trong SQL Editor **trước khi** deploy frontend mới. Frontend mới lưu mỗi lượt ôn bằng RPC `review_vocabulary`; nếu deploy trước khi có RPC này thì nút chấm điểm ở tab Ôn tập và Quiz sẽ báo lỗi. Migration chỉ thêm một hàm (`security invoker`, RLS và quyền theo cột giữ nguyên), không đổi bảng hay dữ liệu, nên frontend cũ vẫn chạy bình thường sau khi áp dụng.
+
+Kiểm tra sau khi chạy: `select proname from pg_proc where proname = 'review_vocabulary';` trả về 1 dòng.
+
 ### Trạng thái đồng bộ ghi âm (giai đoạn 1)
 
 Áp dụng `supabase/migrations/20261202000004_voice_clip_sync_status.sql` trước khi deploy frontend mới. RPC `list_my_voice_clips()` chỉ trả bản ghi của người gọi và suy ra `ready` khi object tương ứng tồn tại trong bucket `voice-journal`; reservation không có object là `pending`. Không cần backfill cờ trạng thái, không xóa dữ liệu cũ và không thay cách tính quota. Frontend cũ vẫn hoạt động với schema hiện tại, nhưng phải cập nhật frontend để sửa nhãn đồng bộ sai.

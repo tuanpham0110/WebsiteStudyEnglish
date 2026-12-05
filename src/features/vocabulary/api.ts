@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Level } from '@shared/constants';
 import { db, unwrap } from '@/lib/supabase';
-import { cardFor, getScheduler, reviewCard, type ReviewHistoryItem, type SrsRating } from '@/lib/fsrs';
+import { cardFor, getScheduler, reviewCard, type FsrsScheduler, type ReviewHistoryItem, type SrsColumns, type SrsRating } from '@/lib/fsrs';
 import { useSettings } from '@/hooks/useUserData';
 import { useAuth } from '@/providers/AuthProvider';
 
@@ -105,8 +105,81 @@ export async function fetchReviewHistory(userId: string, vocabularyId: string): 
     ) ?? []) as ReviewHistoryItem[];
 }
 
+type ReviewResult = { ok: boolean; reason?: 'conflict' | 'not_found' } | null;
+
+const SCHEDULE_COLUMNS = 'status, ease_factor, interval_days, repetitions, lapses, due_at, last_reviewed_at, fsrs_card';
+
+/** The stored schedule of one tracked word (after a concurrent review). */
+async function fetchSchedule(userId: string, vocabularyId: string) {
+    const row = unwrap(
+        await db().from('user_vocabulary').select(SCHEDULE_COLUMNS).eq('user_id', userId).eq('vocabulary_id', vocabularyId).maybeSingle(),
+    ) as Omit<TrackedWord, 'vocabulary_id' | 'is_favorite' | 'created_at' | 'vocabulary'> | null;
+    if (!row) throw new Error('Từ này không còn trong sổ từ của bạn.');
+    return { ...row, ease_factor: Number(row.ease_factor) };
+}
+
 export function needsHistory(entry: TrackedWord) {
     return !entry.fsrs_card && entry.repetitions > 0;
+}
+
+type Schedule = Pick<TrackedWord, 'status' | 'ease_factor' | 'interval_days' | 'repetitions' | 'lapses' | 'due_at' | 'last_reviewed_at' | 'fsrs_card'>;
+
+export type ReviewRpcArgs = {
+    p_vocabulary_id: string;
+    p_expected_last_reviewed_at: string | null;
+    p_fsrs_card: unknown;
+    p_status: string;
+    p_interval_days: number;
+    p_repetitions: number;
+    p_lapses: number;
+    p_due_at: string;
+    p_reviewed_at: string;
+    p_rating: SrsRating;
+    p_mode: 'flashcard' | 'quiz';
+};
+
+/**
+ * Schedule one rating and save it atomically (`review_vocabulary`). The RPC only
+ * applies if the schedule is unchanged since it was read; after a concurrent review
+ * (another tab or device) the rating is applied again on top of the fresh row.
+ */
+export async function submitReview(input: {
+    scheduler: FsrsScheduler;
+    entry: TrackedWord;
+    /** This tab's latest copy, which may be newer than the caller's snapshot. */
+    cached?: TrackedWord;
+    rating: SrsRating;
+    mode: 'flashcard' | 'quiz';
+    /** Ratings saved before FSRS, read for `entry` by the caller. */
+    history?: ReviewHistoryItem[];
+    rpc: (args: ReviewRpcArgs) => Promise<ReviewResult>;
+    fetchSchedule: () => Promise<Schedule>;
+    fetchHistory: () => Promise<ReviewHistoryItem[]>;
+}): Promise<SrsColumns> {
+    const { scheduler, entry, rating, mode, history } = input;
+    let current: TrackedWord = input.cached ?? entry;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const past =
+            history && current.last_reviewed_at === entry.last_reviewed_at ? history : needsHistory(current) ? await input.fetchHistory() : [];
+        const next = reviewCard(scheduler, cardFor(scheduler, current, past), rating);
+        const result = await input.rpc({
+            p_vocabulary_id: entry.vocabulary_id,
+            p_expected_last_reviewed_at: current.last_reviewed_at,
+            p_fsrs_card: next.fsrs_card,
+            p_status: next.status,
+            p_interval_days: next.interval_days,
+            p_repetitions: next.repetitions,
+            p_lapses: next.lapses,
+            p_due_at: next.due_at,
+            p_reviewed_at: next.last_reviewed_at,
+            p_rating: rating,
+            p_mode: mode,
+        });
+        if (result?.ok) return next;
+        if (result?.reason !== 'conflict') throw new Error('Từ này không còn trong sổ từ của bạn.');
+        current = { ...current, ...(await input.fetchSchedule()) };
+    }
+    throw new Error('Từ này vừa được ôn ở nơi khác. Hãy thử lại.');
 }
 
 export function useVocabMutations() {
@@ -213,28 +286,22 @@ export function useVocabMutations() {
     const review = useMutation({
         mutationFn: async ({ entry, rating, mode, history }: { entry: TrackedWord; rating: SrsRating; mode: 'flashcard' | 'quiz'; history?: ReviewHistoryItem[] }) => {
             const scheduler = await getScheduler(settings.data?.desired_retention ?? 0.9);
-            const past = history ?? (needsHistory(entry) ? await fetchReviewHistory(user!.id, entry.vocabulary_id) : []);
-            const next = reviewCard(scheduler, cardFor(scheduler, entry, past), rating);
-            unwrap(
-                await db()
-                    .from('user_vocabulary')
-                    .update({
-                        fsrs_card: next.fsrs_card,
-                        interval_days: next.interval_days,
-                        repetitions: next.repetitions,
-                        lapses: next.lapses,
-                        due_at: next.due_at,
-                        last_reviewed_at: next.last_reviewed_at,
-                        status: next.status,
-                    })
-                    .eq('user_id', user!.id)
-                    .eq('vocabulary_id', entry.vocabulary_id),
-            );
-            unwrap(
-                await db()
-                    .from('vocabulary_reviews')
-                    .insert({ user_id: user!.id, vocabulary_id: entry.vocabulary_id, rating, mode, interval_days: next.interval_days }),
-            );
+            const key = ['vocab-tracked', user!.id];
+            const userId = user!.id;
+            const next = await submitReview({
+                scheduler,
+                entry,
+                cached: qc.getQueryData<TrackedWord[]>(key)?.find((w) => w.vocabulary_id === entry.vocabulary_id),
+                rating,
+                mode,
+                history,
+                rpc: async (args) => unwrap(await db().rpc('review_vocabulary', args)) as ReviewResult,
+                fetchSchedule: () => fetchSchedule(userId, entry.vocabulary_id),
+                fetchHistory: () => fetchReviewHistory(userId, entry.vocabulary_id),
+            });
+            // Same shape a refetch would return (the card's dates as JSON strings).
+            const saved = { ...next, fsrs_card: JSON.parse(JSON.stringify(next.fsrs_card)) as unknown };
+            qc.setQueryData<TrackedWord[]>(key, (list) => list?.map((w) => (w.vocabulary_id === entry.vocabulary_id ? { ...w, ...saved } : w)));
             return next;
         },
     });
