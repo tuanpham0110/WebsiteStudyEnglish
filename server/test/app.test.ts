@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ProviderError } from '../errors';
-import { isAllowedOrigin } from '../app';
+import { isAllowedOrigin, sessionActiveError } from '../app';
 import { makeTestApp, readSse, USERS } from './fakes';
 
 const A = USERS['token-a'].id;
@@ -281,7 +281,25 @@ describe('speaking sessions', () => {
         expect((await start()).status).toBe(200);
         const second = await start();
         expect(second.status).toBe(409);
-        expect(await second.json()).toMatchObject({ error: { code: 'SESSION_ACTIVE' } });
+        const body = await second.json();
+        expect(body).toMatchObject({ error: { code: 'SESSION_ACTIVE' } });
+        // Tells the learner how long the previous token still holds the lease.
+        expect(body.error.details.retryAfterSeconds).toBeGreaterThan(290);
+        expect(body.error.details.retryAfterSeconds).toBeLessThanOrEqual(300);
+        expect(body.error.message).toContain('phút');
+    });
+
+    it('formats the remaining lease time and tolerates an unknown lease', () => {
+        const now = Date.parse('2026-12-05T10:00:00Z');
+        const short = sessionActiveError('2026-12-05T10:00:42Z', now);
+        expect(short.message).toContain('42 giây');
+        expect(short.details).toEqual({ retryAfterSeconds: 42 });
+        expect(sessionActiveError('2026-12-05T10:02:05Z', now).message).toContain('2 phút 5 giây');
+        for (const unknown of [null, 'not-a-date', '2026-12-05T09:59:00Z']) {
+            const error = sessionActiveError(unknown, now);
+            expect(error.code).toBe('SESSION_ACTIVE');
+            expect(error.details).toBeUndefined();
+        }
     });
 
     it('maps voice budget exhaustion to QUOTA_EXCEEDED', async () => {

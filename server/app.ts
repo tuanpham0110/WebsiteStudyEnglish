@@ -357,7 +357,16 @@ export function createApp(resolveDeps: (env: Env) => AppDeps) {
             globalDailySeconds: config.limits.globalVoiceSecondsPerDay,
             globalConcurrent: config.limits.voiceConcurrentGlobal,
         });
-        if (!start.allowed || !start.session_id || !start.max_seconds) throw voiceQuotaError(start);
+        if (!start.allowed || !start.session_id || !start.max_seconds) {
+            if (start.reason === 'session_active') {
+                let leaseUntil: string | null = null;
+                await safe(async () => {
+                    leaseUntil = await repo.voiceLeaseUntil(user.id);
+                });
+                throw sessionActiveError(leaseUntil);
+            }
+            throw voiceQuotaError(start);
+        }
 
         const systemInstruction = scenario
             ? roleplaySystemPrompt({ scenario, level: body.level, forVoice: true })
@@ -625,10 +634,26 @@ function quotaError(result: QuotaResult) {
     }
 }
 
+/**
+ * A realtime lease lasts as long as the provider token it was issued with, because
+ * that token cannot be revoked: ending or closing the previous session does not free it.
+ */
+export function sessionActiveError(leaseUntil: string | null, now = Date.now()) {
+    const seconds = leaseUntil ? Math.ceil((Date.parse(leaseUntil) - now) / 1000) : NaN;
+    if (!Number.isFinite(seconds) || seconds <= 0) {
+        return new ApiError('SESSION_ACTIVE', 'Phiên luyện nói trước vẫn đang giữ chỗ. Hãy đợi ít phút rồi thử lại, hoặc dùng chế độ dự phòng ngay.');
+    }
+    const minutes = Math.floor(seconds / 60);
+    const wait = minutes > 0 ? `${minutes} phút ${seconds % 60} giây` : `${seconds} giây`;
+    return new ApiError(
+        'SESSION_ACTIVE',
+        `Phiên luyện nói trước vẫn giữ chỗ cho tới khi mã kết nối của nó hết hạn (kể cả khi bạn đã kết thúc hoặc đóng trang). Bạn có thể bắt đầu phiên realtime mới sau khoảng ${wait}, hoặc dùng chế độ dự phòng ngay.`,
+        { retryAfterSeconds: seconds },
+    );
+}
+
 function voiceQuotaError(result: VoiceStartResult) {
     switch (result.reason) {
-        case 'session_active':
-            return new ApiError('SESSION_ACTIVE', 'Bạn đang có một phiên luyện nói khác. Hãy kết thúc phiên đó trước (hoặc đợi vài phút để phiên cũ tự hết hạn).');
         case 'rate_limited':
             return new ApiError('RATE_LIMITED', 'Bạn thao tác quá nhanh. Hãy đợi khoảng một phút rồi thử lại.');
         case 'global_concurrent':

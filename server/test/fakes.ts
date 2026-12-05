@@ -86,6 +86,13 @@ export class FakeDb {
                 });
                 return { allowed: true, session_id: id, max_seconds: i.sessionSeconds };
             },
+            async voiceLeaseUntil(userId) {
+                const ends = [...db.sessions.values()]
+                    .filter((s) => s.user_id === userId && s.transport === 'realtime')
+                    .map((s) => Date.parse(s.started_at) + s.max_seconds * 1000)
+                    .filter((t) => t > Date.now());
+                return ends.length ? new Date(Math.max(...ends)).toISOString() : null;
+            },
             async createFallbackSession(i) {
                 const id = db.id();
                 db.sessions.set(id, {

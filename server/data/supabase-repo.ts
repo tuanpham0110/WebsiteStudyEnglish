@@ -105,6 +105,23 @@ export function createSupabaseRepo(config: SupabaseConfig, accessToken: string):
             );
         },
 
+        async voiceLeaseUntil(userId) {
+            // A lease never outlives the longest grant (540 s), so recent rows are enough.
+            const rows = check(
+                'voice_lease',
+                await admin
+                    .from('usage_logs')
+                    .select('meta')
+                    .eq('user_id', userId)
+                    .eq('kind', 'voice_session')
+                    .gte('created_at', new Date(Date.now() - 15 * 60_000).toISOString())
+                    .limit(20),
+            ) as { meta: { lease_until?: string } | null }[] | null;
+            const now = Date.now();
+            const ends = (rows ?? []).map((r) => Date.parse(r.meta?.lease_until ?? '')).filter((t) => Number.isFinite(t) && t > now);
+            return ends.length ? new Date(Math.max(...ends)).toISOString() : null;
+        },
+
         async createFallbackSession(i) {
             const result = await admin.rpc('create_fallback_session', {
                 p_user: i.userId, p_provider: i.provider, p_model: i.model, p_level: i.level,

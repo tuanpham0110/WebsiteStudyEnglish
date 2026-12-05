@@ -100,6 +100,11 @@ export interface Repo {
         globalDailySeconds: number;
         globalConcurrent: number;
     }): Promise<VoiceStartResult>;
+    /**
+     * When the user's latest realtime lease ends (ISO time), or null if none is active.
+     * The lease lasts as long as the provider token, even after the session was ended.
+     */
+    voiceLeaseUntil(userId: string): Promise<string | null>;
     createFallbackSession(input: {
         minuteLimit: number;
         userId: string;
