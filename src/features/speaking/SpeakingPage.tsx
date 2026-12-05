@@ -52,7 +52,11 @@ export default function SpeakingPage() {
     const { controller, state, begin } = useSpeakingController();
 
     const [level, setLevel] = useState<Level | null>(null);
-    const [topic, setTopic] = useState<(typeof SPEAKING_TOPICS)[number]>('Daily life');
+    // ?topic= preselects a topic (e.g. from today's lesson); unknown values are ignored.
+    const [topic, setTopic] = useState<(typeof SPEAKING_TOPICS)[number]>(() => {
+        const wanted = params.get('topic');
+        return SPEAKING_TOPICS.find((t) => t === wanted) ?? 'Daily life';
+    });
     const [voice, setVoice] = useState<LiveVoice | null>(null);
     const [tierChoice, setTierChoice] = useState<SpeakingTier | null>(null);
     const [report, setReport] = useState<SessionReport | null>(null);

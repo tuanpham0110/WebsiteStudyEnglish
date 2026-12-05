@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CheckCircle2, RotateCcw, Undo2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form';
@@ -8,7 +8,7 @@ import { correctAnswerText, gradeExercise, type ExerciseResponse, type ExerciseR
 
 export type ExerciseResult = { exercise: ExerciseRow; response: ExerciseResponse; correct: boolean };
 
-const TYPE_LABEL: Record<ExerciseRow['type'], string> = {
+export const TYPE_LABEL: Record<ExerciseRow['type'], string> = {
     multiple_choice: 'Trắc nghiệm',
     comprehension: 'Câu hỏi hiểu',
     placement: 'Trắc nghiệm',
@@ -61,99 +61,48 @@ function ReorderInput({ tokens, value, onChange, disabled }: { tokens: string[];
 }
 
 /** Runs a list of exercises one at a time with instant feedback and explanations. */
-export function ExerciseRunner({
-    exercises,
-    onComplete,
+/**
+ * One question: answer, check, see the explanation, continue. Mount it with a
+ * `key` per question so its state starts fresh.
+ */
+export function ExerciseQuestion({
+    exercise,
+    onNext,
+    nextLabel,
     explanationLanguage = 'vi',
+    header,
 }: {
-    exercises: ExerciseRow[];
-    onComplete: (results: ExerciseResult[]) => void | Promise<void>;
+    exercise: ExerciseRow;
+    onNext: (result: ExerciseResult) => void | Promise<void>;
+    nextLabel: string;
     explanationLanguage?: 'vi' | 'en';
+    header?: ReactNode;
 }) {
-    const [index, setIndex] = useState(0);
-    const [results, setResults] = useState<ExerciseResult[]>([]);
     const [choice, setChoice] = useState<number | null>(null);
     const [text, setText] = useState('');
     const [order, setOrder] = useState<number[]>([]);
     const [checked, setChecked] = useState<ExerciseResult | null>(null);
-    const [finished, setFinished] = useState(false);
-
-    const exercise = exercises[index];
-    const shuffledTokens = useMemo(() => exercise?.data.tokens ?? [], [exercise]);
-
-    if (exercises.length === 0) return <p className="text-sm text-muted">Bài học này chưa có bài tập.</p>;
-
-    if (finished) {
-        const correct = results.filter((r) => r.correct).length;
-        return (
-            <div className="text-center">
-                <p className="text-4xl font-semibold">
-                    {correct}/{results.length}
-                </p>
-                <p className="mt-1 text-sm text-muted">câu trả lời đúng</p>
-                <ul className="mx-auto mt-6 max-w-lg space-y-2 text-left">
-                    {results.map((r) => (
-                        <li key={r.exercise.id} className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm">
-                            {r.correct ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-label="Đúng" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-label="Sai" />}
-                            <div>
-                                <p>{r.exercise.type === 'reorder' ? correctAnswerText(r.exercise) : r.exercise.prompt}</p>
-                                {!r.correct && <p className="mt-0.5 text-success">Đáp án: {correctAnswerText(r.exercise)}</p>}
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-                <Button
-                    variant="outline"
-                    className="mt-6"
-                    onClick={() => {
-                        setIndex(0);
-                        setResults([]);
-                        setFinished(false);
-                        setChecked(null);
-                        setChoice(null);
-                        setText('');
-                        setOrder([]);
-                    }}
-                >
-                    <RotateCcw className="h-4 w-4" aria-hidden /> Làm lại
-                </Button>
-            </div>
-        );
-    }
+    const [moving, setMoving] = useState(false);
+    const tokens = exercise.data.tokens ?? [];
 
     const response: ExerciseResponse =
-        exercise.type === 'reorder' ? { order: order.map((i) => shuffledTokens[i]) } : exercise.data.options ? { index: choice ?? undefined } : { text };
-    const canCheck = exercise.type === 'reorder' ? order.length === shuffledTokens.length : exercise.data.options ? choice !== null : text.trim().length > 0;
-
-    const check = () => {
-        const result = { exercise, response, correct: gradeExercise(exercise, response) };
-        setChecked(result);
-        setResults((r) => [...r, result]);
-    };
-
+        exercise.type === 'reorder' ? { order: order.map((i) => tokens[i]) } : exercise.data.options ? { index: choice ?? undefined } : { text };
+    const canCheck = exercise.type === 'reorder' ? order.length === tokens.length : exercise.data.options ? choice !== null : text.trim().length > 0;
+    const check = () => setChecked({ exercise, response, correct: gradeExercise(exercise, response) });
     const next = async () => {
-        setChecked(null);
-        setChoice(null);
-        setText('');
-        setOrder([]);
-        if (index + 1 >= exercises.length) {
-            setFinished(true);
-            await onComplete(results);
-        } else setIndex(index + 1);
+        if (!checked || moving) return;
+        setMoving(true);
+        try {
+            await onNext(checked);
+        } finally {
+            setMoving(false);
+        }
     };
-
     const explanation = explanationLanguage === 'en' ? exercise.explanation_en ?? exercise.explanation_vi : exercise.explanation_vi ?? exercise.explanation_en;
 
     return (
         <div>
-            <div className="mb-4 flex items-center justify-between text-sm">
-                <span className="font-medium text-primary">{TYPE_LABEL[exercise.type]}</span>
-                <span className="tabular text-muted">
-                    {index + 1}/{exercises.length}
-                </span>
-            </div>
-            <Progress value={index} max={exercises.length} label="Tiến độ bài tập" className="mb-5" />
-
+            {header}
             {exercise.type !== 'reorder' && <p className="mb-4 text-lg font-medium">{exercise.prompt}</p>}
             {exercise.type === 'error_correction' && <p className="-mt-2 mb-3 text-sm text-muted">Câu trên có lỗi. Hãy viết lại câu đúng.</p>}
 
@@ -183,7 +132,7 @@ export function ExerciseRunner({
             ) : exercise.type === 'reorder' ? (
                 <>
                     <p className="mb-3 text-sm text-muted">{exercise.prompt}</p>
-                    <ReorderInput tokens={shuffledTokens} value={order} onChange={setOrder} disabled={Boolean(checked)} />
+                    <ReorderInput tokens={tokens} value={order} onChange={setOrder} disabled={Boolean(checked)} />
                     {order.length > 0 && !checked && (
                         <Button variant="ghost" size="sm" className="mt-2" onClick={() => setOrder([])}>
                             <Undo2 className="h-3.5 w-3.5" aria-hidden /> Xóa
@@ -219,7 +168,9 @@ export function ExerciseRunner({
 
             <div className="mt-5 flex justify-end">
                 {checked ? (
-                    <Button onClick={() => void next()}>{index + 1 >= exercises.length ? 'Xem kết quả' : 'Câu tiếp theo'}</Button>
+                    <Button loading={moving} onClick={() => void next()}>
+                        {nextLabel}
+                    </Button>
                 ) : (
                     <Button onClick={check} disabled={!canCheck}>
                         Kiểm tra
@@ -227,5 +178,85 @@ export function ExerciseRunner({
                 )}
             </div>
         </div>
+    );
+}
+
+export function ExerciseRunner({
+    exercises,
+    onComplete,
+    explanationLanguage = 'vi',
+}: {
+    exercises: ExerciseRow[];
+    onComplete: (results: ExerciseResult[]) => void | Promise<void>;
+    explanationLanguage?: 'vi' | 'en';
+}) {
+    const [index, setIndex] = useState(0);
+    const [results, setResults] = useState<ExerciseResult[]>([]);
+    const [finished, setFinished] = useState(false);
+
+    if (exercises.length === 0) return <p className="text-sm text-muted">Bài học này chưa có bài tập.</p>;
+
+    if (finished) {
+        const correct = results.filter((r) => r.correct).length;
+        return (
+            <div className="text-center">
+                <p className="text-4xl font-semibold">
+                    {correct}/{results.length}
+                </p>
+                <p className="mt-1 text-sm text-muted">câu trả lời đúng</p>
+                <ul className="mx-auto mt-6 max-w-lg space-y-2 text-left">
+                    {results.map((r) => (
+                        <li key={r.exercise.id} className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm">
+                            {r.correct ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-label="Đúng" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-label="Sai" />}
+                            <div>
+                                <p>{r.exercise.type === 'reorder' ? correctAnswerText(r.exercise) : r.exercise.prompt}</p>
+                                {!r.correct && <p className="mt-0.5 text-success">Đáp án: {correctAnswerText(r.exercise)}</p>}
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+                <Button
+                    variant="outline"
+                    className="mt-6"
+                    onClick={() => {
+                        setIndex(0);
+                        setResults([]);
+                        setFinished(false);
+                    }}
+                >
+                    <RotateCcw className="h-4 w-4" aria-hidden /> Làm lại
+                </Button>
+            </div>
+        );
+    }
+
+    const exercise = exercises[index];
+    const last = index + 1 >= exercises.length;
+    return (
+        <ExerciseQuestion
+            key={`${index}-${exercise.id}`}
+            exercise={exercise}
+            explanationLanguage={explanationLanguage}
+            nextLabel={last ? 'Xem kết quả' : 'Câu tiếp theo'}
+            header={
+                <>
+                    <div className="mb-4 flex items-center justify-between text-sm">
+                        <span className="font-medium text-primary">{TYPE_LABEL[exercise.type]}</span>
+                        <span className="tabular text-muted">
+                            {index + 1}/{exercises.length}
+                        </span>
+                    </div>
+                    <Progress value={index} max={exercises.length} label="Tiến độ bài tập" className="mb-5" />
+                </>
+            }
+            onNext={async (result) => {
+                const all = [...results, result];
+                setResults(all);
+                if (last) {
+                    setFinished(true);
+                    await onComplete(all);
+                } else setIndex(index + 1);
+            }}
+        />
     );
 }

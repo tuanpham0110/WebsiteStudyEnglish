@@ -2,10 +2,12 @@ import {
     BarChart3,
     BookA,
     BookOpenText,
+    CalendarCheck,
     Drama,
     Headphones,
     LayoutDashboard,
     MessageSquareText,
+    NotebookPen,
     Mic,
     PenLine,
     Settings,
@@ -25,6 +27,7 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         title: 'Học với AI',
         items: [
             { to: '/app', label: 'Tổng quan', icon: LayoutDashboard, end: true },
+            { to: '/app/today', label: 'Bài học hôm nay', icon: CalendarCheck },
             { to: '/app/chat', label: 'AI Chat', icon: MessageSquareText },
             { to: '/app/speaking', label: 'Luyện nói', icon: Mic },
             { to: '/app/roleplay', label: 'Nhập vai', icon: Drama },
@@ -45,6 +48,7 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         title: 'Cá nhân',
         items: [
             { to: '/app/progress', label: 'Tiến độ', icon: BarChart3 },
+            { to: '/app/mistakes', label: 'Sổ lỗi sai', icon: NotebookPen },
             { to: '/app/community', label: 'Cộng đồng', icon: Trophy },
             { to: '/app/pro', label: 'Gói Pro', icon: Crown },
             { to: '/app/profile', label: 'Hồ sơ', icon: User },

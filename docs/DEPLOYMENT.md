@@ -201,6 +201,22 @@ Frontend cũ vẫn chạy, nhưng với hai lý do mới (`recently_sent`, `thei
 
 Kiểm tra sau khi chạy: `select count(*) from public.friend_request_log;` chạy được, trả về số lời mời đang chờ trong 24 giờ qua.
 
+### Sổ lỗi sai và Bài học hôm nay (06/12/2026)
+
+**Bắt buộc:** chạy `supabase/migrations/20261206000003_mistake_cards.sql` trong SQL Editor **trước khi** deploy frontend mới. Nếu chưa có bảng `mistake_cards`, trang Sổ lỗi sai và bước "Sửa lỗi cũ" sẽ báo lỗi tải.
+
+Migration này:
+- Thêm bảng `mistake_cards` có RLS. Người dùng chỉ đọc, sửa lịch ôn hoặc xóa thẻ của chính mình, và không tự thêm thẻ được.
+- Thêm hai trigger tạo thẻ tự động:
+  - Khi AI Chat sửa một câu có lỗi.
+  - Khi làm sai bài tập đứng riêng. Bài đọc hiểu, nghe chép và kiểm tra đầu vào không tạo thẻ.
+- Giới hạn mỗi người 2000 thẻ.
+- Tạo sẵn thẻ từ dữ liệu 60 ngày gần nhất, tối đa 200 thẻ mỗi nguồn cho mỗi người. Trên bảng lớn, bước này có thể mất vài giây.
+
+Bài học hôm nay không cần migration riêng. Tiến độ trong ngày được lưu trên thiết bị (localStorage), còn thời gian học và kết quả vẫn ghi vào `learning_progress` như trước.
+
+Kiểm tra sau khi chạy: `select count(*) from public.mistake_cards;` chạy được. Sau đó gửi một câu sai trong AI Chat: thẻ mới sẽ xuất hiện ở `/app/mistakes`.
+
 ### Trạng thái đồng bộ ghi âm (giai đoạn 1)
 
 Áp dụng `supabase/migrations/20261202000004_voice_clip_sync_status.sql` trước khi deploy frontend mới. RPC `list_my_voice_clips()` chỉ trả bản ghi của người gọi và suy ra `ready` khi object tương ứng tồn tại trong bucket `voice-journal`; reservation không có object là `pending`. Không cần backfill cờ trạng thái, không xóa dữ liệu cũ và không thay cách tính quota. Frontend cũ vẫn hoạt động với schema hiện tại, nhưng phải cập nhật frontend để sửa nhãn đồng bộ sai.

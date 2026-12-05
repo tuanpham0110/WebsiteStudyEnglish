@@ -496,6 +496,73 @@ export type Database = {
                     },
                 ];
             };
+            mistake_cards: {
+                Row: {
+                    id: number;
+                    user_id: string;
+                    message_id: string | null;
+                    exercise_id: string | null;
+                    status: string;
+                    interval_days: number;
+                    repetitions: number;
+                    lapses: number;
+                    due_at: string;
+                    last_reviewed_at: string | null;
+                    fsrs_card: Json | null;
+                    created_at: string;
+                };
+                Insert: {
+                    id?: never;
+                    user_id: string;
+                    message_id?: string | null;
+                    exercise_id?: string | null;
+                    status?: string;
+                    interval_days?: number;
+                    repetitions?: number;
+                    lapses?: number;
+                    due_at?: string;
+                    last_reviewed_at?: string | null;
+                    fsrs_card?: Json | null;
+                    created_at?: string;
+                };
+                Update: {
+                    id?: never;
+                    user_id?: string;
+                    message_id?: string | null;
+                    exercise_id?: string | null;
+                    status?: string;
+                    interval_days?: number;
+                    repetitions?: number;
+                    lapses?: number;
+                    due_at?: string;
+                    last_reviewed_at?: string | null;
+                    fsrs_card?: Json | null;
+                    created_at?: string;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'mistake_cards_exercise_id_fkey';
+                        columns: ['exercise_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'exercises';
+                        referencedColumns: ['id'];
+                    },
+                    {
+                        foreignKeyName: 'mistake_cards_message_id_fkey';
+                        columns: ['message_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'messages';
+                        referencedColumns: ['id'];
+                    },
+                    {
+                        foreignKeyName: 'mistake_cards_user_id_fkey';
+                        columns: ['user_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'profiles';
+                        referencedColumns: ['id'];
+                    },
+                ];
+            };
             payment_orders: {
                 Row: {
                     id: string;

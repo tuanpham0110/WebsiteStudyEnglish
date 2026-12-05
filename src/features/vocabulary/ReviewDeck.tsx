@@ -20,11 +20,12 @@ const RATINGS: { value: SrsRating; label: string; className: string }[] = [
     { value: 3, label: 'Dễ', className: 'border-success/40 text-success hover:bg-success-soft' },
 ];
 
-export function ReviewDeck({ words }: { words: TrackedWord[] }) {
+/** Reviews the due words among `words` (at most `limit`); `onDone` runs after the last one. */
+export function ReviewDeck({ words, limit = 30, onDone }: { words: TrackedWord[]; limit?: number; onDone?: (reviewed: number) => void }) {
     const { user } = useAuth();
     const qc = useQueryClient();
     const { review } = useVocabMutations();
-    const due = useMemo(() => words.filter((w) => isDue(w)).sort((a,b) => Date.parse(a.due_at)-Date.parse(b.due_at)).slice(0,30), [words]);
+    const due = useMemo(() => words.filter((w) => isDue(w)).sort((a,b) => Date.parse(a.due_at)-Date.parse(b.due_at)).slice(0, limit), [words, limit]);
     const [queue] = useState(due);
     const [index, setIndex] = useState(0);
     const [flipped, setFlipped] = useState(false);
@@ -66,6 +67,7 @@ export function ReviewDeck({ words }: { words: TrackedWord[] }) {
             setFlipped(false);
             setIndex(index + 1);
             if (index + 1 >= queue.length && user) {
+                onDone?.(count); // the reviews are saved; logging the session below is secondary
                 await logProgress(user.id, { activity: 'vocabulary', ref_id: 'review', items_count: count, completed: true });
                 void qc.invalidateQueries({ queryKey: ['vocab-tracked'] });
                 void qc.invalidateQueries({ queryKey: ['dashboard'] });

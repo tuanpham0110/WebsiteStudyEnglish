@@ -11,6 +11,7 @@ import { useLearnerContext, usePreferences, useProfile } from '@/hooks/useUserDa
 import { errorMessage } from '@/lib/api';
 import { formatDay, formatDuration, formatRelative, percent } from '@/lib/format';
 import { suggestNext } from '@/lib/recommendations';
+import { DailyCta } from '@/features/daily/DailyCta';
 import { useActivePlan, useDashboardStats } from './useDashboard';
 
 function greeting() {
@@ -79,6 +80,7 @@ export default function DashboardPage() {
                                 <Progress value={todayPct} label="Tiến độ mục tiêu hôm nay" />
                                 <p className="mt-1.5 text-xs text-muted">{todayPct >= 100 ? 'Tuyệt vời! Bạn đã hoàn thành mục tiêu hôm nay.' : `${todayPct}% hoàn thành`}</p>
                             </div>
+                            <DailyCta wordsDue={s?.words_due} />
                         </CardBody>
                     </Card>
 
