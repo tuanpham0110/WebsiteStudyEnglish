@@ -7,7 +7,7 @@ import type { LiveEvents } from '@/lib/realtime/gemini-live-client';
 import { chooseTier, type SpeechSupport } from '@/lib/speech/support';
 import type { SpeechToTextProvider } from '@/lib/speech/stt';
 import type { TextToSpeechProvider } from '@/lib/speech/tts';
-import { FallbackSpeakingController, RealtimeSpeakingController, type SpeakingApi } from './controllers';
+import { FallbackSpeakingController, fitTranscript, RealtimeSpeakingController, type SpeakingApi } from './controllers';
 
 const grant: SpeakingStartResponse = {
     transport: 'realtime',
@@ -249,6 +249,54 @@ describe('RealtimeSpeakingController', () => {
         expect(t.api.end).toHaveBeenCalledWith('sess-1', expect.objectContaining({ status: 'failed', errorCode: 'cancelled' }));
         expect(t.controller.getState().status).toBe('ended');
     });
+
+    it('saves the transcript with a keepalive request when the page is closed', async () => {
+        const t = setup();
+        const endOnUnload = vi.fn();
+        t.api.endOnUnload = endOnUnload;
+        await t.controller.start();
+        t.events().onInputTranscript?.('See you');
+        t.controller.endOnPageHide();
+        expect(endOnUnload).toHaveBeenCalledWith('sess-1', { status: 'completed', transcript: [{ role: 'user', text: 'See you' }] });
+        expect(t.client.close).toHaveBeenCalled();
+        await vi.waitFor(() => expect(t.mic.stop).toHaveBeenCalled());
+        expect(t.controller.getState().status).toBe('ended');
+        // Neither a second pagehide nor a later React cleanup reports the end again.
+        t.controller.endOnPageHide();
+        await t.controller.end('user');
+        expect(endOnUnload).toHaveBeenCalledTimes(1);
+        expect(t.api.end).not.toHaveBeenCalled();
+    });
+
+    it('retries ending once after a network error, but not after a 4xx answer', async () => {
+        const t = setup();
+        vi.mocked(t.api.end).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+        await t.controller.start();
+        const ending = t.controller.end('user');
+        await vi.advanceTimersByTimeAsync(1000);
+        await ending;
+        expect(t.api.end).toHaveBeenCalledTimes(2);
+        expect(t.controller.getState().durationSeconds).toBe(12);
+
+        const u = setup();
+        vi.mocked(u.api.end).mockRejectedValueOnce(new ApiRequestError('NOT_FOUND', 'x', 404));
+        await u.controller.start();
+        await u.controller.end('user');
+        expect(u.api.end).toHaveBeenCalledTimes(1);
+        expect(u.controller.getState().status).toBe('ended');
+    });
+});
+
+describe('fitTranscript', () => {
+    it('keeps the most recent lines that fit the keepalive budget', () => {
+        const lines = Array.from({ length: 50 }, (_, i) => ({ role: 'user' as const, text: `${i}`.padEnd(1000, 'x') }));
+        const kept = fitTranscript(lines, 10_000);
+        expect(kept.length).toBeGreaterThan(5);
+        expect(kept.at(-1)).toBe(lines.at(-1));
+        expect(new TextEncoder().encode(JSON.stringify(kept)).length).toBeLessThanOrEqual(10_000);
+        expect(fitTranscript(lines, 10)).toEqual([]);
+        expect(fitTranscript([], 100)).toEqual([]);
+    });
 });
 
 describe('FallbackSpeakingController', () => {
@@ -307,6 +355,20 @@ describe('FallbackSpeakingController', () => {
         await f.controller.end();
         expect(f.controller.getState()).toMatchObject({ status: 'ended', durationSeconds: 30, micLive: false });
         expect(f.tts.cancel).toHaveBeenCalled();
+    });
+
+    it('reports the end with a keepalive request when the page is closed', async () => {
+        const f = fallback();
+        const endOnUnload = vi.fn();
+        f.api.endOnUnload = endOnUnload;
+        f.controller.endOnPageHide(); // nothing started yet: nothing to report
+        expect(endOnUnload).not.toHaveBeenCalled();
+        await f.controller.start();
+        f.controller.endOnPageHide();
+        expect(endOnUnload).toHaveBeenCalledWith('fb-1', { status: 'completed' });
+        expect(f.controller.getState()).toMatchObject({ status: 'ended', micLive: false });
+        await f.controller.end();
+        expect(f.api.end).not.toHaveBeenCalled();
     });
 });
 

@@ -1,6 +1,6 @@
 import type { Level, LiveVoice } from '@shared/constants';
 import type { SpeakingStartResponse, TranscriptLine } from '@shared/schemas';
-import { api, ApiRequestError, errorMessage } from '@/lib/api';
+import { api, apiKeepalive, ApiRequestError, errorMessage, KEEPALIVE_MAX_BYTES } from '@/lib/api';
 import { base64ToInt16 } from '@/lib/audio/pcm';
 import { micErrorFrom, startMicCapture, type MicCapture, type MicChunk } from '@/lib/audio/mic-capture';
 import { PcmPlayer } from '@/lib/audio/pcm-player';
@@ -68,19 +68,51 @@ const initialState = (transport: SpeakingState['transport']): SpeakingState => (
 
 type StartBody = { transport: 'realtime' | 'fallback'; level: Level; topic?: string; scenarioId?: string; voice?: LiveVoice };
 
+type EndBody = { status: 'completed' | 'failed'; errorCode?: string; transcript?: TranscriptLine[] };
+
 export type SpeakingApi = {
     start(body: StartBody): Promise<SpeakingStartResponse>;
     turn(sessionId: string, text: string): Promise<{ reply: string }>;
-    end(sessionId: string, body: { status: 'completed' | 'failed'; errorCode?: string; transcript?: TranscriptLine[] }): Promise<{
-        durationSeconds: number;
-    }>;
+    end(sessionId: string, body: EndBody): Promise<{ durationSeconds: number }>;
+    /** Fire-and-forget end while the page is unloading. */
+    endOnUnload?(sessionId: string, body: EndBody): void;
 };
 
 export const httpSpeakingApi: SpeakingApi = {
     start: (body) => api<SpeakingStartResponse>('/api/speaking/sessions', { body }),
     turn: (id, text) => api<{ reply: string }>(`/api/speaking/sessions/${id}/turn`, { body: { text } }),
     end: (id, body) => api<{ durationSeconds: number }>(`/api/speaking/sessions/${id}/end`, { body }),
+    endOnUnload: (id, body) => {
+        const path = `/api/speaking/sessions/${id}/end`;
+        const transcript = body.transcript ? fitTranscript(body.transcript, KEEPALIVE_MAX_BYTES - 200) : undefined;
+        if (!apiKeepalive(path, { ...body, transcript })) apiKeepalive(path, { ...body, transcript: undefined });
+    },
 };
+
+/** Keep the most recent lines whose JSON fits in `maxBytes`. */
+export function fitTranscript(lines: TranscriptLine[], maxBytes: number): TranscriptLine[] {
+    const encoder = new TextEncoder();
+    let total = 2;
+    let start = lines.length;
+    while (start > 0) {
+        const size = encoder.encode(JSON.stringify(lines[start - 1])).length + 1;
+        if (total + size > maxBytes) break;
+        total += size;
+        start--;
+    }
+    return lines.slice(start);
+}
+
+/** Retry once on network or server errors; a 4xx answer will not change. */
+async function endWithRetry(api: SpeakingApi, sessionId: string, body: EndBody, delayMs = 800) {
+    try {
+        return await api.end(sessionId, body);
+    } catch (error) {
+        if (error instanceof ApiRequestError && error.status < 500) throw error;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        return api.end(sessionId, body);
+    }
+}
 
 const ACTIVE: SpeakingStatus[] = ['requesting_mic', 'connecting', 'listening', 'thinking', 'speaking', 'waiting'];
 
@@ -127,6 +159,8 @@ abstract class Store {
 
     abstract start(): Promise<void>;
     abstract end(reason?: SpeakingState['endedReason']): Promise<void>;
+    /** The page is unloading: release devices and report the end without awaiting. */
+    abstract endOnPageHide(): void;
     abstract setMuted(muted: boolean): void;
     abstract replay(entryId: number): void;
     abstract destroy(): void;
@@ -404,10 +438,20 @@ export class RealtimeSpeakingController extends Store {
         const sessionId = this.state.sessionId;
         if (!sessionId) return null;
         try {
-            return await this.deps.api.end(sessionId, { status, errorCode, transcript: this.transcriptForServer() });
+            return await endWithRetry(this.deps.api, sessionId, { status, errorCode, transcript: this.transcriptForServer() });
         } catch {
             return null;
         }
+    }
+
+    endOnPageHide() {
+        if (!this.active || this.ending) return;
+        this.ending = true;
+        const sessionId = this.state.sessionId;
+        // Realtime transcripts exist only in this tab: send them before it goes away.
+        if (sessionId) this.deps.api.endOnUnload?.(sessionId, { status: 'completed', transcript: this.transcriptForServer() });
+        void this.cleanup();
+        this.set({ status: 'ended', endedReason: 'user' });
     }
 
     /** Release the microphone, socket and audio output. Safe to call repeatedly. */
@@ -625,7 +669,7 @@ export class FallbackSpeakingController extends Store {
         let duration: number | null = null;
         if (this.state.sessionId) {
             try {
-                duration = (await this.deps.api.end(this.state.sessionId, { status: 'completed' })).durationSeconds;
+                duration = (await endWithRetry(this.deps.api, this.state.sessionId, { status: 'completed' })).durationSeconds;
             } catch {
                 duration = null;
             }
@@ -635,6 +679,20 @@ export class FallbackSpeakingController extends Store {
             durationSeconds: duration ?? Math.round(this.state.elapsed),
             notice: reason === 'time_limit' ? 'Đã hết thời lượng cho phép của phiên này.' : this.state.notice,
         });
+    }
+
+    endOnPageHide() {
+        if (this.ended || this.state.status === 'idle') return;
+        this.ended = true;
+        if (this.timer) clearInterval(this.timer);
+        this.timer = null;
+        const s = this.listening;
+        this.listening = null;
+        s?.abort();
+        this.deps.tts?.cancel();
+        // Fallback transcripts are already stored by the server turn by turn.
+        if (this.state.sessionId) this.deps.api.endOnUnload?.(this.state.sessionId, { status: 'completed' });
+        this.set({ status: 'ended', endedReason: 'user', micLive: false, interim: '' });
     }
 
     private fail(message: string, code: string) {

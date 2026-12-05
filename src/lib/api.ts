@@ -1,7 +1,32 @@
 import type { ChatStreamRequest, Correction } from '@shared/schemas';
 import { env } from './env';
 import { readSse } from './sse';
-import { supabase } from './supabase';
+import { currentAccessToken, supabase } from './supabase';
+
+/** Browsers cap the bodies of all in-flight keepalive requests at 64 KiB. */
+export const KEEPALIVE_MAX_BYTES = 60_000;
+
+/**
+ * Best-effort POST that survives page unload (`fetch` keepalive). Must be called
+ * synchronously from `pagehide`, so it uses the cached token. Returns false when
+ * it could not be sent (signed out or body too large).
+ */
+export function apiKeepalive(path: string, body: unknown): boolean {
+    const token = currentAccessToken();
+    const json = JSON.stringify(body);
+    if (!token || new TextEncoder().encode(json).length > KEEPALIVE_MAX_BYTES) return false;
+    try {
+        void fetch(`${env.apiBase}${path}`, {
+            method: 'POST',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: json,
+        }).catch(() => {});
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 export class ApiRequestError extends Error {
     readonly code: string;

@@ -44,5 +44,13 @@ export function useSpeakingController() {
     // Always release the microphone when leaving the page.
     useEffect(() => () => ref.current?.destroy(), []);
 
+    // Closing or reloading the tab never runs React cleanup: end the session with a
+    // keepalive request so its transcript (realtime keeps it only in this tab) is saved.
+    useEffect(() => {
+        const onPageHide = () => ref.current?.endOnPageHide();
+        window.addEventListener('pagehide', onPageHide);
+        return () => window.removeEventListener('pagehide', onPageHide);
+    }, []);
+
     return { controller, state, begin };
 }
