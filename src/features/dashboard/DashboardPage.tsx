@@ -12,7 +12,7 @@ import { errorMessage } from '@/lib/api';
 import { formatDay, formatDuration, formatRelative, percent } from '@/lib/format';
 import { suggestNext } from '@/lib/recommendations';
 import { DailyCta } from '@/features/daily/DailyCta';
-import { useActivePlan, useDashboardStats } from './useDashboard';
+import { useActivePlan, useDashboardStats, useTodayActivities } from './useDashboard';
 
 function greeting() {
     const h = new Date().getHours();
@@ -28,6 +28,7 @@ export default function DashboardPage() {
     const learner = useLearnerContext();
     const stats = useDashboardStats();
     const plan = useActivePlan();
+    const today = useTodayActivities();
     const s = stats.data;
 
     const goalSeconds = learner.dailyMinutes * 60;
@@ -170,7 +171,7 @@ export default function DashboardPage() {
                                 ) : (
                                     <ul className="space-y-2">
                                         {plan.data.items.map((item) => {
-                                            const done = (s?.by_activity[item.skill] ?? 0) > 0 && s?.recent.some((r) => r.activity === item.skill && Date.now() - Date.parse(r.occurred_at) < 86_400_000);
+                                            const done = today.data?.has(item.skill);
                                             return (
                                                 <li key={item.title}>
                                                     <Link to={item.to} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5 hover:bg-surface-2">

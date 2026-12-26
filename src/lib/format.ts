@@ -30,6 +30,16 @@ export function formatDay(isoDay: string): string {
     return new Date(y, m - 1, d).toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric' });
 }
 
+/** Calendar day (YYYY-MM-DD) of a moment in a time zone. */
+export function dayIn(timeZone: string, at: string | number | Date = Date.now()): string {
+    const format = (zone?: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(at));
+    try {
+        return format(timeZone);
+    } catch {
+        return format(); // unknown zone name: the device's own day
+    }
+}
+
 export function formatNumber(n: number): string {
     return new Intl.NumberFormat('vi-VN').format(n);
 }
