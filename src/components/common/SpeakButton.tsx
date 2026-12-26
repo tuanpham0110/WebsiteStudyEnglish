@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Square, Volume2 } from 'lucide-react';
 import { browserTTS } from '@/lib/speech/tts';
 import { Button } from '@/components/ui/button';
@@ -8,9 +8,16 @@ import { useLearnerContext } from '@/hooks/useUserData';
 export function SpeakButton({ text, rate, label = 'Nghe phát âm', size = 'icon-sm' }: { text: string; rate?: number; label?: string; size?: 'icon-sm' | 'icon' }) {
     const learner = useLearnerContext();
     const [speaking, setSpeaking] = useState(false);
+    // Only on unmount: the synthesizer is shared, so cancelling when `speaking` turns
+    // off would also stop the button that has just taken over.
+    const speakingRef = useRef(false);
     useEffect(() => () => {
-        if (speaking) browserTTS.cancel();
-    }, [speaking]);
+        if (speakingRef.current) browserTTS.cancel();
+    }, []);
+    const mark = (on: boolean) => {
+        speakingRef.current = on;
+        setSpeaking(on);
+    };
     if (!browserTTS.isSupported()) return null;
     return (
         <Button
@@ -21,11 +28,11 @@ export function SpeakButton({ text, rate, label = 'Nghe phát âm', size = 'icon
             onClick={() => {
                 if (speaking) {
                     browserTTS.cancel();
-                    setSpeaking(false);
+                    mark(false);
                     return;
                 }
-                setSpeaking(true);
-                browserTTS.speak(text, { rate: rate ?? learner.ttsRate, voiceURI: learner.ttsVoice, onEnd: () => setSpeaking(false) });
+                mark(true);
+                browserTTS.speak(text, { rate: rate ?? learner.ttsRate, voiceURI: learner.ttsVoice, onEnd: () => mark(false) });
             }}
         >
             {speaking ? <Square className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}

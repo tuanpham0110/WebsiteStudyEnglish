@@ -12,6 +12,8 @@ export function useScriptPlayer(lines: Line[], options: { rate: number; preferre
     const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
     const audio = useRef<HTMLAudioElement | null>(null);
     const generation = useRef(0);
+    // Read when each line starts, so a new speed also applies to the rest of a running playback.
+    const rate = useRef(options.rate);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
     const recordedCount = lines.filter((line) => line.audioUrl).length;
@@ -32,7 +34,7 @@ export function useScriptPlayer(lines: Line[], options: { rate: number; preferre
         return () => { active = false; pause(); };
     }, [ttsSupported, pause]);
     useEffect(() => { pause(); setCurrent(-1); setError(null); }, [lines, pause]);
-    useEffect(() => { if (audio.current) audio.current.playbackRate = options.rate; }, [options.rate]);
+    useEffect(() => { rate.current = options.rate; if (audio.current) audio.current.playbackRate = options.rate; }, [options.rate]);
     const playFrom = useCallback((start: number, single = false, forceTts = false) => {
         if (start < 0 || start >= lines.length) return;
         pause(); setError(null);
@@ -50,7 +52,7 @@ export function useScriptPlayer(lines: Line[], options: { rate: number; preferre
             };
             if (line.audioUrl && !forceTts) {
                 if (!audioUrlSchema.safeParse(line.audioUrl).success) return fail('Đường dẫn audio không hợp lệ.');
-                const clip = new Audio(line.audioUrl); audio.current = clip; clip.playbackRate = options.rate;
+                const clip = new Audio(line.audioUrl); audio.current = clip; clip.playbackRate = rate.current;
                 clip.onended = next; clip.onerror = () => fail('Không tải được bản thu. Hãy thử lại hoặc chọn nghe bằng giọng máy.');
                 void clip.play().catch(() => fail('Không phát được bản thu. Hãy chạm Phát để thử lại hoặc chọn giọng máy.'));
             } else {
@@ -59,12 +61,12 @@ export function useScriptPlayer(lines: Line[], options: { rate: number; preferre
                 const list = voices.length ? voices : englishVoices(); const idx = speakers.indexOf(line.speaker);
                 const voice = (idx === 0 && options.preferredVoice ? list.find((v) => v.voiceURI === options.preferredVoice) : undefined) ?? list[idx % Math.max(1,list.length)];
                 if (voice) u.voice = voice;
-                u.lang = voice?.lang ?? 'en-US'; u.rate = options.rate;
+                u.lang = voice?.lang ?? 'en-US'; u.rate = rate.current;
                 u.onend = next; u.onerror = () => fail('Không phát được giọng máy. Hãy thử lại.'); window.speechSynthesis.speak(u);
             }
         };
         playLine(start);
-    }, [lines, options.rate, options.preferredVoice, pause, ttsSupported, voices]);
+    }, [lines, options.preferredVoice, pause, ttsSupported, voices]);
     return {
         supported: ttsSupported || recordedCount > 0, ttsSupported, recordedCount, current, playing, error,
         play: () => playFrom(current < 0 || current >= lines.length-1 ? 0 : current), pause, playLine: (i: number) => playFrom(i,true),
@@ -74,7 +76,11 @@ export function useScriptPlayer(lines: Line[], options: { rate: number; preferre
             if (i >= 0) return playFrom(i,true);
             pause();
             if (!ttsSupported) { setError('Câu chính tả này chưa có bản thu và thiết bị không hỗ trợ giọng máy.'); return; }
-            const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = options.rate; window.speechSynthesis.speak(u);
+            const u = new SpeechSynthesisUtterance(text);
+            const list = voices.length ? voices : englishVoices();
+            const voice = list.find((v) => v.voiceURI === options.preferredVoice) ?? list[0];
+            if (voice) u.voice = voice;
+            u.lang = voice?.lang ?? 'en-US'; u.rate = rate.current; window.speechSynthesis.speak(u);
         },
     };
 }
