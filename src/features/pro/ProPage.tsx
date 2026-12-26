@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { CheckCircle2, Clock, Crown } from 'lucide-react';
+import { CheckCircle2, Clock, Crown, ReceiptText, Scale, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
@@ -130,7 +130,9 @@ export default function ProPage() {
 
             <Card>
                 <CardBody className="flex flex-wrap items-center gap-4">
-                    <Crown className={cn('h-8 w-8', isPro ? 'text-accent' : 'text-muted')} aria-hidden />
+                    <span data-tone="5" className={cn('rounded-2xl p-3 shadow-card', isPro ? 'tone-cover' : 'bg-primary-soft text-primary')}>
+                        <Crown className="h-7 w-7" aria-hidden />
+                    </span>
                     <div className="flex-1">
                         {plan.isLoading ? (
                             <Skeleton className="h-6 w-48" />
@@ -150,7 +152,7 @@ export default function ProPage() {
             </Card>
 
             <Card>
-                <CardHeader title="So sánh hạn mức" />
+                <CardHeader icon={<Scale className="h-4 w-4" />} title="So sánh hạn mức" />
                 <CardBody className="overflow-x-auto">
                     {config.isError ? (
                         <Alert tone="warning">{errorMessage(config.error)}</Alert>
@@ -162,7 +164,7 @@ export default function ProPage() {
                                 <tr className="text-left text-muted">
                                     <th className="py-2 font-medium">Hạng mục</th>
                                     <th className="py-2 font-medium">Miễn phí</th>
-                                    <th className="py-2 font-medium">Pro</th>
+                                    <th className="rounded-t-lg bg-primary px-3 py-2 font-bold text-primary-fg">Pro</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border">
@@ -170,13 +172,13 @@ export default function ProPage() {
                                     <tr key={label}>
                                         <td className="py-2">{label}</td>
                                         <td className="tabular py-2">{fmt(limits.free)}</td>
-                                        <td className="tabular py-2 font-medium">{fmt(limits.pro)}</td>
+                                        <td className="tabular bg-primary-soft px-3 py-2 font-bold text-primary">{fmt(limits.pro)}</td>
                                     </tr>
                                 ))}
                                 <tr>
                                     <td className="py-2">Bản ghi giọng nói đồng bộ giữa thiết bị</td>
                                     <td className="py-2">20</td>
-                                    <td className="py-2 font-medium">60</td>
+                                    <td className="bg-primary-soft px-3 py-2 font-bold text-primary">60</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -191,7 +193,7 @@ export default function ProPage() {
             {pending.length > 0 && billing.data && pending.map((o) => <PayOrder key={o.id} order={o} billing={billing.data!} />)}
 
             <Card>
-                <CardHeader title="Mua gói Pro" description={billing.data?.enabled ? `${formatVnd(price)} / tháng` : undefined} />
+                <CardHeader icon={<ShoppingBag className="h-4 w-4" />} title="Mua gói Pro" description={billing.data?.enabled ? `${formatVnd(price)} / tháng` : undefined} />
                 <CardBody className="space-y-4">
                     {billing.isLoading ? (
                         <Skeleton className="h-20 w-full" />
@@ -207,7 +209,7 @@ export default function ProPage() {
                                         role="radio"
                                         aria-checked={months === m}
                                         onClick={() => setMonths(m)}
-                                        className={cn('rounded-lg border px-3 py-3 text-left transition-colors', months === m ? 'border-primary bg-primary-soft' : 'border-border hover:bg-surface-2')}
+                                        className={cn('rounded-xl border-2 px-3 py-3 text-left transition-[background-color,border-color,translate] hover:-translate-y-0.5', months === m ? 'border-primary bg-primary-soft' : 'border-border hover:bg-surface-2')}
                                     >
                                         <span className="block font-semibold">{m} tháng</span>
                                         <span className="tabular text-sm text-muted">{formatVnd(price * m)}</span>
@@ -234,7 +236,7 @@ export default function ProPage() {
             </Card>
 
             <Card>
-                <CardHeader title="Lịch sử đơn hàng" />
+                <CardHeader icon={<ReceiptText className="h-4 w-4" />} title="Lịch sử đơn hàng" />
                 <CardBody>
                     {!orders.data ? (
                         <Skeleton className="h-16 w-full" />

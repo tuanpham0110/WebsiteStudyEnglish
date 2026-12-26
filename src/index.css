@@ -343,6 +343,164 @@
     }
 }
 
+/* ---------------------------------------------------------------------------
+   Section colours. Each section redefines the primary family, so its buttons,
+   tabs, links and charts follow. f0: start of gradients, f1: strong (white text on it >= 4.5:1),
+   f2: bright end of gradients (no text on it), f3: the strong colour in dark mode.
+   --------------------------------------------------------------------------- */
+[data-feature='home'] { --f0: #9d0f2a; --f1: #c0161f; --f2: #ff8a2b; --f3: #ff8a85; }
+[data-feature='course'] { --f0: #066a5a; --f1: #0b7a4b; --f2: #7ed32f; --f3: #4ade9a; }
+[data-feature='today'] { --f0: #c4124f; --f1: #c2410c; --f2: #ffb01f; --f3: #ffa566; }
+[data-feature='chat'] { --f0: #3a2fd0; --f1: #1d4fd7; --f2: #1fd0ee; --f3: #84adff; }
+[data-feature='speaking'] { --f1: #c21558; --f2: #ff7a45; --f3: #ff8db8; }
+[data-feature='roleplay'] { --f1: #7a24cf; --f2: #ee4fa5; --f3: #cd9bff; }
+[data-feature='vocabulary'] { --f0: #0a5fa0; --f1: #0b7285; --f2: #25d8a0; --f3: #4fd6e6; }
+[data-feature='grammar'] { --f1: #4a36d6; --f2: #9a55f5; --f3: #a99bff; }
+[data-feature='listening'] { --f0: #1a49c0; --f1: #0569a8; --f2: #22dcd6; --f3: #68c3ff; }
+[data-feature='reading'] { --f0: #a8175a; --f1: #bd3f16; --f2: #ffa62b; --f3: #ffab7a; }
+[data-feature='writing'] { --f1: #a81caf; --f2: #ff6f91; --f3: #f08cf5; }
+[data-feature='pronunciation'] { --f1: #b91c4b; --f2: #f0883e; --f3: #ff8fa8; }
+[data-feature='progress'] { --f0: #0b6b4a; --f1: #3f7510; --f2: #c5dc22; --f3: #a3d95c; }
+[data-feature='mistakes'] { --f1: #be1f3c; --f2: #e85ab0; --f3: #ff8c9c; }
+[data-feature='community'] { --f0: #8a1fb0; --f1: #c01f6a; --f2: #ffb52e; --f3: #ff9cc4; }
+[data-feature='pro'] { --f0: #3a1470; --f1: #6b2392; --f2: #f0b429; --f3: #f7c948; }
+[data-feature='profile'] { --f1: #5b3fd0; --f2: #3fa9f5; --f3: #b3a1ff; }
+[data-feature='settings'] { --f1: #3d5170; --f2: #5fa8b8; --f3: #a9bddb; }
+[data-feature='tet'] { --f0: #9d0f2a; --f1: #c0161f; --f2: #ffa01f; --f3: #ff8a85; }
+[data-feature='admin'] { --f1: #334b7a; --f2: #5a86d6; --f3: #9db8ea; }
+[data-level='A1'] { --l1: #0b7a4b; --l2: #3fae2a; }
+[data-level='A2'] { --l1: #0b7285; --l2: #139a86; }
+[data-level='B1'] { --l1: #1d4fd7; --l2: #2f86e6; }
+[data-level='B2'] { --l1: #6a2fd0; --l2: #a24be0; }
+[data-level='C1'] { --l1: #b0177a; --l2: #e0457f; }
+[data-level='C2'] { --l1: #b83f0a; --l2: #d9760a; }
+[data-tone='1'] { --l1: #c0161f; --l2: #f5823a; }
+[data-tone='2'] { --l1: #1d4fd7; --l2: #27b8e8; }
+[data-tone='3'] { --l1: #0b7a4b; --l2: #63c132; }
+[data-tone='4'] { --l1: #7a24cf; --l2: #ee4fa5; }
+[data-tone='5'] { --l1: #b83f0a; --l2: #f7b01b; }
+[data-tone='6'] { --l1: #0b7285; --l2: #1fc9a4; }
+[data-tone='7'] { --l1: #c21558; --l2: #ff8a5c; }
+[data-tone='8'] { --l1: #4a36d6; --l2: #a765f7; }
+[data-feature] {
+    --primary: var(--f1);
+    --primary-hover: color-mix(in srgb, var(--f1) 84%, black);
+    --primary-soft: color-mix(in srgb, var(--f1) 10%, white);
+    --primary-fg: #ffffff;
+    --pine: var(--primary);
+    --pine-hover: var(--primary-hover);
+    --pine-soft: var(--primary-soft);
+    --pine-fg: var(--primary-fg);
+    --ring: var(--primary);
+    --chart-1: var(--primary);
+}
+.dark [data-feature] {
+    --primary: var(--f3);
+    --primary-hover: color-mix(in srgb, var(--f3) 75%, white);
+    --primary-soft: color-mix(in srgb, var(--f3) 16%, var(--surface));
+    --primary-fg: #1a1020;
+}
+/* Deep on the left, where the text is; bright only on the side of the illustration. */
+[data-feature] .hero-panel,
+[data-feature].hero-panel {
+    --hero-fg: #ffffff;
+    --hero-muted: rgb(255 255 255 / 0.93);
+    --hero-line: #fff1c2;
+    background:
+        radial-gradient(circle at 100% 0, var(--f2) 0, transparent 9.5rem),
+        linear-gradient(115deg, var(--f0, color-mix(in srgb, var(--f1) 82%, black)), var(--f1) 70%);
+}
+@media (min-width: 640px) {
+    [data-feature] .hero-panel,
+    [data-feature].hero-panel {
+        background: linear-gradient(105deg, var(--f0, color-mix(in srgb, var(--f1) 82%, black)), var(--f1) 58%, var(--f2) 112%);
+    }
+}
+/* The same panel with text across its whole width: no bright end. */
+[data-feature] .hero-panel.hero-even {
+    background: linear-gradient(115deg, var(--f0, color-mix(in srgb, var(--f1) 82%, black)), var(--f1) 60%, color-mix(in srgb, var(--f1) 91%, var(--f2)));
+}
+/* Solid level / tone colours. */
+.level-solid {
+    background: linear-gradient(135deg, var(--l1) 55%, var(--l2) 150%);
+    color: #fff;
+}
+.hero-ink .level-solid {
+    background: #fff;
+    color: var(--l1);
+}
+.tone-cover {
+    background: linear-gradient(120deg, var(--l1) 45%, var(--l2) 115%);
+    color: #fff;
+}
+.tone-wash {
+    background: linear-gradient(140deg, color-mix(in srgb, var(--l2) 26%, var(--surface)), var(--surface) 72%);
+    border-color: color-mix(in srgb, var(--l1) 26%, var(--border));
+}
+.stat-card:nth-child(4n + 1) { --l1: #c0161f; --l2: #f5823a; }
+.stat-card:nth-child(4n + 2) { --l1: #1d4fd7; --l2: #27b8e8; }
+.stat-card:nth-child(4n + 3) { --l1: #0b7a4b; --l2: #63c132; }
+.stat-card:nth-child(4n + 4) { --l1: #7a24cf; --l2: #ee4fa5; }
+/* Bright at the top behind the drawing, solid at the bottom behind the label. */
+.skill-door {
+    background: linear-gradient(200deg, var(--f2) -25%, var(--f1) 62%);
+}
+@media (max-width: 639px) {
+    .skill-door {
+        background: linear-gradient(270deg, var(--f1) 45%, color-mix(in srgb, var(--f1) 55%, var(--f2)));
+    }
+}
+/* Title strip of a card, tinted with the section colour. */
+.card-head {
+    background: linear-gradient(90deg, var(--primary-soft), color-mix(in srgb, var(--primary-soft) 25%, transparent) 75%);
+    border-bottom: 1px solid color-mix(in srgb, var(--primary) 14%, transparent);
+}
+.feature-wash::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 34rem;
+    z-index: -10;
+    pointer-events: none;
+    background:
+        radial-gradient(48rem 24rem at 96% 0, color-mix(in srgb, var(--f2) 26%, transparent), transparent 70%),
+        radial-gradient(40rem 24rem at 0 12%, color-mix(in srgb, var(--f1) 13%, transparent), transparent 70%);
+}
+.bar-fill {
+    background: linear-gradient(90deg, var(--primary), var(--f2, var(--accent)));
+}
+.art-disc {
+    background: radial-gradient(circle at 70% 20%, var(--f2, var(--accent)), var(--f1, var(--primary)) 78%);
+}
+
+/* Movement inside the section illustrations. */
+.art-float { animation: art-float 4.5s ease-in-out infinite alternate; }
+.art-sway { transform-box: fill-box; transform-origin: 50% 0; animation: art-sway 4s ease-in-out infinite alternate; }
+.art-twinkle { transform-box: fill-box; transform-origin: center; animation: art-twinkle 2.6s ease-in-out infinite; }
+.art-dot { animation: art-dot 1.4s ease-in-out infinite; }
+.art-blink { transform-box: fill-box; transform-origin: center; animation: art-blink 4.6s infinite; }
+.art-ripple { animation: art-ripple 1.8s ease-in-out infinite; }
+.art-bar { transform-box: fill-box; transform-origin: center; animation: art-bar 0.9s ease-in-out infinite alternate; }
+.art-grow { transform-box: fill-box; transform-origin: 50% 100%; animation: art-grow 900ms cubic-bezier(0.2, 0.8, 0.3, 1.2) backwards; }
+.art-pop { transform-box: fill-box; transform-origin: center; animation: art-pop 3.2s ease-in-out infinite; }
+.art-wave { transform-box: fill-box; transform-origin: 0 100%; animation: art-sway 2.2s ease-in-out infinite alternate; }
+.art-spin { transform-box: fill-box; transform-origin: center; animation: drum-turn 30s linear infinite; }
+.art-gear { animation: drum-turn 18s linear infinite; }
+.art-gear-back { animation-direction: reverse; }
+.art-write { animation: art-write 2.4s ease-in-out infinite alternate; }
+.art-ink { stroke-dasharray: 90; animation: art-ink 4.8s ease-in-out infinite; }
+@keyframes art-float { to { translate: 0 -7px; } }
+@keyframes art-sway { from { rotate: -3deg; } to { rotate: 4deg; } }
+@keyframes art-twinkle { 50% { opacity: 0.35; scale: 0.7; } }
+@keyframes art-dot { 0%, 60%, 100% { translate: 0 0; } 30% { translate: 0 -6px; } }
+@keyframes art-blink { 0%, 93%, 100% { scale: 1 1; } 96% { scale: 1 0.1; } }
+@keyframes art-ripple { 0%, 100% { opacity: 0.35; } 40% { opacity: 1; } }
+@keyframes art-bar { from { scale: 1 0.45; } }
+@keyframes art-grow { from { scale: 1 0; } }
+@keyframes art-pop { 0%, 70%, 100% { scale: 1; } 82% { scale: 1.14; } }
+@keyframes art-write { from { translate: -6px 4px; } to { translate: 8px -2px; } }
+@keyframes art-ink { from { stroke-dashoffset: 90; } 55%, 100% { stroke-dashoffset: 0; } }
+
 /* Page content rises in, one block after another. `backwards` only: a lasting transform would
    trap fixed-position dialogs inside the block. */
 .page-enter > * > * {

@@ -46,7 +46,7 @@ export function Tabs<T extends string>({
         <div
             role={panelId ? 'tablist' : 'radiogroup'}
             aria-label={label}
-            className={cn('scrollbar-thin flex gap-1 overflow-x-auto rounded-lg bg-surface-2 p-1', className)}
+            className={cn('scrollbar-thin flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1 shadow-card', className)}
         >
             {items.map((item, index) => {
                 const selected = item.value === value;
@@ -65,8 +65,8 @@ export function Tabs<T extends string>({
                         onClick={() => onChange(item.value)}
                         onKeyDown={(e) => onKey(e, index)}
                         className={cn(
-                            'inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 text-sm font-semibold transition-colors duration-150',
-                            selected ? 'bg-surface text-pine shadow-card' : 'text-muted hover:text-fg',
+                            'inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors duration-150',
+                            selected ? 'bg-primary text-primary-fg shadow-card' : 'text-fg-2 hover:bg-primary-soft hover:text-primary',
                         )}
                     >
                         {item.label}

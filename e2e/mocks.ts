@@ -204,3 +204,19 @@ export async function clippedControls(page: Page) {
             .map((el) => el.innerText.trim().replace(/\s+/g, ' ').slice(0, 40)),
     );
 }
+
+/** Lines of a page title or its description that run under the illustration of the title panel. */
+export async function textUnderArt(page: Page) {
+    return page.evaluate(() =>
+        Array.from(document.querySelectorAll('.hero-panel')).flatMap((panel) => {
+            const art = panel.querySelector('[data-testid="feature-art"]')?.getBoundingClientRect();
+            if (!art) return [];
+            return Array.from(panel.querySelectorAll('h1, p')).flatMap((el) => {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const hit = Array.from(range.getClientRects()).some((r) => r.right > art.left + 2 && r.left < art.right - 2 && r.bottom > art.top + 2 && r.top < art.bottom - 2);
+                return hit ? [el.textContent ?? ''] : [];
+            });
+        }),
+    );
+}

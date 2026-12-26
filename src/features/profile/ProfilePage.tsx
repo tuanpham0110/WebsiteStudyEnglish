@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { LogOut, ShieldAlert } from 'lucide-react';
+import { GraduationCap, KeyRound, LogOut, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -96,7 +96,7 @@ export default function ProfilePage() {
             <PageHeader title="Hồ sơ" description={user?.email ?? undefined} />
 
             <Card>
-                <CardHeader title="Thông tin học tập" />
+                <CardHeader icon={<GraduationCap className="h-4 w-4" />} title="Thông tin học tập" />
                 <CardBody className="space-y-5">
                     <div className="grid gap-4 sm:grid-cols-2">
                         <Field label="Tên hiển thị">{(p) => <Input {...p} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />}</Field>
@@ -163,7 +163,7 @@ export default function ProfilePage() {
             </Card>
 
             <Card>
-                <CardHeader title="Đổi mật khẩu" />
+                <CardHeader icon={<KeyRound className="h-4 w-4" />} title="Đổi mật khẩu" />
                 <CardBody>
                     <form
                         className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
@@ -200,7 +200,7 @@ export default function ProfilePage() {
             </Card>
 
             <Card className="border-danger/40">
-                <CardHeader title="Xóa tài khoản" icon={<ShieldAlert className="h-5 w-5 text-danger" />} description="Xóa vĩnh viễn hồ sơ, hội thoại, bản ghi luyện nói, từ vựng và tiến độ. Không thể hoàn tác." />
+                <CardHeader title="Xóa tài khoản" icon={<ShieldAlert className="h-4 w-4" />} description="Xóa vĩnh viễn hồ sơ, hội thoại, bản ghi luyện nói, từ vựng và tiến độ. Không thể hoàn tác." />
                 <CardBody>
                     <Button variant="danger" onClick={() => setDeleteOpen(true)}>
                         Xóa tài khoản của tôi

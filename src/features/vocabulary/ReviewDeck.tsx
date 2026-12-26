@@ -81,9 +81,11 @@ export function ReviewDeck({ words, limit = 30, onDone }: { words: TrackedWord[]
     return (
         <div className="mx-auto max-w-xl">
             <Progress value={index} max={queue.length} label="Tiến độ ôn tập" className="mb-4" />
-            <Card className="min-h-64">
-                <CardBody className="flex min-h-64 flex-col items-center justify-center text-center">
-                    <p className="text-3xl font-semibold">{v.word}</p>
+            <Card className="hero-panel hero-even relative min-h-72 overflow-hidden rounded-3xl border-0 shadow-card-hover">
+                <span aria-hidden className="absolute -top-10 -left-10 h-32 w-32 rounded-full bg-white/10" />
+                <span aria-hidden className="absolute -right-8 -bottom-12 h-40 w-40 rounded-full bg-white/10" />
+                <CardBody className="hero-ink relative flex min-h-72 flex-col items-center justify-center text-center">
+                    <p className="text-4xl font-bold">{v.word}</p>
                     <p className="mt-1 flex items-center gap-1 text-muted">
                         {v.part_of_speech} {v.ipa} <SpeakButton text={v.word} />
                     </p>
@@ -98,7 +100,7 @@ export function ReviewDeck({ words, limit = 30, onDone }: { words: TrackedWord[]
                             )}
                         </div>
                     ) : (
-                        <Button variant="soft" className="mt-6" onClick={() => setFlipped(true)}>
+                        <Button className="mt-6" onClick={() => setFlipped(true)}>
                             <RotateCw className="h-4 w-4" aria-hidden /> Xem nghĩa
                         </Button>
                     )}
@@ -112,7 +114,7 @@ export function ReviewDeck({ words, limit = 30, onDone }: { words: TrackedWord[]
                             type="button"
                             disabled={review.isPending || !preview}
                             onClick={() => void rate(r.value)}
-                            className={`rounded-lg border bg-surface px-2 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${r.className}`}
+                            className={`rounded-xl border-2 bg-surface px-2 py-2.5 hover:-translate-y-0.5 text-sm font-medium transition-colors disabled:opacity-50 ${r.className}`}
                         >
                             {r.label}
                             <span className="block text-xs font-normal opacity-80">{preview ? preview[r.value] : '…'}</span>

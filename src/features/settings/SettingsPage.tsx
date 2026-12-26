@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { Volume2 } from 'lucide-react';
+import { Gauge, Globe2, MessageSquareText, Palette, ShieldCheck, Volume2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { LIVE_VOICES } from '@shared/constants';
 import { Button } from '@/components/ui/button';
@@ -62,7 +62,7 @@ export default function SettingsPage() {
             <PageHeader title="Cài đặt" />
 
             <Card>
-                <CardHeader title="Giao diện" description="Trang trí theo mùa chỉ lưu trên thiết bị này." />
+                <CardHeader icon={<Palette className="h-4 w-4" />} title="Giao diện" description="Trang trí theo mùa chỉ lưu trên thiết bị này." />
                 <CardBody className="space-y-5">
                     <Tabs<ThemePreference>
                         label="Chế độ màu"
@@ -84,7 +84,7 @@ export default function SettingsPage() {
             </Card>
 
             <Card>
-                <CardHeader title="AI Chat" />
+                <CardHeader icon={<MessageSquareText className="h-4 w-4" />} title="AI Chat" />
                 <CardBody className="space-y-4">
                     <Switch
                         checked={s.auto_correct}
@@ -96,7 +96,7 @@ export default function SettingsPage() {
             </Card>
 
             <Card>
-                <CardHeader title="Giọng đọc" description="Đọc văn bản dùng giọng có sẵn trên thiết bị của bạn." />
+                <CardHeader icon={<Volume2 className="h-4 w-4" />} title="Giọng đọc" description="Đọc văn bản dùng giọng có sẵn trên thiết bị của bạn." />
                 <CardBody className="space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div>
@@ -151,7 +151,7 @@ export default function SettingsPage() {
             <CommunitySettings />
 
             <Card>
-                <CardHeader title="Múi giờ" description="Dùng để tính chuỗi ngày học và mục tiêu hôm nay." />
+                <CardHeader icon={<Globe2 className="h-4 w-4" />} title="Múi giờ" description="Dùng để tính chuỗi ngày học và mục tiêu hôm nay." />
                 <CardBody className="flex flex-wrap items-center gap-3">
                     <Select aria-label="Múi giờ" value={s.timezone} onChange={(e) => save({ timezone: e.target.value })} className="sm:w-72">
                         {zones.map((z) => (
@@ -167,7 +167,7 @@ export default function SettingsPage() {
             </Card>
 
             <Card>
-                <CardHeader title="Hạn mức sử dụng hôm nay" description="Đặt lại lúc 00:00 UTC (7:00 sáng giờ Việt Nam)." />
+                <CardHeader icon={<Gauge className="h-4 w-4" />} title="Hạn mức sử dụng hôm nay" description="Đặt lại lúc 00:00 UTC (7:00 sáng giờ Việt Nam)." />
                 <CardBody className="space-y-4">
                     {config.isLoading ? (
                         <Skeleton className="h-32 w-full" />
@@ -197,7 +197,7 @@ export default function SettingsPage() {
             </Card>
 
             <Card>
-                <CardHeader title="Quyền riêng tư" />
+                <CardHeader icon={<ShieldCheck className="h-4 w-4" />} title="Quyền riêng tư" />
                 <CardBody className="text-sm text-fg-2">
                     Máy chủ chỉ lưu âm thanh khi bạn chủ động đồng bộ bản ghi trong Nhật ký giọng nói (xóa được bất cứ lúc nào). Bản ghi văn bản của phiên luyện nói có thể xóa trong trang{' '}
                     <Link to="/app/progress" className="text-primary hover:underline">

@@ -10,6 +10,7 @@ import { hasStoredTheme, useTheme } from '@/providers/ThemeProvider';
 import { useDashboardStats } from '@/features/dashboard/useDashboard';
 import { Button } from '@/components/ui/button';
 import { FullPageSpinner } from '@/components/ui/feedback';
+import { FeatureContext, featureOf } from '@/components/decor/feature';
 import { SeasonFooterScene } from '@/components/decor/HeroArt';
 import { FestiveMenu, SeasonIcon, SeasonLights } from '@/components/decor/Festive';
 import { Blossom, VillageHouse } from '@/components/decor/TetArt';
@@ -27,16 +28,19 @@ function NavEntry({ item, onNavigate }: { item: NavItem; onNavigate?: () => void
             to={item.to}
             end={item.end}
             onClick={onNavigate}
+            data-feature={featureOf(item.to)}
             className={({ isActive }) =>
                 cn(
-                    'group/nav relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-[color,background-color,translate] duration-150 hover:translate-x-0.5',
+                    'group/nav relative flex items-center gap-3 rounded-xl px-2.5 py-1.5 text-sm font-medium transition-[color,background-color,translate] duration-150 hover:translate-x-0.5',
                     isActive
-                        ? 'bg-linear-to-r from-primary-soft to-accent-soft text-primary shadow-[inset_3px_0_0_var(--primary)]'
-                        : 'text-fg-2 hover:bg-surface-2 hover:text-fg',
+                        ? 'bg-primary-soft font-bold text-primary'
+                        : 'text-fg-2 hover:bg-primary-soft hover:text-fg',
                 )
             }
         >
-            <Icon className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover/nav:scale-110" strokeWidth={1.85} aria-hidden />
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary transition-[scale,rotate] duration-200 group-hover/nav:scale-110 group-hover/nav:-rotate-6 group-aria-[current=page]/nav:bg-primary group-aria-[current=page]/nav:text-primary-fg">
+                <Icon className="h-4 w-4" strokeWidth={2.1} aria-hidden />
+            </span>
             {item.label}
         </NavLink>
     );
@@ -64,7 +68,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
     const { season } = useFestive();
     return (
         <div className="flex h-full flex-col">
-            <nav aria-label="Điều hướng chính" className="scrollbar-thin flex-1 space-y-6 overflow-y-auto px-3 py-4">
+            <nav aria-label="Điều hướng chính" className="scrollbar-thin flex-1 space-y-4 overflow-y-auto px-3 py-3">
                 {NAV_SECTIONS.map((section) => (
                     <div key={section.title}>
                         <p className="mb-1.5 px-3 text-xs font-semibold tracking-wide text-muted uppercase">{section.title}</p>
@@ -258,6 +262,7 @@ export function AppLayout() {
     }, [settings.data?.theme, setTheme]);
     const location = useLocation();
     const mainRef = useRef<HTMLElement>(null);
+    const feature = featureOf(location.pathname);
     /** Conversations fill the window: a scene below them would push the message box off screen. */
     const fullHeight = /^\/app\/(chat|roleplay\/.)/.test(location.pathname);
 
@@ -306,10 +311,12 @@ export function AppLayout() {
 
             <div className="lg:pl-64">
                 <TopBar onSearch={() => setPalette(true)} />
-                <main id="main" ref={mainRef} tabIndex={-1} className="flex min-h-[calc(100dvh-5rem)] flex-col justify-between pb-16 outline-none lg:pb-0">
+                <main id="main" ref={mainRef} tabIndex={-1} data-feature={feature} className="feature-wash relative flex min-h-[calc(100dvh-5rem)] flex-col justify-between pb-16 outline-none lg:pb-0">
                     <div className="page-enter mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
                         <Suspense fallback={<FullPageSpinner />}>
-                            <Outlet />
+                            <FeatureContext value={feature}>
+                                <Outlet />
+                            </FeatureContext>
                         </Suspense>
                     </div>
                     {!fullHeight && <SeasonFooterScene />}
@@ -326,6 +333,7 @@ export function AppLayout() {
                         key={item.to}
                         to={item.to}
                         end={item.end}
+                        data-feature={featureOf(item.to)}
                         className={({ isActive }) =>
                             cn(
                                 'flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors duration-150',

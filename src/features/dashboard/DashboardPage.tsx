@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { ArrowRight, BookA, CalendarCheck2, Clock, Flame, MessageSquareText, Mic, Target, Trophy } from 'lucide-react';
+import { ArrowRight, BarChart3, BookA, CalendarCheck2, Clock, Flame, History, Lightbulb, MessageSquareText, Mic, Target, Trophy } from 'lucide-react';
 import { ACTIVITY_LABEL, type Activity } from '@shared/constants';
 import { ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
@@ -12,6 +12,7 @@ import { errorMessage } from '@/lib/api';
 import { formatDay, formatDuration, formatRelative, percent } from '@/lib/format';
 import { suggestNext } from '@/lib/recommendations';
 import { CourseCard } from '@/features/course/CourseCard';
+import { SkillLauncher } from './SkillLauncher';
 import { DailyCta } from '@/features/daily/DailyCta';
 import { useActivePlan, useDashboardStats, useTodayActivities } from './useDashboard';
 
@@ -87,6 +88,8 @@ export default function DashboardPage() {
                         </CardBody>
                     </Card>
 
+                    <SkillLauncher />
+
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                         <StatCard label="Chuỗi ngày học" icon={<Flame className="h-4 w-4" />} loading={!s} value={`${s?.streak_days ?? 0} ngày`} />
                         <StatCard
@@ -114,7 +117,7 @@ export default function DashboardPage() {
 
                     <div className="grid gap-6 lg:grid-cols-3">
                         <Card className="lg:col-span-2">
-                            <CardHeader title="Thời gian học 14 ngày qua" description="Phút học mỗi ngày, tính từ hoạt động thực tế." />
+                            <CardHeader icon={<BarChart3 className="h-4 w-4" />} title="Thời gian học 14 ngày qua" description="Phút học mỗi ngày, tính từ hoạt động thực tế." />
                             <CardBody>
                                 {!s ? (
                                     <Skeleton className="h-56 w-full" />
@@ -129,7 +132,7 @@ export default function DashboardPage() {
                         </Card>
 
                         <Card>
-                            <CardHeader title="Gợi ý tiếp theo" description="Dựa trên quy tắc từ dữ liệu học của bạn." />
+                            <CardHeader icon={<Lightbulb className="h-4 w-4" />} title="Gợi ý tiếp theo" description="Dựa trên quy tắc từ dữ liệu học của bạn." />
                             <CardBody className="space-y-2">
                                 {!s ? (
                                     <>
@@ -189,7 +192,7 @@ export default function DashboardPage() {
                         </Card>
 
                         <Card>
-                            <CardHeader title="Hoạt động gần đây" action={<Link to="/app/progress" className="text-sm text-primary hover:underline">Xem tất cả</Link>} />
+                            <CardHeader icon={<History className="h-4 w-4" />} title="Hoạt động gần đây" action={<Link to="/app/progress" className="text-sm text-primary hover:underline">Xem tất cả</Link>} />
                             <CardBody>
                                 {!s ? (
                                     <Skeleton className="h-32 w-full" />

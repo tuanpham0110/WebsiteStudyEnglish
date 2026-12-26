@@ -255,7 +255,7 @@ export function ChatView(props: ChatViewProps) {
                             type="button"
                             disabled={!props.aiEnabled || sending}
                             onClick={() => void send(s)}
-                            className="rounded-full border border-border-strong bg-surface px-3 py-1.5 text-sm text-fg-2 hover:bg-surface-2 disabled:opacity-50"
+                            className="rounded-full border border-primary/30 bg-primary-soft px-3.5 py-1.5 text-sm font-medium text-primary transition-[translate,box-shadow] hover:-translate-y-0.5 hover:shadow-card-hover disabled:opacity-50"
                         >
                             {s}
                         </button>

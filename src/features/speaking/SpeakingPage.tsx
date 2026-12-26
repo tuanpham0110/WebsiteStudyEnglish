@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { AudioLines, FileText, Info, Mic, RotateCcw, Sparkles, Type } from 'lucide-react';
+import { AudioLines, FileText, Info, Mic, RotateCcw, SlidersHorizontal, Sparkles, Type } from 'lucide-react';
 import { toast } from 'sonner';
 import { LEVELS, LIVE_VOICES, SPEAKING_TOPICS, type Level, type LiveVoice } from '@shared/constants';
 import { getScenario } from '@shared/roleplay';
@@ -134,7 +134,7 @@ export default function SpeakingPage() {
             ) : !sessionVisible ? (
                 <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
                     <Card>
-                        <CardHeader title="Thiết lập phiên luyện nói" />
+                        <CardHeader icon={<SlidersHorizontal className="h-4 w-4" />} title="Thiết lập phiên luyện nói" />
                         <CardBody className="space-y-5">
                             {tier === 'realtime' && <Switch label="Tôi dùng loa ngoài" checked={speakerMode} onChange={setSpeakerMode} description="Đợi AI nói xong rồi trả lời để tránh micro thu lại tiếng loa. Dùng tai nghe để có thể ngắt lời AI." />}
                             {tier === 'fallback' && !support.speechRecognition && <Alert tone="neutral">Thiết bị dùng nhận dạng phía máy chủ: mỗi lượt ghi tối đa 15 giây, nhấn “Nói xong” để gửi sớm. Nhận dạng và câu trả lời AI dùng hạn mức riêng.</Alert>}

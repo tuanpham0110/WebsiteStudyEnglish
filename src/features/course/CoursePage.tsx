@@ -69,11 +69,12 @@ export default function CoursePage() {
                             return (
                                 <li key={unit.id}>
                                     <Link to={`/app/course/${unit.id}`} className="group block h-full rounded-xl">
-                                        <Card interactive className={cn('flex h-full gap-3 p-4', isNext && 'border-primary ring-2 ring-primary/25')}>
+                                        <Card interactive data-tone={[3, 5, 4][stage.id - 1] ?? 2} className={cn('tone-wash flex h-full gap-3 p-4', isNext && 'border-primary ring-2 ring-primary/25')}>
                                             <span
                                                 className={cn(
                                                     'tabular flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base font-bold transition-transform duration-200 group-hover:scale-110',
-                                                    score !== undefined ? 'bg-pine text-pine-fg' : isNext ? 'bg-primary text-primary-fg' : 'bg-accent-soft text-accent-text',
+                                                    'tone-cover shadow-card',
+                                                    score === undefined && !isNext && 'opacity-90',
                                                 )}
                                             >
                                                 {score !== undefined ? <CheckCircle2 className="h-5 w-5" aria-hidden /> : i + 1}
@@ -97,12 +98,12 @@ export default function CoursePage() {
             ))}
 
             <Card>
-                <CardHeader title="Khóa học dạy như thế nào?" description="Các nguyên tắc sư phạm được áp dụng trong từng bài." />
+                <CardHeader icon={<Brain className="h-4 w-4" />} title="Khóa học dạy như thế nào?" description="Các nguyên tắc sư phạm được áp dụng trong từng bài." />
                 <CardBody>
                     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {METHOD.map(({ icon: Icon, title, text }) => (
+                        {METHOD.map(({ icon: Icon, title, text }, i) => (
                             <li key={title} className="flex gap-3">
-                                <span className="h-fit rounded-lg bg-primary-soft p-2 text-primary">
+                                <span data-tone={i + 1} className="tone-cover h-fit rounded-xl p-2 shadow-card">
                                     <Icon className="h-5 w-5" aria-hidden />
                                 </span>
                                 <div>

@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Check, Medal, RefreshCw, Trophy, UserMinus, UserPlus, X } from 'lucide-react';
+import { CalendarDays, Check, Medal, RefreshCw, Trophy, UserMinus, UserPlus, X, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/dialog';
-import { Alert, Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
+import { Alert, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/form';
 import { TabPanel, Tabs } from '@/components/ui/tabs';
+import { LevelBadge } from '@/components/common/LevelTile';
+import { StatCard } from '@/components/common/StatCard';
 import { CopyButton } from '@/components/common/CopyButton';
 import { errorMessage } from '@/lib/api';
 import { formatNumber } from '@/lib/format';
@@ -23,6 +25,16 @@ function rankBadge(rank: number) {
     if (rank > 3) return <span className="tabular w-7 text-center text-sm text-muted">{rank}</span>;
     const color = ['text-amber-500', 'text-slate-400', 'text-orange-600'][rank - 1];
     return <Medal className={cn('h-6 w-7', color)} aria-label={`Hạng ${rank}`} />;
+}
+
+/** Coloured initial; the same name always gets the same colour. */
+function Initial({ name }: { name: string }) {
+    const tone = (Array.from(name).reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 8) + 1;
+    return (
+        <span aria-hidden data-tone={tone} className="tone-cover flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-bold shadow-card">
+            {name.slice(0, 1).toUpperCase()}
+        </span>
+    );
 }
 
 function LeaderboardPanel() {
@@ -57,26 +69,9 @@ function LeaderboardPanel() {
 
             {data && (
                 <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                    <Card>
-                        <CardBody className="px-3 py-3 sm:px-5 sm:py-4">
-                            <p className="text-xs text-muted">Điểm của bạn</p>
-                            <p className="tabular text-lg font-semibold sm:text-2xl">{formatNumber(data.me.xp)} XP</p>
-                        </CardBody>
-                    </Card>
-                    <Card>
-                        <CardBody className="px-3 py-3 sm:px-5 sm:py-4">
-                            <p className="text-xs text-muted">Hạng của bạn</p>
-                            <p className="tabular text-lg font-semibold sm:text-2xl">{data.me.rank ? `#${data.me.rank}` : '—'}</p>
-                        </CardBody>
-                    </Card>
-                    <Card>
-                        <CardBody className="px-3 py-3 sm:px-5 sm:py-4">
-                            <p className="text-xs text-muted">Tuần</p>
-                            <p className="text-sm font-semibold sm:text-lg">
-                                {dateFmt.format(new Date(data.week_start))} – {weekEnd ? dateFmt.format(weekEnd) : ''}
-                            </p>
-                        </CardBody>
-                    </Card>
+                    <StatCard label="Điểm của bạn" icon={<Zap className="h-4 w-4" />} value={`${formatNumber(data.me.xp)} XP`} />
+                    <StatCard label="Hạng của bạn" icon={<Trophy className="h-4 w-4" />} value={data.me.rank ? `#${data.me.rank}` : '—'} />
+                    <StatCard label="Tuần" icon={<CalendarDays className="h-4 w-4" />} value={<span className="text-sm sm:text-lg">{dateFmt.format(new Date(data.week_start))} – {weekEnd ? dateFmt.format(weekEnd) : ''}</span>} />
                 </div>
             )}
 
@@ -105,13 +100,14 @@ function LeaderboardPanel() {
                     ) : (
                         <ol className="divide-y divide-border" aria-label="Bảng xếp hạng">
                             {data.entries.map((e, i) => (
-                                <li key={`${e.rank}-${i}`} className={cn('flex items-center gap-3 px-5 py-3', e.is_me && 'bg-primary-soft/50')}>
+                                <li key={`${e.rank}-${i}`} className={cn('flex items-center gap-3 px-4 py-3 sm:px-5', e.is_me && 'bg-primary-soft')}>
                                     {rankBadge(e.rank)}
+                                    <Initial name={e.display_name} />
                                     <span className="min-w-0 flex-1 truncate font-medium">
                                         {e.display_name}
                                         {e.is_me && <span className="ml-1 text-sm font-normal text-muted">(bạn)</span>}
                                     </span>
-                                    <Badge>{e.level}</Badge>
+                                    <LevelBadge level={e.level} />
                                     <span className="tabular w-20 text-right font-semibold">{formatNumber(e.xp)} XP</span>
                                 </li>
                             ))}
@@ -130,8 +126,9 @@ function LeaderboardPanel() {
 function PersonRow({ person, children }: { person: FriendPerson; children: React.ReactNode }) {
     return (
         <li className="flex flex-wrap items-center gap-3 py-3">
+            <Initial name={person.display_name} />
             <span className="min-w-0 flex-1 truncate font-medium">{person.display_name}</span>
-            <Badge>{person.level}</Badge>
+            <LevelBadge level={person.level} />
             <div className="flex gap-2">{children}</div>
         </li>
     );

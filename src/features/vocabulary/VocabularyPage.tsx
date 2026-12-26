@@ -9,6 +9,7 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import { Input, Select } from '@/components/ui/form';
 import { Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { TabPanel, Tabs } from '@/components/ui/tabs';
+import { LevelBadge } from '@/components/common/LevelTile';
 import { SpeakButton } from '@/components/common/SpeakButton';
 import { SaveOfflineButton } from '@/components/common/SaveOfflineButton';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
@@ -27,19 +28,22 @@ const STATUS_LABEL = { learning: 'Đang học', review: 'Đang ôn', mastered: '
 
 function WordRow({ word, tracked, actions }: { word: VocabWord; tracked?: TrackedWord; actions: React.ReactNode }) {
     return (
-        <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
+        <li className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-primary-soft/50 sm:flex-row sm:items-start sm:gap-4">
+            <span aria-hidden data-level={word.level ?? 'A1'} className="level-solid hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold uppercase shadow-card sm:flex">
+                {word.word.slice(0, 1)}
+            </span>
+            <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-base font-semibold">{word.word}</span>
+                    <span className="text-lg font-bold text-primary">{word.word}</span>
                     {word.part_of_speech && <span className="text-xs text-muted">{word.part_of_speech}</span>}
                     {word.ipa && <span className="text-sm text-muted">{word.ipa}</span>}
                     <SpeakButton text={word.word} />
-                    {word.level && <Badge>{word.level}</Badge>}
-                    {word.topic && TOPIC_LABEL[word.topic] && <Badge tone="neutral">{TOPIC_LABEL[word.topic]}</Badge>}
+                    {word.level && <LevelBadge level={word.level} />}
+                    {word.topic && TOPIC_LABEL[word.topic] && <Badge tone="accent">{TOPIC_LABEL[word.topic]}</Badge>}
                     {word.owner_id && <Badge tone="primary">Của tôi</Badge>}
                     {tracked && <Badge tone={tracked.status === 'mastered' ? 'success' : 'neutral'}>{STATUS_LABEL[tracked.status]}</Badge>}
                 </p>
-                <p className="text-sm text-fg">{word.meaning_vi}</p>
+                <p className="font-medium text-fg">{word.meaning_vi}</p>
                 {word.definition_en && <p className="text-sm text-fg-2">{word.definition_en}</p>}
                 {word.example_en && (
                     <p className="mt-0.5 text-sm text-muted italic">

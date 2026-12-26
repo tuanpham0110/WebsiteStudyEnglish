@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { MessageSquareText, SpellCheck, Trash2 } from 'lucide-react';
+import { BellRing, MessageSquareText, NotebookPen, SpellCheck, Trash2, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, PageHeader } from '@/components/ui/card';
 import { Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
+import { StatCard } from '@/components/common/StatCard';
 import { TabPanel, Tabs } from '@/components/ui/tabs';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { errorMessage } from '@/lib/api';
@@ -128,18 +129,9 @@ export default function MistakesPage() {
                 description="Mỗi câu AI sửa cho bạn trong chat và mỗi câu bài tập bạn làm sai được lưu ở đây, rồi nhắc ôn lại đúng lúc theo lịch lặp lại ngắt quãng."
             />
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                {[
-                    { label: 'Đến hạn ôn', value: s?.due },
-                    { label: 'Tổng số lỗi', value: s?.total },
-                    { label: 'Đã thuộc', value: s?.mastered },
-                ].map((item) => (
-                    <Card key={item.label}>
-                        <CardBody className="px-3 py-3 sm:px-5 sm:py-4">
-                            <p className="text-xs text-muted">{item.label}</p>
-                            {stats.isLoading ? <Skeleton className="mt-1 h-7 w-12" /> : <p className="tabular text-lg font-semibold sm:text-2xl">{item.value === undefined ? '—' : formatNumber(item.value)}</p>}
-                        </CardBody>
-                    </Card>
-                ))}
+                <StatCard label="Đến hạn ôn" icon={<BellRing className="h-4 w-4" />} loading={stats.isLoading} value={s ? formatNumber(s.due) : '—'} />
+                <StatCard label="Tổng số lỗi" icon={<NotebookPen className="h-4 w-4" />} loading={stats.isLoading} value={s ? formatNumber(s.total) : '—'} />
+                <StatCard label="Đã thuộc" icon={<Trophy className="h-4 w-4" />} loading={stats.isLoading} value={s ? formatNumber(s.mastered) : '—'} />
             </div>
             {s && s.total >= 2000 && <p className="text-sm text-warning">Sổ lỗi đã đủ 2000 mục nên lỗi mới tạm thời không được thêm. Hãy xóa bớt các lỗi đã thuộc.</p>}
             <Tabs

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clippedControls, horizontalOverflow, mockBackend, signIn } from './mocks';
+import { clippedControls, horizontalOverflow, mockBackend, signIn, textUnderArt } from './mocks';
 
 const shot = (name: string, project: string) => `e2e-screens/${project}-${name}.png`;
 
@@ -145,6 +145,7 @@ test.describe('signed-in app', () => {
             expect(errors).toEqual([]);
             expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
             expect(await clippedControls(page)).toEqual([]);
+            expect(await textUnderArt(page)).toEqual([]);
             await page.screenshot({ path: shot(route.replace(/[/?=]/g, '_'), info.project.name), fullPage: true });
         });
     }

@@ -1,6 +1,8 @@
 import { cn } from '@/lib/cn';
 import { useFestive } from '@/providers/FestiveProvider';
-import { BlossomBranch, BronzeDrum, Blossom, Lantern, ScrollCloud, VillageHouse } from './TetArt';
+import { useFeature } from './feature';
+import { FeatureArt } from './FeatureArt';
+import { BlossomBranch, BronzeDrum, Blossom, VillageHouse } from './TetArt';
 
 /** Petals drifting inside a hero panel, near its art and away from the text. */
 const DRIFT = [
@@ -27,30 +29,20 @@ function Crystal({ className }: { className?: string }) {
  * always sit on the plain part of the panel. `size` picks how much of it is drawn.
  */
 export function HeroArt({ size = 'page' }: { size?: 'page' | 'landing' }) {
-    const { season, snow, lights } = useFestive();
+    const { season, snow } = useFestive();
+    const feature = useFeature();
     const landing = size === 'landing';
     return (
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
             <div className={cn('hero-art absolute inset-y-0 right-0', 'hidden', landing ? 'lg:block lg:w-[62%]' : 'sm:block sm:w-1/2')}>
                 {season === 'christmas' ? (
-                    <Crystal className="drum-turn absolute top-1/2 -right-10 h-52 w-52 -translate-y-1/2 text-[color:var(--hero-line)] opacity-40" />
+                    <Crystal className="drum-turn absolute top-1/2 -right-10 h-52 w-52 -translate-y-1/2 text-[color:var(--hero-line)] opacity-30" />
                 ) : (
-                    <BronzeDrum className={cn('drum-turn absolute text-[color:var(--hero-line)] opacity-30', landing ? 'top-1/2 right-[4%] h-[34rem] w-[34rem] -mt-[17rem]' : 'top-1/2 -right-16 -mt-36 h-72 w-72')} />
+                    <BronzeDrum className={cn('drum-turn absolute text-[color:var(--hero-line)]', landing ? 'opacity-30' : 'opacity-20', landing ? 'top-1/2 right-[4%] h-[34rem] w-[34rem] -mt-[17rem]' : 'top-1/2 -right-16 -mt-36 h-72 w-72')} />
                 )}
             </div>
-            {season === 'christmas' && !landing && <Crystal className="absolute -top-5 -right-5 h-24 w-24 text-[color:var(--hero-line)] opacity-40 sm:hidden" />}
-            {season === 'tet' && (
-                <>
-                    <BlossomBranch className={cn('absolute top-0 right-0', landing ? 'w-52 sm:w-80 lg:w-[30rem]' : 'w-28 sm:w-56')} />
-                    {!landing && <ScrollCloud className="absolute right-[24%] bottom-3 hidden w-24 text-[color:var(--hero-line)] opacity-40 md:block" />}
-                    {lights && !landing && (
-                        <svg className="ornament absolute top-0 right-[30%] hidden h-24 w-11 lg:block" viewBox="-26 0 52 116" style={{ animationDuration: '4.4s' }}>
-                            <path d="M0 0V34" stroke="var(--hero-line)" strokeOpacity="0.7" />
-                            <Lantern y={34} />
-                        </svg>
-                    )}
-                </>
-            )}
+            {season === 'tet' && <BlossomBranch className={cn('absolute top-0 right-0', landing ? 'w-52 sm:w-80 lg:w-[30rem]' : 'hidden w-44 sm:block')} />}
+            {!landing && <FeatureArt feature={feature} className="absolute top-3 right-3 h-[4.5rem] sm:top-1/2 sm:right-[13%] sm:h-24 sm:-translate-y-1/2 lg:h-28 xl:h-36" />}
             {season !== 'none' && snow && (
                 <div className={landing ? 'hidden lg:block' : 'hidden sm:block'}>
                     {DRIFT.map((p) => (

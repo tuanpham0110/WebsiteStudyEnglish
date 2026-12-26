@@ -5,6 +5,7 @@ import { ArrowLeft, ClipboardCheck, History, MessageSquarePlus } from 'lucide-re
 import { toast } from 'sonner';
 import { getScenario } from '@shared/roleplay';
 import type { SessionReport } from '@shared/schemas';
+import { FeatureArt } from '@/components/decor/FeatureArt';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
@@ -81,12 +82,13 @@ export default function RoleplayChatPage() {
             </div>
 
             <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
-                <Card className="flex h-[calc(100dvh-14rem)] min-h-[460px] flex-col p-3 sm:p-4">
-                    <div className="border-b border-border pb-3">
-                        <h1 className="font-semibold">{scenario.titleVi}</h1>
-                        <p className="text-sm text-muted">
-                            AI: {scenario.aiRole} · Bạn: {scenario.userRole}
-                        </p>
+                <Card className="flex h-[calc(100dvh-14rem)] min-w-0 min-h-[460px] flex-col p-3 sm:p-4">
+                    <div className="hero-panel hero-even -mx-3 -mt-3 mb-3 flex items-center gap-3 rounded-t-xl px-4 py-2.5 sm:-mx-4 sm:-mt-4">
+                        <FeatureArt feature="roleplay" className="h-11 shrink-0 sm:h-14" />
+                        <div className="hero-ink min-w-0">
+                            <h1 className="truncate text-lg leading-tight font-bold">{scenario.titleVi}</h1>
+                            <p className="truncate text-sm text-hero-muted">AI: {scenario.aiRole} · Bạn: {scenario.userRole}</p>
+                        </div>
                     </div>
                     <div className="mt-2">
                         <AiFeatureGate>{null}</AiFeatureGate>
@@ -111,14 +113,14 @@ export default function RoleplayChatPage() {
                 </Card>
 
                 <div className="space-y-4">
-                    <Card className="p-4 text-sm">
-                        <p className="mb-1 font-semibold">Mục tiêu</p>
+                    <Card className="border-t-4 border-t-primary p-4 text-sm">
+                        <p className="mb-1 font-bold text-primary">Mục tiêu</p>
                         <ul className="list-disc space-y-0.5 pl-5 text-fg-2">
                             {scenario.goals.map((g) => (
                                 <li key={g}>{g}</li>
                             ))}
                         </ul>
-                        <p className="mt-3 mb-1 font-semibold">Từ vựng gợi ý</p>
+                        <p className="mt-3 mb-1 font-bold text-primary">Từ vựng gợi ý</p>
                         <ul className="space-y-0.5 text-fg-2">
                             {scenario.vocabulary.map((v) => (
                                 <li key={v.word}>

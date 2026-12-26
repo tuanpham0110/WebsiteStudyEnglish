@@ -5,9 +5,10 @@ import { ArrowLeft, CheckCircle2, Lightbulb, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
-import { Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
 import { SpeakButton } from '@/components/common/SpeakButton';
+import { LevelBadge } from '@/components/common/LevelTile';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { useLearnerContext } from '@/hooks/useUserData';
 import { errorMessage } from '@/lib/api';
@@ -36,7 +37,7 @@ export default function GrammarLessonPage() {
             <ButtonLink to="/app/grammar" variant="ghost" size="sm">
                 <ArrowLeft className="h-4 w-4" aria-hidden /> Ngữ pháp
             </ButtonLink>
-            <PageHeader badges={<Badge tone="primary">{lesson.level}</Badge>} title={lesson.title_vi ?? lesson.title} description={lesson.title_vi ? lesson.title : undefined} />
+            <PageHeader badges={<LevelBadge level={lesson.level} />} title={lesson.title_vi ?? lesson.title} description={lesson.title_vi ? lesson.title : undefined} />
 
             <Card>
                 <CardHeader

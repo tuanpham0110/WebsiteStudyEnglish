@@ -29,11 +29,11 @@ export function CardHeader({
     icon?: ReactNode;
 }) {
     return (
-        <div className={cn('flex items-start justify-between gap-3 px-5 pt-5', className)}>
-            <div className="flex min-w-0 items-start gap-3">
-                {icon && <div className="mt-0.5 shrink-0 text-primary">{icon}</div>}
+        <div className={cn('card-head flex items-center justify-between gap-3 rounded-t-xl px-5 py-3.5', className)}>
+            <div className="flex min-w-0 items-center gap-3">
+                {icon ? <div className="shrink-0 rounded-lg bg-primary p-1.5 text-primary-fg shadow-card">{icon}</div> : <span aria-hidden className="bar-fill h-7 w-1.5 shrink-0 rounded-full" />}
                 <div className="min-w-0">
-                    <h2 className="text-[17px] leading-snug font-semibold text-fg">{title}</h2>
+                    <h2 className="text-[17px] leading-snug font-bold text-fg">{title}</h2>
                     {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
                 </div>
             </div>
@@ -65,11 +65,13 @@ export function PageHeader({
             <HeroArt />
             <div className="hero-ink relative flex min-h-32 flex-col justify-center gap-4 px-5 py-6 sm:min-h-36 sm:px-7">
                 <div className="min-w-0 sm:max-w-[62%]">
+                    {/* On phones the words flow around the illustration in the corner. */}
+                    <span aria-hidden className="float-right h-16 w-24 sm:hidden" />
                     {badges && <div className="mb-2 flex flex-wrap gap-2">{badges}</div>}
-                    <h1 className="pr-20 text-[26px] leading-tight font-bold tracking-[-0.02em] text-balance sm:pr-0 sm:text-[30px]">{title}</h1>
+                    <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em] sm:text-[30px]">{title}</h1>
                     {description && <p className="mt-1.5 text-sm text-hero-muted">{description}</p>}
                 </div>
-                {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+                {actions && <div className="flex flex-wrap items-center gap-2 sm:max-w-[62%]">{actions}</div>}
             </div>
         </div>
     );

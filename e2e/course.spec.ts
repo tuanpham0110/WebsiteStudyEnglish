@@ -12,7 +12,7 @@ async function answer(page: Page, wrong = false) {
     const check = page.getByRole('button', { name: 'Kiểm tra' });
     if (await options.count()) {
         const prompt = (await page.locator('p.text-lg').innerText()).trim();
-        const texts = await options.allInnerTexts();
+        const texts = await options.locator('span:last-child').allInnerTexts();
         const word = /^“(.+)” nghĩa/.exec(prompt)?.[1];
         const meaning = /nghĩa là “(.+)”/.exec(prompt)?.[1];
         const heard = async () => /“(.+)”/.exec((await page.getByRole('button', { name: /^Nghe “/ }).first().getAttribute('aria-label')) ?? '')?.[1];

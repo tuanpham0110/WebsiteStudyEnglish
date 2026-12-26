@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { History, MessageSquareText } from 'lucide-react';
 import { CHAT_MODE_INFO, CHAT_MODES, LEVELS, type ChatMode, type Level } from '@shared/constants';
+import { FeatureArt } from '@/components/decor/FeatureArt';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
@@ -86,10 +87,18 @@ export default function ChatPage() {
 
     return (
         <div className="flex h-[calc(100dvh-10.5rem)] min-h-[480px] gap-6 lg:h-[calc(100dvh-9.5rem)]">
-            <h1 className="sr-only">AI Chat</h1>
-            <aside className="hidden w-72 shrink-0 lg:block">{list}</aside>
+            <aside className="hidden w-72 shrink-0 lg:block">
+                <Card className="h-full p-3">{list}</Card>
+            </aside>
 
             <Card className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+                <div className="hero-panel hero-even -mx-3 -mt-3 mb-3 flex items-center gap-3 rounded-t-xl px-4 py-2.5 sm:-mx-4 sm:-mt-4">
+                        <FeatureArt feature="chat" className="h-11 shrink-0 sm:h-14" />
+                        <div className="hero-ink min-w-0">
+                            <h1 className="truncate text-lg leading-tight font-bold">AI Chat</h1>
+                            <p className="truncate text-sm text-hero-muted">{CHAT_MODE_INFO[effectiveMode].label} · {CHAT_MODE_INFO[effectiveMode].vi}</p>
+                        </div>
+                    </div>
                 <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
                     <Button variant="outline" size="icon" className="lg:hidden" onClick={() => setHistoryOpen(true)} aria-label="Lịch sử hội thoại">
                         <History className="h-4 w-4" />

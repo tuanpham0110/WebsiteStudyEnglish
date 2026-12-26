@@ -33,7 +33,7 @@ function ReorderInput({ tokens, value, onChange, disabled }: { tokens: string[];
                                 type="button"
                                 disabled={disabled}
                                 onClick={() => onChange(value.filter((_, p) => p !== pos))}
-                                className="rounded-md bg-primary px-2.5 py-1 text-sm text-primary-fg"
+                                className="pop-in rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-fg shadow-card"
                                 aria-label={`Bỏ “${tokens[i]}”`}
                             >
                                 {tokens[i]}
@@ -50,7 +50,7 @@ function ReorderInput({ tokens, value, onChange, disabled }: { tokens: string[];
                             type="button"
                             disabled={disabled}
                             onClick={() => onChange([...value, i])}
-                            className="rounded-md border border-border-strong bg-surface px-2.5 py-1 text-sm hover:bg-surface-2"
+                            className="rounded-lg border-2 border-b-4 border-border-strong bg-surface px-3 py-1.5 text-sm font-semibold hover:border-primary/50 hover:bg-primary-soft"
                         >
                             {t}
                         </button>
@@ -103,7 +103,7 @@ export function ExerciseQuestion({
     return (
         <div>
             {header}
-            {exercise.type !== 'reorder' && <p className="mb-4 text-lg font-medium">{exercise.prompt}</p>}
+            {exercise.type !== 'reorder' && <p className="mb-4 rounded-xl border border-primary/20 bg-primary-soft px-4 py-4 text-lg font-semibold text-fg">{exercise.prompt}</p>}
             {exercise.type === 'error_correction' && <p className="-mt-2 mb-3 text-sm text-muted">Câu trên có lỗi. Hãy viết lại câu đúng.</p>}
 
             {exercise.data.options ? (
@@ -120,11 +120,14 @@ export function ExerciseQuestion({
                                 disabled={Boolean(checked)}
                                 onClick={() => setChoice(i)}
                                 className={cn(
-                                    'rounded-lg border px-4 py-3 text-left text-sm transition-colors',
-                                    isAnswer ? 'border-success bg-success-soft' : isWrongPick ? 'border-danger bg-danger-soft' : choice === i ? 'border-primary bg-primary-soft' : 'border-border-strong hover:bg-surface-2',
+                                    'group/option flex items-center gap-3 rounded-xl border-2 px-3 py-3 text-left text-sm font-medium transition-[background-color,border-color,translate,box-shadow] duration-150 enabled:hover:-translate-y-0.5 enabled:hover:shadow-card-hover',
+                                    isAnswer ? 'border-success bg-success-soft' : isWrongPick ? 'border-danger bg-danger-soft' : choice === i ? 'border-primary bg-primary-soft' : 'border-border bg-surface enabled:hover:border-primary/50',
                                 )}
                             >
-                                {option}
+                                <span aria-hidden data-tone={[2, 5, 3, 4][i % 4]} className="tone-cover flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold shadow-card">
+                                    {String.fromCharCode(65 + i)}
+                                </span>
+                                <span>{option}</span>
                             </button>
                         );
                     })}

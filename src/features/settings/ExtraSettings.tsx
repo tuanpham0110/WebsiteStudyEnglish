@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BellRing, Brain, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -20,7 +21,7 @@ export function ReviewSettings({ settings }: { settings: UserSettings }) {
     const update = useUpdateSettings();
     return (
         <Card>
-            <CardHeader title="Lịch ôn từ vựng (FSRS)" description="Thuật toán FSRS ước lượng thời điểm bạn sắp quên từng từ và xếp lịch ôn ngay trước lúc đó." />
+            <CardHeader icon={<Brain className="h-4 w-4" />} title="Lịch ôn từ vựng (FSRS)" description="Thuật toán FSRS ước lượng thời điểm bạn sắp quên từng từ và xếp lịch ôn ngay trước lúc đó." />
             <CardBody className="space-y-2">
                 <label htmlFor="retention" className="block text-sm font-medium text-fg-2">
                     Tỉ lệ nhớ mục tiêu
@@ -92,7 +93,7 @@ export function ReminderSettings({ settings }: { settings: UserSettings }) {
 
     return (
         <Card>
-            <CardHeader title="Nhắc học" description="Nhận thông báo vào giờ bạn chọn nếu hôm đó bạn chưa học. Không gửi nếu bạn đã học trong ngày." />
+            <CardHeader icon={<BellRing className="h-4 w-4" />} title="Nhắc học" description="Nhận thông báo vào giờ bạn chọn nếu hôm đó bạn chưa học. Không gửi nếu bạn đã học trong ngày." />
             <CardBody className="space-y-4">
                 {support === 'ios-needs-install' ? (
                     <Alert tone="primary">Trên iPhone/iPad (iOS 16.4+), hãy thêm EnglishAI vào Màn hình chính (Chia sẻ → Thêm vào MH chính) rồi mở từ biểu tượng để bật thông báo.</Alert>
@@ -164,7 +165,7 @@ export function CommunitySettings() {
     if (!profile.data) return null;
     return (
         <Card>
-            <CardHeader title="Cộng đồng" />
+            <CardHeader icon={<Trophy className="h-4 w-4" />} title="Cộng đồng" />
             <CardBody>
                 <Switch
                     checked={profile.data.leaderboard_opt_in}

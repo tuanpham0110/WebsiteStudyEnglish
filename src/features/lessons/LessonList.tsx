@@ -1,15 +1,18 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { CheckCircle2, ChevronRight } from 'lucide-react';
+import { AudioLines, BookOpenText, CheckCircle2, ChevronRight, Headphones, SpellCheck } from 'lucide-react';
 import { LEVELS, type Level } from '@shared/constants';
 import { Card, PageHeader } from '@/components/ui/card';
 import { Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
+import { LevelBadge, LevelTile } from '@/components/common/LevelTile';
 import { errorMessage } from '@/lib/api';
 import { useLearnerContext } from '@/hooks/useUserData';
 import type { ExerciseResult } from './ExerciseRunner';
 import { useCompletedLessons, useLessonList, type LessonKind } from './api';
 import { logAttempts, logProgress } from '@/lib/progress';
+
+const KIND_ICON = { grammar: SpellCheck, reading: BookOpenText, listening: Headphones, pronunciation: AudioLines } as const;
 
 export function LessonList({ kind, title, description, basePath, actions }: { kind: LessonKind; title: string; description: string; basePath: string; actions?: ReactNode }) {
     const lessons = useLessonList(kind);
@@ -50,10 +53,11 @@ export function LessonList({ kind, title, description, basePath, actions }: { ki
                         const best = completed.data?.get(lesson.id);
                         return (
                             <Link key={lesson.id} to={`${basePath}/${lesson.id}`} className="group">
-                                <Card className="flex h-full items-center gap-4 p-4 transition-colors group-hover:border-primary">
+                                <Card interactive className="flex h-full items-center gap-4 p-4 group-hover:border-primary">
+                                    <LevelTile level={lesson.level} icon={KIND_ICON[kind]} />
                                     <div className="min-w-0 flex-1">
                                         <div className="mb-1 flex flex-wrap items-center gap-2">
-                                            <Badge tone="primary">{lesson.level}</Badge>
+                                            <LevelBadge level={lesson.level} />
                                             {done && (
                                                 <Badge tone="success">
                                                     <CheckCircle2 className="h-3 w-3" aria-hidden /> Đã học{best !== null && best !== undefined ? ` · ${Math.round(best)}%` : ''}

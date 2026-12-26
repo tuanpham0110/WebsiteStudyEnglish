@@ -1,7 +1,8 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Flower2, Info, Loader2, RefreshCw, Snowflake } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { useFestive } from '@/providers/FestiveProvider';
+import { useFeature } from '@/components/decor/feature';
+import { FeatureArt } from '@/components/decor/FeatureArt';
 import { Button } from './button';
 
 type Tone = 'neutral' | 'primary' | 'pine' | 'accent' | 'success' | 'warning' | 'danger';
@@ -34,9 +35,9 @@ export function Progress({ value, max = 100, className, label }: { value: number
             aria-valuemin={0}
             aria-valuemax={max}
             aria-valuenow={Math.round(value)}
-            className={cn('h-2 w-full overflow-hidden rounded-full bg-pine-soft', className)}
+            className={cn('h-2.5 w-full overflow-hidden rounded-full bg-primary-soft', className)}
         >
-            <div className="bar-glint h-full rounded-full bg-linear-to-r from-pine to-accent transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
+            <div className="bar-glint bar-fill h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
         </div>
     );
 }
@@ -62,14 +63,7 @@ export function FullPageSpinner() {
     );
 }
 
-/** Tiny seasonal mark on the corner of empty-state icons. */
-function SeasonMark({ className }: { className?: string }) {
-    const { season } = useFestive();
-    if (season === 'none') return null;
-    const Icon = season === 'tet' ? Flower2 : Snowflake;
-    return <Icon className={className} strokeWidth={2} aria-hidden />;
-}
-
+/** Friendly empty screen with the illustration of the section it is in. */
 export function EmptyState({
     icon,
     title,
@@ -83,14 +77,13 @@ export function EmptyState({
     action?: ReactNode;
     className?: string;
 }) {
+    const feature = useFeature();
     return (
-        <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)}>
-            {icon && (
-                <div className="relative mb-3 rounded-xl bg-primary-soft p-3 text-primary">
-                    {icon}
-                    <SeasonMark className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-surface p-0.5 text-accent" />
-                </div>
-            )}
+        <div className={cn('flex flex-col items-center justify-center px-6 py-10 text-center', className)}>
+            <div data-feature={feature} className="art-disc relative mb-4 flex h-28 w-28 items-center justify-center rounded-full shadow-card-hover">
+                <FeatureArt feature={feature} className="w-24" />
+                {icon && <span className="absolute -right-1 -bottom-1 rounded-full bg-surface p-2 text-primary shadow-card-hover [&_svg]:h-5 [&_svg]:w-5">{icon}</span>}
+            </div>
             <h3 className="text-base font-semibold text-fg">{title}</h3>
             {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
             {action && <div className="mt-4">{action}</div>}

@@ -53,9 +53,9 @@ export function Dialog({
         >
             {open && (
                 <div className="animate-fade-in">
-                    <div className="flex items-start justify-between gap-4 px-5 pt-5">
+                    <div className="card-head flex items-start justify-between gap-4 px-5 py-4">
                         <div>
-                            <h2 id={titleId} className="text-lg font-semibold">
+                            <h2 id={titleId} className="text-lg font-bold">
                                 {title}
                             </h2>
                             {description && <p className="mt-1 text-sm text-muted">{description}</p>}

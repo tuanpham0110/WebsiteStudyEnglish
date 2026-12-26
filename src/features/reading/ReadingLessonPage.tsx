@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/form';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { SpeakButton } from '@/components/common/SpeakButton';
+import { LevelBadge } from '@/components/common/LevelTile';
 import { SaveOfflineButton } from '@/components/common/SaveOfflineButton';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { useLearnerContext } from '@/hooks/useUserData';
@@ -48,7 +49,7 @@ export default function ReadingLessonPage() {
             <PageHeader
                 badges={
                     <>
-                        <Badge tone="primary">{lesson.level}</Badge>
+                        <LevelBadge level={lesson.level} />
                         <Badge>{lesson.content.wordCount} từ</Badge>
                     </>
                 }

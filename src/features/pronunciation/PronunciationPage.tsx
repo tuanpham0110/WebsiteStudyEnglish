@@ -4,10 +4,11 @@ import { Info, Loader2, Mic, Play, Square } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
-import { Alert, Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
+import { Alert, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
 import { AlignmentView } from '@/components/common/AlignmentView';
 import { SpeakButton } from '@/components/common/SpeakButton';
+import { LevelBadge } from '@/components/common/LevelTile';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { useAppConfig } from '@/hooks/useUserData';
 import { errorMessage } from '@/lib/api';
@@ -147,10 +148,10 @@ export default function PronunciationPage() {
                     />
                     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
                         <Card>
-                            <CardHeader title={lesson.title} description={lesson.summary ?? undefined} action={<Badge tone="primary">{lesson.level}</Badge>} />
+                            <CardHeader title={lesson.title} description={lesson.summary ?? undefined} action={<LevelBadge level={lesson.level} />} />
                             <CardBody className="space-y-5">
-                                <div className="rounded-xl bg-surface-2 p-5 text-center">
-                                    <p className="text-xl leading-relaxed font-medium">{sentence}</p>
+                                <div className="hero-panel hero-even hero-ink rounded-2xl p-6 text-center shadow-card-hover">
+                                    <p className="text-2xl leading-relaxed font-bold">{sentence}</p>
                                     <div className="mt-3 flex justify-center gap-2">
                                         <SpeakButton text={sentence} size="icon" label="Nghe câu mẫu" />
                                         <SpeakButton text={sentence} rate={0.7} size="icon" label="Nghe chậm" />

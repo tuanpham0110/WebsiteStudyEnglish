@@ -144,7 +144,7 @@ export function MessageBubble({
             <div
                 className={cn(
                     'max-w-[92%] rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap sm:max-w-[80%]',
-                    isUser ? 'rounded-br-md bg-primary text-primary-fg' : 'rounded-bl-md border border-border bg-surface text-fg',
+                    isUser ? 'rounded-br-md bg-primary text-primary-fg shadow-card' : 'rounded-bl-md border border-primary/20 bg-primary-soft text-fg shadow-card',
                     message.status === 'error' && 'border border-danger/40',
                 )}
             >

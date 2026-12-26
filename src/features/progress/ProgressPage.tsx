@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
+import { BarChart3, Clock, Flame, GraduationCap, History, Mic, PieChart, Target, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ACTIVITY_LABEL, SKILL_INFO, type Activity, type Skill } from '@shared/constants';
 import type { SessionReport } from '@shared/schemas';
@@ -126,14 +126,14 @@ export default function ProgressPage() {
             ) : (
                 <>
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <StatCard label="Chuỗi ngày" loading={!s} value={`${s?.streak_days ?? 0} ngày`} />
-                        <StatCard label="Tổng thời gian" loading={!s} value={formatDuration(s?.total_seconds ?? 0)} />
-                        <StatCard label="Bài học hoàn thành" loading={!s} value={s?.lessons_completed ?? 0} />
-                        <StatCard label="Thời gian luyện nói" loading={!s} value={formatDuration(s?.speaking_seconds ?? 0)} hint={s ? `${s.speaking_sessions} phiên` : undefined} />
+                        <StatCard label="Chuỗi ngày" icon={<Flame className="h-4 w-4" />} loading={!s} value={`${s?.streak_days ?? 0} ngày`} />
+                        <StatCard label="Tổng thời gian" icon={<Clock className="h-4 w-4" />} loading={!s} value={formatDuration(s?.total_seconds ?? 0)} />
+                        <StatCard label="Bài học hoàn thành" icon={<GraduationCap className="h-4 w-4" />} loading={!s} value={s?.lessons_completed ?? 0} />
+                        <StatCard label="Thời gian luyện nói" icon={<Mic className="h-4 w-4" />} loading={!s} value={formatDuration(s?.speaking_seconds ?? 0)} hint={s ? `${s.speaking_sessions} phiên` : undefined} />
                     </div>
 
                     <Card>
-                        <CardHeader title="Phút học mỗi ngày (14 ngày)" />
+                        <CardHeader icon={<BarChart3 className="h-4 w-4" />} title="Phút học mỗi ngày (14 ngày)" />
                         <CardBody>
                             {!s ? (
                                 <Skeleton className="h-56 w-full" />
@@ -149,11 +149,11 @@ export default function ProgressPage() {
 
                     <div className="grid gap-6 lg:grid-cols-2">
                         <Card>
-                            <CardHeader title="Thời gian theo hoạt động (30 ngày)" />
+                            <CardHeader icon={<PieChart className="h-4 w-4" />} title="Thời gian theo hoạt động (30 ngày)" />
                             <CardBody>{!s ? <Skeleton className="h-40 w-full" /> : <MeterList rows={activityRows} unit="Thời gian theo hoạt động" />}</CardBody>
                         </Card>
                         <Card>
-                            <CardHeader title="Độ chính xác bài tập (30 ngày)" />
+                            <CardHeader icon={<Target className="h-4 w-4" />} title="Độ chính xác bài tập (30 ngày)" />
                             <CardBody>{!s ? <Skeleton className="h-40 w-full" /> : <MeterList rows={accuracyRows} unit="Độ chính xác theo kỹ năng" />}</CardBody>
                         </Card>
                     </div>
@@ -161,7 +161,7 @@ export default function ProgressPage() {
             )}
 
             <Card>
-                <CardHeader title="Phiên luyện nói" description="Bản ghi văn bản được lưu; âm thanh không được lưu." />
+                <CardHeader icon={<Mic className="h-4 w-4" />} title="Phiên luyện nói" description="Bản ghi văn bản được lưu; âm thanh không được lưu." />
                 <CardBody>
                     {sessions.isLoading ? (
                         <Skeleton className="h-24 w-full" />
@@ -197,7 +197,7 @@ export default function ProgressPage() {
             </Card>
 
             <Card>
-                <CardHeader title="Lịch sử học" />
+                <CardHeader icon={<History className="h-4 w-4" />} title="Lịch sử học" />
                 <CardBody>
                     {history.isLoading ? (
                         <Skeleton className="h-40 w-full" />
