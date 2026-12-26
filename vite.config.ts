@@ -20,6 +20,8 @@ export default defineConfig({
     },
     build: {
         target: 'es2022',
+        // Not `assets`: see public/_headers.
+        assetsDir: 'static',
         sourcemap: false,
         chunkSizeWarningLimit: 700,
     },

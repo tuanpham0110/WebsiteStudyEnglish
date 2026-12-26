@@ -6,8 +6,12 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
 
+# Pages answers a missing file with index.html and status 200, also for the few seconds
+# in which a new deploy spreads. A long cache would pin that page in place of the code, so
+# /static/* keeps the Pages default (revalidate with an ETag). Never add `immutable` here.
+# /assets/* held the code of older versions; nothing is there now.
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: no-store
 
 /worklets/*
   Cache-Control: public, max-age=3600
