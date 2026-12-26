@@ -26,7 +26,7 @@ Chi phí khởi đầu có thể là **0 đ** với gói miễn phí của Cloud
 | Gói Pro 49.000 đ/tháng (chuyển khoản VietQR, admin duyệt) | Hoạt động | **Chờ cấu hình** tài khoản nhận tiền trong Quản trị; quét QR thử trước khi mở bán |
 | Nhắc học bằng Web Push | Hoạt động | **Chờ cấu hình** khóa VAPID + lịch pg_cron — [DEPLOYMENT §4.3](docs/DEPLOYMENT.md#43-nhắc-học-bằng-thông-báo-đẩy) |
 | Đồng bộ nhật ký giọng nói giữa thiết bị | Hoạt động | Supabase Storage riêng tư, 20 bản (Pro 60) |
-| Sổ lỗi sai (câu AI sửa + câu bài tập làm sai → thẻ ôn FSRS) | Hoạt động | **Chưa lên production:** cần chạy migration `20261206000003` trước khi deploy — [DEPLOYMENT](docs/DEPLOYMENT.md#sổ-lỗi-sai-và-bài-học-hôm-nay-06122026) |
+| Sổ lỗi sai (câu AI sửa + câu bài tập làm sai → thẻ ôn FSRS) | Hoạt động | Đã lên production (06/12/2026) — [DEPLOYMENT](docs/DEPLOYMENT.md#sổ-lỗi-sai-và-bài-học-hôm-nay-06122026) |
 | Bài học hôm nay (~10 phút: từ đến hạn, lỗi cũ, ngữ pháp, chủ đề nói) | Hoạt động | Ghép theo quy tắc từ dữ liệu của người học, không gọi AI; tiến độ trong ngày lưu trên thiết bị |
 | Giao diện theo mùa (Tết Nguyên đán, Giáng sinh) | Hoạt động | Tự đổi theo ngày, hoặc chọn tay/tắt ở nút trang trí và trong Cài đặt. Bảng ngày Tết có đến 2035 (`src/lib/season.ts`) |
 | Góc Tết (hái lộc mỗi ngày, từ vựng, thiệp PNG, đố vui, nhập vai) | Hoạt động | Nội dung tĩnh, không gọi AI (trừ nhập vai); lộc đã hái lưu trên thiết bị |

@@ -41,6 +41,8 @@ Repo chưa cấu hình script/linter; không tính lint là đã pass. E2E **82/
 
 Test mới: ngày Tết 2026–2035 đối chiếu với thời điểm trăng mới theo giờ Hà Nội (`src/lib/season.test.ts`), hái lộc và nội dung Góc Tết (`src/features/tet/tet.test.ts`), tìm kiếm không dấu (`src/lib/search.test.ts`), chấm gõ từ (`src/features/vocabulary/typing.test.ts`), ghi âm chỉ báo "đang ghi" khi đã có âm thanh (`src/lib/audio/record-pcm.test.ts`); e2e cho hai mùa, tắt trang trí, tải thiệp PNG, Ctrl+K và luyện gõ. Trên máy 8 nhân, chạy Playwright với 4 worker làm nhiều test hết giờ chờ: giữ 2 worker.
 
+Đã deploy `7fe0d77` lên https://englishai-pdt.pages.dev ngày 26/12/2026: `npm run smoke:prod` **14/14**, RLS thật **24/24**. Kiểm tra bằng Chromium với tài khoản tạm (đã xóa): đăng nhập, Ctrl+K, mở lì xì, lưu từ, tải thiệp PNG, luyện gõ cập nhật lịch ôn trong DB, 13 trang ở khổ điện thoại, không có lỗi trình duyệt; tình huống `tet-visit` được Gemini thật trả lời qua API. Chưa kiểm tra trên điện thoại thật và Safari.
+
 ## Checklist kiểm thử thực tế
 
 Sau khi deploy (đánh dấu khi đã làm):
