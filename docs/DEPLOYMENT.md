@@ -180,10 +180,12 @@ Rồi trên điện thoại và máy tính: đăng ký → onboarding → chat �
 
 ### Nội dung cho người mới và chia lượt AI công bằng (26/12/2026)
 
-Hai migration mới, chạy theo thứ tự nào cũng được:
+Ba migration mới, chạy theo thứ tự nào cũng được:
 
-1. `supabase/migrations/20261226000001_beginner_content.sql`: thêm 683 từ, 30 bài ngữ pháp, 144 bài tập. Chỉ thêm dòng còn thiếu, giữ nguyên nội dung đã sửa trong CMS. Có thể thay bằng `npm run content:load` (xem trước) rồi `npm run content:load -- --write`. Nên nạp **trước** khi deploy, vì trang chủ có nêu số lượng nội dung.
+1. `supabase/migrations/20261226000001_beginner_content.sql`: thêm 683 từ, 30 bài ngữ pháp, 144 bài tập. Chỉ thêm dòng còn thiếu, giữ nguyên nội dung đã sửa trong CMS. Có thể thay bằng `npm run content:load` (xem trước) rồi `npm run content:load -- --write`. Nên nạp **trước** khi deploy, vì trang chủ có nêu số bài ngữ pháp.
 2. `supabase/migrations/20261226000002_fair_ai_share.sql`: khi hệ thống đã dùng từ 70% lượt AI trong ngày, người đã dùng nhiều hơn 12 lượt (Pro: 40) phải chờ đến hôm sau, để phần còn lại cho người khác. Phải chạy trong SQL Editor. API cũ và mới đều chạy được trước hoặc sau migration này.
+
+3. `supabase/migrations/20261226000003_service_role_vocabulary.sql`: một dòng `grant` để `npm run content:load` thêm được từ vựng. Phải chạy trong SQL Editor trước khi nạp từ bằng script.
 
 Lộ trình từ số 0 không cần migration: bài học nằm trong frontend. Nếu chưa nạp nội dung, bài vẫn học được nhưng từ không được thêm vào sổ từ.
 

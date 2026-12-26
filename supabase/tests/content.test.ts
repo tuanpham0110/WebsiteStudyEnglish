@@ -7,6 +7,10 @@ let db: Db;
 beforeAll(async () => { db = await createTestDb(); await createUser(db,ADMIN,'admin@test.example'); await createUser(db,USER,'user@test.example'); await db.query(`update public.profiles set role='admin' where id=$1`,[ADMIN]); });
 afterAll(async () => { await db?.close(); });
 describe('content administration RLS', () => {
+    it('lets the server add catalog words (npm run content:load)', async () => {
+        await asService(db, (tx) => tx.query(`insert into public.vocabulary(slug, word, level, topic, meaning_vi) values ('service-test','service-test','A1','basics','thử')`));
+        await asService(db, (tx) => tx.query(`delete from public.vocabulary where slug = 'service-test'`));
+    });
     it('loads the expanded learning catalog from migrations', async () => {
         const lessonCounts = await db.query<{kind: string; count: string}>(`select kind, count(*)::text as count from public.lessons group by kind`);
         expect(Object.fromEntries(lessonCounts.rows.map(({kind, count}) => [kind, Number(count)]))).toMatchObject({

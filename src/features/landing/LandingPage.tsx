@@ -28,7 +28,7 @@ const SKILLS = [
     { icon: Mic, title: 'Luyện nói realtime', text: 'Nói chuyện bằng giọng nói hai chiều với AI, có bản ghi và báo cáo sau buổi học.' },
     { icon: Drama, title: 'Nhập vai', text: '11 tình huống: nhà hàng, sân bay, khách sạn, phỏng vấn, họp nhóm, đưa bạn về ăn Tết…' },
     { icon: Route, title: 'Lộ trình từ số 0', text: '24 bài ngắn cho người chưa biết gì: giải thích bằng tiếng Việt, nghe, ghép câu, gõ lại, tự nói. Không cần AI, học không giới hạn.' },
-    { icon: BookA, title: 'Từ vựng', text: 'Hơn 900 từ từ A1 đến C2, flashcard, luyện gõ, ôn tập ngắt quãng (spaced repetition) và quiz.' },
+    { icon: BookA, title: 'Từ vựng', text: 'Từ điển Anh–Việt theo trình độ và chủ đề, flashcard, luyện gõ, ôn tập ngắt quãng (spaced repetition) và quiz.' },
     { icon: SpellCheck, title: 'Ngữ pháp', text: '43 bài từ “to be” đến câu chẻ. Giải thích song ngữ, ví dụ đúng/sai, trắc nghiệm, điền từ, sắp xếp câu, sửa lỗi.' },
     { icon: Headphones, title: 'Nghe', text: 'Hội thoại theo cấp độ, chỉnh tốc độ, bật/tắt transcript, nghe chính tả.' },
     { icon: BookOpenText, title: 'Đọc', text: 'Bài đọc theo CEFR, tra từ ngay trong bài, câu hỏi đọc hiểu, lưu từ mới.' },

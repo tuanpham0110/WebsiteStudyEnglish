@@ -15,7 +15,7 @@ const write = process.argv.includes('--write');
 const db = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const CHUNK = 200;
 
-for (const [table, key] of [['vocabulary', 'slug'], ['lessons', 'id'], ['exercises', 'id']]) {
+for (const [table, key] of [['lessons', 'id'], ['exercises', 'id'], ['vocabulary', 'slug']]) {
     const rows = content[table];
     const present = new Set();
     for (let i = 0; i < rows.length; i += CHUNK) {
