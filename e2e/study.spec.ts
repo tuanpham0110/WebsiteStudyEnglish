@@ -24,3 +24,11 @@ test('a finished round shows the score, stars and the answers', async ({ page })
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     expect(await clippedControls(page)).toEqual([]);
 });
+
+test('irregular verbs: the table stays inside its card', async ({ page }) => {
+    await mockBackend(page);
+    await signIn(page);
+    await page.goto('/app/grammar/irregular-verbs');
+    const spill = await page.locator('table').evaluate((t) => t.getBoundingClientRect().right - t.parentElement!.getBoundingClientRect().right);
+    expect(spill).toBeLessThanOrEqual(0);
+});

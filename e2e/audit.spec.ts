@@ -37,7 +37,7 @@ test('a chunk removed by a new deploy reloads once, then explains instead of loo
     await page.goto('/app');
     await expect(page.locator('main')).toBeVisible();
     // The old deployment's GrammarPage chunk is gone: Pages answers with the SPA HTML.
-    await page.route(/\/assets\/GrammarPage-[^/]+\.js$/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' }));
+    await page.route(/\/static\/GrammarPage-[^/]+\.js$/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html>' }));
     let loads = 0;
     page.on('load', () => loads++);
     await page.evaluate(() => window.history.pushState({}, '', '/app/grammar'));

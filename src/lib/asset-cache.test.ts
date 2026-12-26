@@ -2,9 +2,12 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
 test('no long-lived cache rule for paths where a missing file becomes index.html', () => {
-    const rules = readFileSync('public/_headers', 'utf8')
+    const cacheRules = readFileSync('public/_headers', 'utf8')
         .split(/\r?\n/)
-        .filter((line) => !line.startsWith('#'))
-        .join('\n');
-    expect(rules).not.toMatch(/immutable|max-age=\d{5,}(?!; includeSubDomains)/);
+        .filter((line) => /^\s+Cache-Control:/i.test(line));
+    expect(cacheRules.length).toBeGreaterThan(0);
+    for (const rule of cacheRules) {
+        expect(rule).not.toContain('immutable');
+        expect(Number(/max-age=(\d+)/.exec(rule)?.[1] ?? 0)).toBeLessThanOrEqual(3600);
+    }
 });

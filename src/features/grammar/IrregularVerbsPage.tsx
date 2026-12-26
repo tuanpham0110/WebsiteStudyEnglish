@@ -74,7 +74,7 @@ export default function IrregularVerbsPage() {
                 {verbs.length === 0 ? (
                     <EmptyState title="Không tìm thấy động từ nào" description="Thử từ khác hoặc chọn “Tất cả”." />
                 ) : (
-                    <table className="w-full text-left text-base">
+                    <table className="w-full text-left text-sm sm:text-base">
                         <thead className="bg-primary text-sm text-primary-fg">
                             <tr>
                                 <th className="px-3 py-2 sm:px-4">V1</th>
@@ -89,7 +89,7 @@ export default function IrregularVerbsPage() {
                         <tbody className="divide-y divide-border">
                             {verbs.map((v) => (
                                 <tr key={v.base} className="odd:bg-primary-soft/50 hover:bg-primary-soft">
-                                    <td className="px-3 py-3 text-lg font-extrabold sm:px-4">{v.base}</td>
+                                    <td className="px-3 py-3 text-base font-extrabold sm:px-4 sm:text-lg">{v.base}</td>
                                     <td className="px-2 py-3 font-semibold text-primary">{v.past.replace('/', ' / ')}</td>
                                     <td className="px-2 py-3 font-semibold text-accent-text">{v.participle.replace('/', ' / ')}</td>
                                     <td className="px-2 py-2 text-fg-2">{v.vi}</td>
