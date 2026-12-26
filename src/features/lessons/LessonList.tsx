@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { CheckCircle2, ChevronRight } from 'lucide-react';
 import { LEVELS, type Level } from '@shared/constants';
@@ -8,11 +8,11 @@ import { Tabs } from '@/components/ui/tabs';
 import { errorMessage } from '@/lib/api';
 import { useLearnerContext } from '@/hooks/useUserData';
 import type { ExerciseResult } from './ExerciseRunner';
-import { useCompletedLessons, useLessons, type LessonKind } from './api';
+import { useCompletedLessons, useLessonList, type LessonKind } from './api';
 import { logAttempts, logProgress } from '@/lib/progress';
 
-export function LessonList({ kind, title, description, basePath }: { kind: LessonKind; title: string; description: string; basePath: string }) {
-    const lessons = useLessons(kind);
+export function LessonList({ kind, title, description, basePath, actions }: { kind: LessonKind; title: string; description: string; basePath: string; actions?: ReactNode }) {
+    const lessons = useLessonList(kind);
     const completed = useCompletedLessons(kind);
     const learner = useLearnerContext();
     const [level, setLevel] = useState<'all' | Level>('all');
@@ -21,7 +21,7 @@ export function LessonList({ kind, title, description, basePath }: { kind: Lesso
 
     return (
         <div>
-            <PageHeader title={title} description={description} />
+            <PageHeader title={title} description={description} actions={actions} />
             <Tabs
                 label="Lọc theo trình độ"
                 value={level}

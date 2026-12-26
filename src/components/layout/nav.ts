@@ -11,6 +11,7 @@ import {
     NotebookPen,
     Mic,
     PenLine,
+    Route,
     Settings,
     Shield,
     SpellCheck,
@@ -25,9 +26,10 @@ export type NavItem = { to: string; label: string; icon: LucideIcon; end?: boole
 
 export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
     {
-        title: 'Học với AI',
+        title: 'Học mỗi ngày',
         items: [
             { to: '/app', label: 'Tổng quan', icon: LayoutDashboard, end: true },
+            { to: '/app/course', label: 'Lộ trình từ số 0', icon: Route },
             { to: '/app/today', label: 'Bài học hôm nay', icon: CalendarCheck },
             { to: '/app/chat', label: 'AI Chat', icon: MessageSquareText },
             { to: '/app/speaking', label: 'Luyện nói', icon: Mic },

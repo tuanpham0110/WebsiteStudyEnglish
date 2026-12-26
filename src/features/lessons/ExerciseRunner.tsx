@@ -3,6 +3,7 @@ import { CheckCircle2, RotateCcw, Undo2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form';
 import { Progress } from '@/components/ui/feedback';
+import { celebrate } from '@/lib/celebrate';
 import { cn } from '@/lib/cn';
 import { correctAnswerText, gradeExercise, type ExerciseResponse, type ExerciseRow } from '@/lib/answers';
 
@@ -60,7 +61,6 @@ function ReorderInput({ tokens, value, onChange, disabled }: { tokens: string[];
     );
 }
 
-/** Runs a list of exercises one at a time with instant feedback and explanations. */
 /**
  * One question: answer, check, see the explanation, continue. Mount it with a
  * `key` per question so its state starts fresh.
@@ -145,7 +145,7 @@ export function ExerciseQuestion({
                     onChange={(e) => setText(e.target.value)}
                     disabled={Boolean(checked)}
                     aria-label="Câu trả lời"
-                    placeholder={exercise.type === 'fill_blank' ? 'Từ cần điền…' : 'Viết lại câu đúng…'}
+                    placeholder={exercise.type === 'fill_blank' ? 'Từ cần điền…' : exercise.type === 'dictation' ? 'Viết câu bạn nghe được…' : 'Viết lại câu đúng…'}
                     onKeyDown={(e) => {
                         if (e.key === 'Enter' && canCheck && !checked) check();
                     }}
@@ -181,6 +181,7 @@ export function ExerciseQuestion({
     );
 }
 
+/** Runs a list of exercises one at a time with instant feedback and explanations. */
 export function ExerciseRunner({
     exercises,
     onComplete,
@@ -254,6 +255,7 @@ export function ExerciseRunner({
                 setResults(all);
                 if (last) {
                     setFinished(true);
+                    if (all.filter((r) => r.correct).length / all.length >= 0.8) celebrate();
                     await onComplete(all);
                 } else setIndex(index + 1);
             }}

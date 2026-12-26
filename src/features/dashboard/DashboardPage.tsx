@@ -11,6 +11,7 @@ import { useLearnerContext, usePreferences, useProfile } from '@/hooks/useUserDa
 import { errorMessage } from '@/lib/api';
 import { formatDay, formatDuration, formatRelative, percent } from '@/lib/format';
 import { suggestNext } from '@/lib/recommendations';
+import { CourseCard } from '@/features/course/CourseCard';
 import { DailyCta } from '@/features/daily/DailyCta';
 import { useActivePlan, useDashboardStats, useTodayActivities } from './useDashboard';
 
@@ -52,6 +53,7 @@ export default function DashboardPage() {
                 }
             />
             <SeasonBanner />
+            <CourseCard beginner={learner.level === 'A1'} />
 
             {stats.isError ? (
                 <Card>

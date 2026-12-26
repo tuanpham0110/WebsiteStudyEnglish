@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, Lightbulb, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { ButtonLink } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
 import { SpeakButton } from '@/components/common/SpeakButton';
@@ -36,11 +36,7 @@ export default function GrammarLessonPage() {
             <ButtonLink to="/app/grammar" variant="ghost" size="sm">
                 <ArrowLeft className="h-4 w-4" aria-hidden /> Ngữ pháp
             </ButtonLink>
-            <div>
-                <Badge tone="primary">{lesson.level}</Badge>
-                <h1 className="mt-2 text-2xl font-semibold tracking-tight">{lesson.title_vi}</h1>
-                <p className="text-muted">{lesson.title}</p>
-            </div>
+            <PageHeader badges={<Badge tone="primary">{lesson.level}</Badge>} title={lesson.title_vi ?? lesson.title} description={lesson.title_vi ? lesson.title : undefined} />
 
             <Card>
                 <CardHeader

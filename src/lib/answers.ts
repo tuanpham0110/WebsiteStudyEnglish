@@ -44,11 +44,14 @@ export function gradeExercise(exercise: ExerciseRow, response: ExerciseResponse)
     }
 }
 
+/** Word-order answers are stored bare: add the capital letter and the final "." or "?". */
+export function punctuate(sentence: string): string {
+    const question = /^(what|where|when is|when are|when do|when does|when did|who|whose|why|which|how|am|is|are|was|were|do|does|did|can|could|will|would|should|have you|have they|excuse me where)\b/i.test(sentence);
+    return sentence.charAt(0).toUpperCase() + sentence.slice(1) + (/[.?!]$/.test(sentence) ? '' : question ? '?' : '.');
+}
+
 export function correctAnswerText(exercise: ExerciseRow): string {
     if (exercise.answer.index !== undefined) return exercise.data.options?.[exercise.answer.index] ?? '';
-    if (exercise.answer.sentence) {
-        const s = exercise.answer.sentence;
-        return s.charAt(0).toUpperCase() + s.slice(1) + '.';
-    }
+    if (exercise.answer.sentence) return punctuate(exercise.answer.sentence);
     return exercise.answer.accepted?.[0] ?? '';
 }

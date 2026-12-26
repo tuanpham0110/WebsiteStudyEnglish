@@ -18,6 +18,7 @@ type Item = { id: string; to: string; label: string; hint?: string; keywords?: s
 /** English names, so "grammar" finds "Ngữ pháp". */
 const KEYWORDS: Record<string, string> = {
     '/app': 'dashboard home trang chủ',
+    '/app/course': 'course beginner khóa học người mới bắt đầu mất gốc',
     '/app/today': 'today daily lesson',
     '/app/chat': 'chat tutor trò chuyện',
     '/app/speaking': 'speaking voice',
@@ -47,6 +48,7 @@ const PAGES: Item[] = [
     ...NAV_SECTIONS.flatMap((s) => s.items).map((i) => ({ id: i.to, to: i.to, label: i.label, icon: i.icon, keywords: KEYWORDS[i.to] })),
     { id: 'review', to: '/app/vocabulary?tab=review', label: 'Ôn từ đến hạn', icon: BookA, keywords: 'review flashcard ôn tập' },
     { id: 'typing', to: '/app/vocabulary?tab=typing', label: 'Luyện gõ từ', icon: Keyboard, keywords: 'typing spelling chính tả' },
+    { id: 'irregular', to: '/app/grammar/irregular-verbs', label: 'Động từ bất quy tắc', icon: SpellCheck, keywords: 'irregular verbs v2 v3 quá khứ' },
     { id: 'quiz', to: '/app/vocabulary?tab=quiz', label: 'Quiz từ vựng', icon: BookA, keywords: 'quiz trắc nghiệm' },
     { id: TET_ITEM.to, to: TET_ITEM.to, label: TET_ITEM.label, icon: TET_ITEM.icon, keywords: 'tet lunar new year lì xì thiệp' },
 ];
