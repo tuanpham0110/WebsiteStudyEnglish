@@ -87,7 +87,7 @@ export default function VocabularyPage() {
     const catalog = useCatalogPages({ level: level || undefined, topic: topic || undefined, search: query });
     const words = useMemo(() => catalog.data?.pages.flatMap((p) => p.words) ?? [], [catalog.data]);
     const total = catalog.data?.pages[0]?.total ?? words.length;
-    const levelCatalog = useCatalog({ level: learner.level });
+    const levelCatalog = useCatalog({ level: learner.level }, tab === 'quiz' || tab === 'typing');
     const tracked = useTrackedWords();
     const m = useVocabMutations();
     const trackedMap = useMemo(() => new Map((tracked.data ?? []).map((t) => [t.vocabulary_id, t])), [tracked.data]);

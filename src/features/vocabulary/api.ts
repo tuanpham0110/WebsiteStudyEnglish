@@ -40,6 +40,17 @@ const VOCAB_COLUMNS = 'id, owner_id, word, part_of_speech, ipa, meaning_vi, defi
 const TRACKED_COLUMNS = `vocabulary_id, status, is_favorite, ease_factor, interval_days, repetitions, lapses, due_at, last_reviewed_at, created_at, fsrs_card, vocabulary(${VOCAB_COLUMNS})`;
 
 export const TOPIC_LABEL: Record<string, string> = {
+    basics: 'Từ nền tảng',
+    numbers_time: 'Số & thời gian',
+    people: 'Gia đình & con người',
+    home: 'Nhà cửa',
+    actions: 'Hành động',
+    describing: 'Miêu tả',
+    body: 'Cơ thể',
+    clothes: 'Quần áo',
+    places: 'Địa điểm',
+    nature: 'Thiên nhiên',
+    leisure: 'Giải trí',
     daily_life: 'Đời sống',
     food: 'Ẩm thực',
     travel: 'Du lịch',
@@ -85,12 +96,13 @@ function catalogQuery(filters: CatalogFilters, withCount = false) {
     return query;
 }
 
-/** Up to 1000 catalog words: a pool for quiz distractors, not a full listing. */
-export function useCatalog(filters: CatalogFilters) {
+/** Up to 300 catalog words: a pool for quiz distractors, not a full listing. */
+export function useCatalog(filters: CatalogFilters, enabled = true) {
     return useQuery({
         queryKey: ['vocab-catalog', filters],
-        staleTime: 5 * 60_000,
-        queryFn: async () => unwrap(await catalogQuery(filters).limit(1000)) as VocabWord[],
+        enabled,
+        staleTime: 30 * 60_000,
+        queryFn: async () => unwrap(await catalogQuery(filters).limit(300)) as VocabWord[],
     });
 }
 
@@ -133,6 +145,8 @@ export function useTrackedWords() {
     return useQuery({
         queryKey: ['vocab-tracked', user?.id],
         enabled: Boolean(user),
+        // Saving, removing or reviewing a word refreshes this list; moving between pages does not have to.
+        staleTime: 60_000,
         // Every saved word: due counts and the review queue are wrong if any is missing.
         queryFn: async () =>
             normalizeTracked(

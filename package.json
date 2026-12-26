@@ -17,6 +17,7 @@
         "test:server": "vitest run --project server",
         "test:web": "vitest run --project web",
         "gen:seed": "node scripts/generate-seed.mjs",
+        "content:load": "node scripts/load-content.mjs",
         "test:rls:remote": "node scripts/rls-smoke.mjs",
         "deploy": "npm run build && wrangler pages deploy dist --project-name englishai-pdt",
         "test:e2e": "playwright test",

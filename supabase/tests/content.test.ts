@@ -10,13 +10,13 @@ describe('content administration RLS', () => {
     it('loads the expanded learning catalog from migrations', async () => {
         const lessonCounts = await db.query<{kind: string; count: string}>(`select kind, count(*)::text as count from public.lessons group by kind`);
         expect(Object.fromEntries(lessonCounts.rows.map(({kind, count}) => [kind, Number(count)]))).toMatchObject({
-            grammar: 13,
+            grammar: 43,
             reading: 9,
             listening: 9,
             pronunciation: 7,
         });
         const vocabularyCount = await db.query<{count: string}>(`select count(*)::text as count from public.vocabulary`);
-        expect(Number(vocabularyCount.rows[0].count)).toBe(246);
+        expect(Number(vocabularyCount.rows[0].count)).toBe(929);
         const dictionarySearch = await db.query<{word: string}>(
             `select word from public.vocabulary
              where owner_id is null and (
