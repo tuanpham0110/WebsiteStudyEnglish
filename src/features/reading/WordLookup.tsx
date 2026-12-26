@@ -11,23 +11,42 @@ import { assist } from '@/features/chat/api';
 import { useVocabMutations, type VocabWord } from '@/features/vocabulary/api';
 import { useAppConfig, useLearnerContext } from '@/hooks/useUserData';
 
-/** Candidate base forms for a clicked word (simple suffix rules, no NLP library). */
+/**
+ * Candidate base forms for a clicked word, most likely first (simple suffix rules,
+ * no NLP library): "used" is "use" before "us", "running" is "run".
+ */
 export function lemmaCandidates(raw: string): string[] {
-    const w = raw.toLowerCase().replace(/[’']s$/, '').replace(/[^a-z'-]/g, '');
+    const w = raw.toLowerCase().replace(/’/g, "'").replace(/'s$/, '').replace(/[^a-z'-]/g, '');
     const out = new Set([w]);
+    /** "runn" → "run"; "" when the stem does not end in a doubled consonant. */
+    const undouble = (stem: string) => (/([bdgklmnprt])\1$/.test(stem) ? stem.slice(0, -1) : '');
     if (w.endsWith('ies')) out.add(w.slice(0, -3) + 'y');
     if (w.endsWith('es')) out.add(w.slice(0, -2));
     if (w.endsWith('s')) out.add(w.slice(0, -1));
     if (w.endsWith('ied')) out.add(w.slice(0, -3) + 'y');
     if (w.endsWith('ed')) {
-        out.add(w.slice(0, -2));
         out.add(w.slice(0, -1));
+        out.add(undouble(w.slice(0, -2)));
+        out.add(w.slice(0, -2));
     }
     if (w.endsWith('ing')) {
-        out.add(w.slice(0, -3));
-        out.add(w.slice(0, -3) + 'e');
+        const stem = w.slice(0, -3);
+        // "being" → be, but "making" → make and "hoping" → hope (not hop).
+        if (stem.length <= 2) out.add(stem);
+        out.add(stem + 'e');
+        out.add(undouble(stem));
+        out.add(stem);
     }
     return [...out].filter((x) => x.length > 1);
+}
+
+/** The entry for the most likely base form (the database returns matches in any order). */
+export function pickEntry<W extends { word: string }>(rows: W[], candidates: string[]): W | null {
+    const rank = (row: W) => {
+        const i = candidates.indexOf(row.word.toLowerCase());
+        return i === -1 ? candidates.length : i;
+    };
+    return rows.length ? rows.reduce((best, row) => (rank(row) < rank(best) ? row : best)) : null;
 }
 
 export function WordLookup({ word, context, onClose }: { word: string; context: string; onClose: () => void }) {
@@ -41,10 +60,12 @@ export function WordLookup({ word, context, onClose }: { word: string; context: 
         queryKey: ['lookup', word.toLowerCase()],
         queryFn: async () => {
             const candidates = lemmaCandidates(word);
+            // Names such as "Monday" are stored capitalised.
+            const names = candidates.map((c) => c.charAt(0).toUpperCase() + c.slice(1));
             const rows = unwrap(
-                await db().from('vocabulary').select('id, owner_id, word, part_of_speech, ipa, meaning_vi, definition_en, example_en, example_vi, level, topic').in('word', candidates).limit(5),
+                await db().from('vocabulary').select('id, owner_id, word, part_of_speech, ipa, meaning_vi, definition_en, example_en, example_vi, level, topic').in('word', [...candidates, ...names]).limit(20),
             ) as VocabWord[];
-            return rows[0] ?? null;
+            return pickEntry(rows, candidates);
         },
     });
 
@@ -62,16 +83,18 @@ export function WordLookup({ word, context, onClose }: { word: string; context: 
 
     const entry = local.data;
     const save = () => {
-        const payload = entry
-            ? { word: entry.word, meaningVi: entry.meaning_vi, example: entry.example_en ?? undefined }
-            : ai
-                ? { word: ai.word, meaningVi: ai.meaningVi, example: ai.example, ipa: ai.ipa, partOfSpeech: ai.partOfSpeech, definitionEn: ai.definitionEn }
-                : null;
-        if (!payload) return;
-        vocab.saveFromText.mutate(payload, {
-            onSuccess: () => toast.success(`Đã lưu “${payload.word}” vào sổ từ.`),
-            onError: (e) => toast.error(errorMessage(e)),
+        const saved = (word: string) => ({
+            onSuccess: () => void toast.success(`Đã lưu “${word}” vào sổ từ.`),
+            onError: (e: Error) => void toast.error(errorMessage(e)),
         });
+        // Save the very entry on screen: a search by spelling could return another meaning.
+        if (entry) vocab.track.mutate(entry.id, saved(entry.word));
+        else if (ai) {
+            vocab.saveFromText.mutate(
+                { word: ai.word, meaningVi: ai.meaningVi, example: ai.example, ipa: ai.ipa, partOfSpeech: ai.partOfSpeech, definitionEn: ai.definitionEn },
+                saved(ai.word),
+            );
+        }
     };
 
     return (
@@ -118,7 +141,7 @@ export function WordLookup({ word, context, onClose }: { word: string; context: 
                 </div>
             )}
             {(entry || ai) && (
-                <Button size="sm" variant="outline" className="mt-3" onClick={save} loading={vocab.saveFromText.isPending}>
+                <Button size="sm" variant="outline" className="mt-3" onClick={save} loading={vocab.saveFromText.isPending || vocab.track.isPending}>
                     <BookmarkPlus className="h-3.5 w-3.5" aria-hidden /> Lưu vào sổ từ
                 </Button>
             )}
