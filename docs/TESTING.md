@@ -95,3 +95,8 @@ Sau khi deploy (đánh dấu khi đã làm):
 - [ ] Từ `mastered` đến hạn vẫn hiện trong hàng đợi và thống kê Dashboard.
 - [ ] Với loa ngoài, bật tùy chọn tương ứng; chờ AI nói xong rồi trả lời. Với tai nghe, tắt tùy chọn để ngắt lời AI.
 - [ ] Health check khi DB không truy cập được trả 503; tự khôi phục project trên dashboard nếu Supabase đã pause.
+
+**Bổ sung 26/12/2026**
+- [ ] Giao diện: mỗi trang có khung tiêu đề trang trí, chữ không nằm trên hoa văn (máy tính và điện thoại, sáng và tối; Tết, Giáng sinh, tắt trang trí). Bật "giảm chuyển động" của hệ điều hành → hiệu ứng dừng.
+- [ ] Lộ trình từ số 0: học bài 1 trên thiết bị có loa; câu nghe phát đúng, cố ý trả lời sai → câu đó quay lại, điểm chỉ tính lần đầu; xong bài thì từ có trong Sổ từ.
+- [ ] Động từ bất quy tắc: lọc theo nhóm, luyện 10 câu, kết quả lưu vào Tiến độ.

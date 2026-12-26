@@ -178,6 +178,15 @@ Rồi trên điện thoại và máy tính: đăng ký → onboarding → chat �
 
 ## Cập nhật sau này
 
+### Nội dung cho người mới và chia lượt AI công bằng (26/12/2026)
+
+Hai migration mới, chạy theo thứ tự nào cũng được:
+
+1. `supabase/migrations/20261226000001_beginner_content.sql`: thêm 683 từ, 30 bài ngữ pháp, 144 bài tập. Chỉ thêm dòng còn thiếu, giữ nguyên nội dung đã sửa trong CMS. Có thể thay bằng `npm run content:load` (xem trước) rồi `npm run content:load -- --write`. Nên nạp **trước** khi deploy, vì trang chủ có nêu số lượng nội dung.
+2. `supabase/migrations/20261226000002_fair_ai_share.sql`: khi hệ thống đã dùng từ 70% lượt AI trong ngày, người đã dùng nhiều hơn 12 lượt (Pro: 40) phải chờ đến hôm sau, để phần còn lại cho người khác. Phải chạy trong SQL Editor. API cũ và mới đều chạy được trước hoặc sau migration này.
+
+Lộ trình từ số 0 không cần migration: bài học nằm trong frontend. Nếu chưa nạp nội dung, bài vẫn học được nhưng từ không được thêm vào sổ từ.
+
 ### Ôn từ vựng nguyên tử (06/12/2026)
 
 **Bắt buộc:** chạy `supabase/migrations/20261206000001_atomic_vocabulary_review.sql` trong SQL Editor **trước khi** deploy frontend mới. Frontend mới lưu mỗi lượt ôn bằng RPC `review_vocabulary`; nếu deploy trước khi có RPC này thì nút chấm điểm ở tab Ôn tập và Quiz sẽ báo lỗi. Migration chỉ thêm một hàm (`security invoker`, RLS và quyền theo cột giữ nguyên), không đổi bảng hay dữ liệu, nên frontend cũ vẫn chạy bình thường sau khi áp dụng.

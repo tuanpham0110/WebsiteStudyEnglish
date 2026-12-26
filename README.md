@@ -30,6 +30,8 @@ Chi phí khởi đầu có thể là **0 đ** với gói miễn phí của Cloud
 | Bài học hôm nay (~10 phút: từ đến hạn, lỗi cũ, ngữ pháp, chủ đề nói) | Hoạt động | Ghép theo quy tắc từ dữ liệu của người học, không gọi AI; tiến độ trong ngày lưu trên thiết bị |
 | Giao diện theo mùa (Tết Nguyên đán, Giáng sinh) | Hoạt động | Tự đổi theo ngày, hoặc chọn tay/tắt ở nút trang trí và trong Cài đặt. Bảng ngày Tết có đến 2035 (`src/lib/season.ts`) |
 | Góc Tết (hái lộc mỗi ngày, từ vựng, thiệp PNG, đố vui, nhập vai) | Hoạt động | Nội dung tĩnh, không gọi AI (trừ nhập vai); lộc đã hái lưu trên thiết bị |
+| Lộ trình từ số 0 (24 bài cho người mới) | Hoạt động | Nội dung nằm trong app (`src/features/course/course.json`), không gọi AI; câu sai lặp lại đến khi đúng, từ của bài vào sổ từ để ôn |
+| Kho nội dung: 929 từ, 43 bài ngữ pháp, 94 động từ bất quy tắc | Hoạt động | Do AI soạn, chưa có giáo viên thẩm định; cần nạp vào DB bằng `npm run content:load` hoặc migration |
 | Tìm nhanh Ctrl/⌘+K, luyện gõ từ | Hoạt động | Tìm trang, bài học, tình huống, từ vựng; gõ từ đến hạn sẽ cập nhật lịch ôn FSRS |
 
 **Chỉ dùng Gemini miễn phí:** tạo API key trong project Google Cloud **không liên kết billing** để vượt hạn mức chỉ bị từ chối (HTTP 429), không bị tính tiền — làm theo [DEPLOYMENT §4.2](docs/DEPLOYMENT.md#42-gemini-chỉ-dùng-gói-miễn-phí-không-phát-sinh-phí).
@@ -61,6 +63,7 @@ Không có Supabase vẫn mở được trang giới thiệu; các trang cần �
 | `npm run smoke:gemini` | Kiểm tra Gemini thật (text, JSON, ephemeral token, phiên Live) |
 | `npm run test:rls:remote` | Kiểm tra RLS với 2 tài khoản thật trên Supabase của bạn |
 | `npm run gen:seed` | Sinh lại migration nội dung từ `content/*.mjs` |
+| `npm run content:load` | Xem nội dung nào còn thiếu trên DB thật; thêm `-- --write` để nạp (chỉ thêm, không sửa/xóa) |
 | `npm run db:types` | Sinh lại `shared/database.types.ts` từ migrations — chạy sau mỗi migration mới (test DB báo lỗi nếu file cũ) |
 | `npm run gen:vapid` | Sinh khóa VAPID + `CRON_SECRET` cho nhắc học |
 | `npm run deploy:proxy` | Deploy Worker proxy Gemini (trước khi deploy Pages) |
