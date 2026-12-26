@@ -4,6 +4,7 @@ import {
     BookOpenText,
     CalendarCheck,
     Drama,
+    Flower2,
     Headphones,
     LayoutDashboard,
     MessageSquareText,
@@ -56,6 +57,9 @@ export const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
         ],
     },
 ];
+
+/** Shown first while the Tết theme is on. */
+export const TET_ITEM: NavItem = { to: '/app/tet', label: 'Góc Tết', icon: Flower2 };
 
 export const ADMIN_ITEM: NavItem = { to: '/app/admin', label: 'Quản trị', icon: Shield };
 

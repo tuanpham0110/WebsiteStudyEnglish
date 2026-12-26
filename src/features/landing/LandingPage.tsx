@@ -16,12 +16,15 @@ import {
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/feedback';
-import { GiftIcon, HangingOrnaments, PineIcon, TwinkleStars } from '@/components/decor/Festive';
+import { GiftIcon, HangingOrnaments, SeasonIcon, TwinkleStars } from '@/components/decor/Festive';
+import { EnvelopeIcon } from '@/components/decor/TetArt';
+import { SEASON_COPY } from '@/lib/season';
+import { useFestive } from '@/providers/FestiveProvider';
 
 const SKILLS = [
     { icon: MessageSquareText, title: 'AI Chat', text: '7 chế độ: bạn trò chuyện, gia sư, ngữ pháp, từ vựng, phỏng vấn, du lịch, công việc. Sửa lỗi, dịch, giải thích từ.' },
     { icon: Mic, title: 'Luyện nói realtime', text: 'Nói chuyện bằng giọng nói hai chiều với AI, có bản ghi và báo cáo sau buổi học.' },
-    { icon: Drama, title: 'Nhập vai', text: '10 tình huống: nhà hàng, sân bay, khách sạn, phỏng vấn, họp nhóm, thuyết trình…' },
+    { icon: Drama, title: 'Nhập vai', text: '11 tình huống: nhà hàng, sân bay, khách sạn, phỏng vấn, họp nhóm, đưa bạn về ăn Tết…' },
     { icon: BookA, title: 'Từ vựng', text: 'Flashcard, sổ từ cá nhân, ôn tập ngắt quãng (spaced repetition) và quiz.' },
     { icon: SpellCheck, title: 'Ngữ pháp', text: 'Giải thích song ngữ, ví dụ đúng/sai, trắc nghiệm, điền từ, sắp xếp câu, sửa lỗi.' },
     { icon: Headphones, title: 'Nghe', text: 'Hội thoại theo cấp độ, chỉnh tốc độ, bật/tắt transcript, nghe chính tả.' },
@@ -95,15 +98,16 @@ function DemoChat() {
 }
 
 export default function LandingPage() {
+    const { season } = useFestive();
     return (
         <div>
             {/* Hero */}
             <section className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-24 pb-14 sm:px-6 md:pt-28 md:pb-20 lg:grid-cols-2">
                 <HangingOrnaments />
-                <TwinkleStars />
+                {season !== 'none' && <TwinkleStars />}
                 <div className="relative">
                     <Badge tone="pine" className="mb-4 gap-1.5 px-2.5 py-1">
-                        <PineIcon className="h-4 w-4" /> Mùa Giáng sinh · Học tiếng Anh cùng AI
+                        <SeasonIcon className="h-4 w-4" /> {SEASON_COPY[season].badge}
                     </Badge>
                     <h1 className="text-4xl leading-tight font-bold tracking-[-0.02em] text-fg sm:text-5xl">
                         Nói tiếng Anh tự tin hơn, mỗi ngày một chút.
@@ -129,7 +133,8 @@ export default function LandingPage() {
                     </ul>
                 </div>
                 <div className="relative">
-                    <GiftIcon className="festive-bounce absolute -top-5 -left-4 z-10 hidden h-10 w-10 text-primary sm:block" />
+                    {season === 'christmas' && <GiftIcon className="festive-bounce absolute -top-5 -left-4 z-10 hidden h-10 w-10 text-primary sm:block" />}
+                    {season === 'tet' && <EnvelopeIcon className="festive-bounce absolute -top-7 -left-5 z-10 hidden h-14 w-10 sm:block" />}
                     <DemoChat />
                 </div>
             </section>
@@ -223,7 +228,7 @@ export default function LandingPage() {
             <section className="px-4 pb-20 sm:px-6">
                 <div className="relative mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 overflow-hidden rounded-xl bg-primary px-6 py-10 text-primary-fg sm:flex-row sm:items-center sm:px-10">
                     <svg aria-hidden viewBox="0 0 120 120" className="pointer-events-none absolute -right-6 -bottom-8 h-40 w-40 opacity-15" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
-                        <path d="M60 10v100M16.7 35l86.6 50M16.7 85l86.6-50M60 10l-9 9m9-9 9 9M60 110l-9-9m9 9 9-9M16.7 35l12.3 3.3M16.7 35l3.3 12.3M103.3 85 91 81.7m12.3 3.3L100 72.7M16.7 85 20 72.7M16.7 85l12.3-3.3M103.3 35 100 47.3m3.3-12.3L91 38.3" />
+                        {season === 'tet' ? <path d="M60 60C40 48 42 18 60 12C78 18 80 48 60 60C43 43 15 52 15 71C27 86 54 78 60 60C48 78 38 104 54 112C73 108 72 80 60 60C66 78 93 86 105 71C105 52 77 43 60 60Z" /> : <path d="M60 10v100M16.7 35l86.6 50M16.7 85l86.6-50M60 10l-9 9m9-9 9 9M60 110l-9-9m9 9 9-9M16.7 35l12.3 3.3M16.7 35l3.3 12.3M103.3 85 91 81.7m12.3 3.3L100 72.7M16.7 85 20 72.7M16.7 85l12.3-3.3M103.3 35 100 47.3m3.3-12.3L91 38.3" />}
                     </svg>
                     <div className="relative">
                         <h2 className="text-2xl font-semibold">Sẵn sàng cho buổi học đầu tiên?</h2>

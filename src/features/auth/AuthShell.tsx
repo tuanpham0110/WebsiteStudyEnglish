@@ -3,8 +3,12 @@ import { Link } from 'react-router';
 import { BookA, MessageSquareText, Mic } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
-import { ChristmasLights, FestiveMenu, Garland, HangingOrnaments } from '@/components/decor/Festive';
+import { FestiveMenu, Garland, HangingOrnaments, SeasonLights } from '@/components/decor/Festive';
+import { TetScene } from '@/components/decor/TetScene';
 import { WinterScene } from '@/components/decor/WinterScene';
+import { SEASON_COPY } from '@/lib/season';
+import { useFestive } from '@/providers/FestiveProvider';
+import { cn } from '@/lib/cn';
 import { ConfigMissing } from '@/components/layout/ConfigMissing';
 import { isSupabaseConfigured } from '@/lib/env';
 
@@ -14,20 +18,30 @@ const PERKS = [
     { icon: BookA, text: 'Ôn từ vựng đúng lúc sắp quên với thuật toán FSRS.' },
 ];
 
-/** Shared frame for sign-in, sign-up and password pages: illustrated winter night + form. */
+/** The illustration of the season, or a plain gradient out of season. */
+function Scene({ className, compact }: { className?: string; compact?: boolean }) {
+    const { season } = useFestive();
+    if (season === 'tet') return <TetScene className={className} compact={compact} />;
+    if (season === 'christmas') return <WinterScene className={className} compact={compact} />;
+    return <div aria-hidden className={cn('bg-gradient-to-br from-red-950 via-red-900 to-emerald-950', className)} />;
+}
+
+/** Shared frame for sign-in, sign-up and password pages: seasonal illustration + form. */
 export function AuthShell({ title, description, children, footer }: { title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode }) {
+    const { season } = useFestive();
+    const copy = SEASON_COPY[season];
     return (
         <div className="relative min-h-dvh lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
             {/* Illustrated panel (desktop) */}
             <aside className="sticky top-0 hidden h-dvh overflow-hidden lg:block">
-                <WinterScene className="absolute inset-0" />
+                <Scene className="absolute inset-0" />
                 <div className="relative z-10 flex h-full flex-col p-10 text-white [text-shadow:0_1px_12px_rgb(10_15_38/0.65)]">
                     <Logo tone="light" />
                     <div className="mt-14 max-w-md">
                         <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide uppercase ring-1 ring-white/25 backdrop-blur-sm">
-                            Mùa Giáng sinh · Học tiếng Anh cùng AI
+                            {copy.badge}
                         </p>
-                        <h2 className="mt-4 text-[34px] leading-tight font-bold tracking-[-0.02em]">Giáng sinh này, nói tiếng Anh tự tin hơn.</h2>
+                        <h2 className="mt-4 text-[34px] leading-tight font-bold tracking-[-0.02em]">{copy.headline}.</h2>
                         <ul className="mt-6 space-y-3">
                             {PERKS.map(({ icon: Icon, text }) => (
                                 <li key={text} className="flex items-start gap-3 text-[15px]">
@@ -50,12 +64,12 @@ export function AuthShell({ title, description, children, footer }: { title: str
                         <ThemeToggle />
                     </div>
                 </header>
-                <ChristmasLights />
+                <SeasonLights />
                 {/* Illustrated banner (mobile) */}
                 <div className="relative lg:hidden">
-                    <WinterScene compact className="h-60 sm:h-72" />
+                    <Scene compact className={season === 'none' ? 'h-32' : 'h-60 sm:h-72'} />
                     <p className="absolute inset-x-4 top-4 mx-auto w-fit rounded-full bg-slate-950/60 px-4 py-1.5 text-center text-sm font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm">
-                        Giáng sinh này, nói tiếng Anh tự tin hơn
+                        {copy.headline}
                     </p>
                 </div>
                 <main id="main" className="relative flex flex-1 items-start justify-center px-4 pb-16 lg:items-center lg:pt-0">
@@ -67,7 +81,7 @@ export function AuthShell({ title, description, children, footer }: { title: str
                     ) : (
                         <div className="relative -mt-12 w-full max-w-md lg:mt-0">
                             <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card-hover">
-                                <Garland />
+                                {season !== 'none' && <Garland />}
                                 <div className="p-6 sm:p-8">
                                     <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em]">{title}</h1>
                                     {description && <p className="mt-1.5 text-sm text-muted">{description}</p>}

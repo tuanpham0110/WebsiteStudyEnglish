@@ -1,26 +1,42 @@
 import { useEffect, useRef } from 'react';
 import { useFestive } from '@/providers/FestiveProvider';
 import { SantaSleighArt } from './SantaSleighArt';
+import { SwallowArt } from './TetArt';
 
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; star: boolean };
 
-const SPARK_COLORS = ['#fbbf24', '#fde68a', '#ffffff', '#f59e0b'];
-const BURST_COLORS = ['#ffffff', '#fbbf24', '#ef4444', '#22c55e', '#bae6fd'];
+const COMPANIONS = {
+    christmas: {
+        Art: SantaSleighArt,
+        size: { small: { w: 120, h: 45 }, large: { w: 180, h: 68 } },
+        sparks: ['#fbbf24', '#fde68a', '#ffffff', '#f59e0b'],
+        burst: { count: 16, speed: 1.6, colors: ['#ffffff', '#fbbf24', '#ef4444', '#22c55e', '#bae6fd'] },
+    },
+    tet: {
+        Art: SwallowArt,
+        size: { small: { w: 84, h: 44 }, large: { w: 124, h: 66 } },
+        sparks: ['#f9a8c4', '#fcd34d', '#fb7185', '#fde68a'],
+        // A small firework per click.
+        burst: { count: 26, speed: 2.4, colors: ['#ffd257', '#ff5a5f', '#ff8fb3', '#8ee6c4', '#fff3c4'] },
+    },
+};
 
 /**
- * Santa's sleigh flies after the mouse (or to where you tap on touch screens),
- * leaving a trail of gold sparkles; clicks burst into snow and stars. When the pointer
+ * Santa's sleigh (Christmas) or a swallow, messenger of spring (Tết), flies after the mouse (or to where you tap on touch screens),
+ * leaving a trail of gold sparkles; clicks burst into stars or a firework. When the pointer
  * rests it flies off-screen (never parks over content) and makes an occasional
  * fly-by. Never intercepts input
  * (pointer-events: none) and the loop sleeps when nothing moves or the tab is hidden.
  */
-export function SantaFollower() {
-    const { santa } = useFestive();
+export function SeasonCompanion() {
+    const { santa, season } = useFestive();
+    const enabled = santa && season !== 'none';
+    const companion = COMPANIONS[season === 'tet' ? 'tet' : 'christmas'];
     const sleighRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
-        if (!santa) return;
+        if (!enabled) return;
         const sleigh = sleighRef.current;
         const canvas = canvasRef.current;
         const ctx = canvas?.getContext('2d');
@@ -28,7 +44,7 @@ export function SantaFollower() {
 
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         const small = () => window.innerWidth < 640;
-        const size = () => (small() ? { w: 120, h: 45 } : { w: 180, h: 68 });
+        const size = () => (small() ? companion.size.small : companion.size.large);
         let { w, h } = size();
         const offscreen = (side: number) => (side >= 0 ? window.innerWidth + 40 : -w - 40);
 
@@ -71,9 +87,9 @@ export function SantaFollower() {
         };
 
         const burst = (x: number, y: number) => {
-            for (let i = 0; i < 16; i++) {
-                const angle = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
-                const speed = 1.6 + Math.random() * 2.4;
+            for (let i = 0; i < companion.burst.count; i++) {
+                const angle = (Math.PI * 2 * i) / companion.burst.count + Math.random() * 0.3;
+                const speed = companion.burst.speed + Math.random() * 2.4;
                 particles.push({
                     x,
                     y,
@@ -82,7 +98,7 @@ export function SantaFollower() {
                     life: 0,
                     max: 38 + Math.random() * 22,
                     size: 2 + Math.random() * 2.4,
-                    color: BURST_COLORS[i % BURST_COLORS.length],
+                    color: companion.burst.colors[i % companion.burst.colors.length],
                     star: i % 2 === 0,
                 });
             }
@@ -136,7 +152,7 @@ export function SantaFollower() {
                         life: 0,
                         max: 30 + Math.random() * 25,
                         size: 1.2 + Math.random() * 1.8,
-                        color: SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)],
+                        color: companion.sparks[Math.floor(Math.random() * companion.sparks.length)],
                         star: Math.random() < 0.55,
                     });
                 }
@@ -229,15 +245,16 @@ export function SantaFollower() {
             window.removeEventListener('pointerdown', onDown);
             document.removeEventListener('visibilitychange', onVisibility);
         };
-    }, [santa]);
+    }, [enabled, companion]);
 
-    if (!santa) return null;
+    if (!enabled) return null;
+    const Art = companion.Art;
     return (
-        <div aria-hidden data-testid="santa-layer" className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
+        <div aria-hidden data-testid="companion-layer" className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
             <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-            <div ref={sleighRef} data-testid="santa-sleigh" className="absolute top-0 left-0 will-change-transform" style={{ transformOrigin: '50% 50%' }}>
+            <div ref={sleighRef} data-testid="companion" className="absolute top-0 left-0 will-change-transform" style={{ transformOrigin: '50% 50%' }}>
                 <div className="santa-bob drop-shadow-[0_6px_10px_rgb(0_0_0/0.18)]">
-                    <SantaSleighArt className="h-auto w-full" />
+                    <Art className="h-auto w-full" />
                 </div>
             </div>
         </div>

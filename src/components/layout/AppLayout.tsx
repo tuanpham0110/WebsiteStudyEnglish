@@ -10,10 +10,13 @@ import { hasStoredTheme, useTheme } from '@/providers/ThemeProvider';
 import { useDashboardStats } from '@/features/dashboard/useDashboard';
 import { Button } from '@/components/ui/button';
 import { FullPageSpinner } from '@/components/ui/feedback';
-import { ChristmasLights, FestiveMenu, PineIcon } from '@/components/decor/Festive';
+import { FestiveMenu, SeasonIcon, SeasonLights } from '@/components/decor/Festive';
+import { Blossom, VillageHouse } from '@/components/decor/TetArt';
+import { SEASON_COPY } from '@/lib/season';
+import { useFestive } from '@/providers/FestiveProvider';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
-import { ADMIN_ITEM, MOBILE_TABS, NAV_SECTIONS, type NavItem } from './nav';
+import { ADMIN_ITEM, MOBILE_TABS, NAV_SECTIONS, TET_ITEM, type NavItem } from './nav';
 
 function NavEntry({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
     const Icon = item.icon;
@@ -56,6 +59,7 @@ function Avatar({ size = 'md' }: { size?: 'sm' | 'md' }) {
 function NavContent({ onNavigate }: { onNavigate?: () => void }) {
     const profile = useProfile();
     const { signOut, user } = useAuth();
+    const { season } = useFestive();
     return (
         <div className="flex h-full flex-col">
             <nav aria-label="Điều hướng chính" className="scrollbar-thin flex-1 space-y-6 overflow-y-auto px-3 py-4">
@@ -66,6 +70,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
                             {section.items.map((item) => (
                                 <NavEntry key={item.to} item={item} onNavigate={onNavigate} />
                             ))}
+                            {section.title === 'Học với AI' && season === 'tet' && <NavEntry item={TET_ITEM} onNavigate={onNavigate} />}
                             {section.title === 'Cá nhân' && profile.data?.role === 'admin' && <NavEntry item={ADMIN_ITEM} onNavigate={onNavigate} />}
                         </div>
                     </div>
@@ -88,8 +93,27 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
     );
 }
 
-/** Small snowy village at the foot of the sidebar (decorative). */
+/** Small village at the foot of the sidebar, snowy or in blossom (decorative). */
 function SidebarVillage() {
+    const { season } = useFestive();
+    if (season === 'none') return null;
+    if (season === 'tet') {
+        return (
+            <svg viewBox="0 0 256 64" className="block h-16 w-full shrink-0" aria-hidden preserveAspectRatio="xMidYMax slice">
+                <path d="M0 40 Q64 22 128 36 T256 30 V64 H0 Z" style={{ fill: 'var(--bd-hill-back)' }} />
+                {([[34, 46, 'dao'], [208, 44, 'mai'], [232, 46, 'dao']] as const).map(([x, y, tone]) => (
+                    <g key={x} transform={`translate(${x} ${y})`}>
+                        <path d="M0 6V-14M0-6L-8-15M0-4L8-14" style={{ stroke: 'var(--bd-pine)' }} strokeWidth="2" strokeLinecap="round" />
+                        {[[0, -24], [-9, -18], [9, -18], [-3, -14], [5, -11]].map(([bx, by]) => (
+                            <Blossom key={bx} x={bx} y={by} s={0.42} tone={tone} rotate={bx * 9} />
+                        ))}
+                    </g>
+                ))}
+                <VillageHouse x={122} y={44} s={0.58} />
+                <path d="M0 52 Q90 42 170 52 T256 48 V64 H0 Z" style={{ fill: 'var(--bd-hill-front)' }} />
+            </svg>
+        );
+    }
     return (
         <svg viewBox="0 0 256 64" className="block h-16 w-full shrink-0" aria-hidden preserveAspectRatio="xMidYMax slice">
             <path d="M0 40 Q64 22 128 36 T256 30 V64 H0 Z" style={{ fill: 'var(--bd-hill-back)' }} />
@@ -153,13 +177,14 @@ function StatusChips() {
 /** Sticky desktop top bar: season greeting, status, display toggles, user. */
 function TopBar() {
     const profile = useProfile();
+    const { season } = useFestive();
     return (
         <header className="sticky top-0 z-20 hidden bg-surface/90 backdrop-blur lg:block">
             <div className="flex h-16 items-center justify-between gap-4 px-8">
                 <p className="flex min-w-0 items-center gap-2 text-sm text-muted">
-                    <PineIcon className="h-5 w-5 shrink-0" />
+                    <SeasonIcon className="h-5 w-5 shrink-0" />
                     <span className="truncate">
-                        Giáng sinh an lành{profile.data?.display_name ? `, ${profile.data.display_name}` : ''} — mỗi ngày tiến bộ một chút.
+                        {SEASON_COPY[season].greeting}{profile.data?.display_name ? `, ${profile.data.display_name}` : ''} — mỗi ngày tiến bộ một chút.
                     </span>
                 </p>
                 <div className="flex shrink-0 items-center gap-1">
@@ -172,7 +197,7 @@ function TopBar() {
                     </Link>
                 </div>
             </div>
-            <ChristmasLights />
+            <SeasonLights />
         </header>
     );
 }
@@ -240,7 +265,7 @@ export function AppLayout() {
                 <div className="flex h-16 items-center px-5">
                     <Logo to="/app" />
                 </div>
-                <ChristmasLights />
+                <SeasonLights />
                 <div className="min-h-0 flex-1">
                     <NavContent />
                 </div>
@@ -258,7 +283,7 @@ export function AppLayout() {
                         <ThemeToggle />
                     </div>
                 </div>
-                <ChristmasLights />
+                <SeasonLights />
             </header>
             <MobileDrawer open={drawer} onClose={() => setDrawer(false)} />
 

@@ -3,7 +3,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { ButtonLink } from '@/components/ui/button';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
-import { ChristmasLights, FestiveMenu } from '@/components/decor/Festive';
+import { FestiveMenu, SeasonLights } from '@/components/decor/Festive';
 
 export function PublicHeader() {
     const { session } = useAuth();
@@ -44,7 +44,7 @@ export function PublicHeader() {
                     )}
                 </div>
             </div>
-            <ChristmasLights />
+            <SeasonLights />
         </header>
     );
 }

@@ -1,11 +1,56 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type SVGProps } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/form';
+import { Select, Switch } from '@/components/ui/form';
 import { cn } from '@/lib/cn';
+import { SEASON_COPY, type SeasonChoice } from '@/lib/season';
 import { useFestive } from '@/providers/FestiveProvider';
+import { BlossomIcon, Envelope, Lantern } from './TetArt';
 
 /* ----------------------------------------------------------------- controls */
+
+const EFFECT_COPY = {
+    christmas: {
+        snow: { label: 'Tuyết rơi', description: 'Tuyết rơi nhẹ phía sau nội dung.' },
+        santa: { label: 'Ông già Noel bay theo', description: 'Xe tuần lộc bay theo chuột (chạm màn hình trên điện thoại), bấm để tung pháo sáng.' },
+        lights: { label: 'Đèn nháy', description: 'Dây đèn nhấp nháy dưới thanh tiêu đề.' },
+    },
+    tet: {
+        snow: { label: 'Hoa đào, hoa mai rơi', description: 'Cánh hoa bay nhẹ phía sau nội dung.' },
+        santa: { label: 'Chim én bay theo', description: 'Én báo xuân bay theo chuột (chạm màn hình trên điện thoại), bấm để bắn pháo hoa.' },
+        lights: { label: 'Dây đèn lồng', description: 'Đèn lồng đỏ dưới thanh tiêu đề.' },
+    },
+} as const;
+
+/** Season picker and effect switches, shared by the header menu and Settings. */
+export function FestiveControls() {
+    const festive = useFestive();
+    const id = useId();
+    const copy = festive.season === 'none' ? null : EFFECT_COPY[festive.season];
+    return (
+        <div className="space-y-3">
+            <div>
+                <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-fg">
+                    Trang trí theo mùa
+                </label>
+                <Select id={id} value={festive.seasonChoice} onChange={(e) => festive.setSeason(e.target.value as SeasonChoice)}>
+                    <option value="auto">Tự động theo ngày</option>
+                    <option value="tet">{SEASON_COPY.tet.label}</option>
+                    <option value="christmas">{SEASON_COPY.christmas.label}</option>
+                    <option value="none">{SEASON_COPY.none.label}</option>
+                </Select>
+            </div>
+            {copy && (['snow', 'santa', 'lights'] as const).map((effect) => <Switch key={effect} checked={festive[effect]} onChange={(v) => festive.set(effect, v)} {...copy[effect]} />)}
+        </div>
+    );
+}
+
+/** Small icon of the current season; nothing out of season. */
+export function SeasonIcon({ className }: { className?: string }) {
+    const { season } = useFestive();
+    if (season === 'none') return null;
+    return season === 'tet' ? <BlossomIcon className={className} /> : <PineIcon className={className} />;
+}
 
 /** One button that opens switches for every decorative effect (fits small headers). */
 export function FestiveMenu({ className }: { className?: string }) {
@@ -13,7 +58,7 @@ export function FestiveMenu({ className }: { className?: string }) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
     const panelId = useId();
-    const anyOn = festive.snow || festive.santa || festive.lights;
+    const anyOn = festive.season !== 'none' && (festive.snow || festive.santa || festive.lights);
 
     useEffect(() => {
         if (!open) return;
@@ -34,8 +79,8 @@ export function FestiveMenu({ className }: { className?: string }) {
             <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Hiệu ứng Giáng sinh"
-                title="Hiệu ứng Giáng sinh"
+                aria-label="Trang trí theo mùa"
+                title="Trang trí theo mùa"
                 aria-expanded={open}
                 aria-controls={panelId}
                 onClick={() => setOpen((v) => !v)}
@@ -47,22 +92,10 @@ export function FestiveMenu({ className }: { className?: string }) {
                 <div
                     id={panelId}
                     role="group"
-                    aria-label="Hiệu ứng Giáng sinh"
+                    aria-label="Trang trí theo mùa"
                     className="animate-fade-in absolute right-0 z-50 mt-2 w-72 rounded-xl border border-border bg-surface p-4 text-left shadow-card-hover"
                 >
-                    <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
-                        <PineIcon className="h-5 w-5" /> Hiệu ứng Giáng sinh
-                    </p>
-                    <div className="space-y-3">
-                        <Switch checked={festive.snow} onChange={(v) => festive.set('snow', v)} label="Tuyết rơi" description="Tuyết rơi nhẹ phía sau nội dung." />
-                        <Switch
-                            checked={festive.santa}
-                            onChange={(v) => festive.set('santa', v)}
-                            label="Ông già Noel bay theo"
-                            description="Xe tuần lộc bay theo chuột (chạm màn hình trên điện thoại), bấm để tung pháo sáng."
-                        />
-                        <Switch checked={festive.lights} onChange={(v) => festive.set('lights', v)} label="Đèn nháy" description="Dây đèn nhấp nháy dưới thanh tiêu đề." />
-                    </div>
+                    <FestiveControls />
                     <p className="mt-3 text-xs text-muted">Lưu trên thiết bị này. Các hiệu ứng không chặn thao tác bấm.</p>
                 </div>
             )}
@@ -79,10 +112,20 @@ export function Garland({ className }: { className?: string }) {
 
 const BULB_COLORS = ['#ef4444', '#fbbf24', '#22c55e', '#f8fafc', '#f97316', '#16a34a'];
 
-/** Twinkling string lights under a header; falls back to the static garland when turned off. */
-export function ChristmasLights({ className }: { className?: string }) {
-    const { lights } = useFestive();
+/** String under a header: twinkling bulbs or little red lanterns; a static garland when turned off, a plain line out of season. */
+export function SeasonLights({ className }: { className?: string }) {
+    const { lights, season } = useFestive();
+    if (season === 'none') return <div aria-hidden className={cn('h-px bg-border', className)} />;
     if (!lights) return <Garland className={className} />;
+    if (season === 'tet') {
+        return (
+            <div aria-hidden data-testid="tet-lanterns" className={cn('tet-lanterns pointer-events-none relative h-[18px] overflow-hidden', className)}>
+                {Array.from({ length: 70 }, (_, i) => (
+                    <span key={i} className={i % 2 ? 'coin' : 'mini-lantern'} style={{ left: `${i * 34 + 12}px`, animationDelay: `${-(i % 6) * 0.5}s` }} />
+                ))}
+            </div>
+        );
+    }
     return (
         <div aria-hidden data-testid="christmas-lights" className={cn('christmas-lights pointer-events-none relative h-[14px] overflow-hidden', className)}>
             {Array.from({ length: 90 }, (_, i) => (
@@ -112,8 +155,29 @@ const ORNAMENTS = [
     { left: '94%', len: 26, r: 8, color: '#166534', dur: 3.4 },
 ];
 
-/** Baubles hanging from the top edge, gently swinging. */
+/** Baubles (Christmas) or lanterns and lucky envelopes (Tết) hanging from the top edge, gently swinging. */
 export function HangingOrnaments({ className }: { className?: string }) {
+    const { season } = useFestive();
+    if (season === 'none') return null;
+    if (season === 'tet') {
+        return (
+            <div aria-hidden className={cn('pointer-events-none absolute inset-x-0 top-0 h-32 overflow-hidden', className)}>
+                {ORNAMENTS.map((o, i) => (
+                    <svg
+                        key={i}
+                        className={cn('ornament absolute top-0', o.hideSm && 'hidden sm:block')}
+                        style={{ left: o.left, animationDuration: `${o.dur}s`, animationDelay: `${-i * 0.7}s` }}
+                        width="52"
+                        height="124"
+                        viewBox="-26 0 52 124"
+                    >
+                        <path d={`M0 0V${o.len * 0.7}`} stroke="currentColor" strokeOpacity="0.4" />
+                        {i % 2 ? <Envelope y={o.len * 0.7} s={0.85} /> : <Lantern y={o.len * 0.7} s={0.95} />}
+                    </svg>
+                ))}
+            </div>
+        );
+    }
     return (
         <div aria-hidden className={cn('pointer-events-none absolute inset-x-0 top-0 h-28 overflow-hidden', className)}>
             {ORNAMENTS.map((o, i) => (

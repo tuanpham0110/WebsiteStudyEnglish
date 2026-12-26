@@ -1,3 +1,6 @@
+import { useFestive } from '@/providers/FestiveProvider';
+import { Blossom, Firework, VillageHouse } from './TetArt';
+
 /**
  * Page-wide Christmas background: colourful sky, aurora/candy glows, a repeating
  * pattern of candy canes, holly, stars, gifts and snowflakes (strongest at the
@@ -19,7 +22,53 @@ const PINES: [number, number, number][] = [
     [760, 158, 0.6], [880, 150, 0.85], [930, 160, 0.6], [1060, 152, 0.8], [1300, 150, 0.9], [1350, 160, 0.65], [1410, 154, 0.75],
 ];
 
+/** Spring trees on the Tết hills: x, y, scale, blossom colour. */
+const BLOSSOM_TREES: [number, number, number, 'dao' | 'mai'][] = [
+    [70, 172, 1, 'dao'], [240, 158, 0.8, 'mai'], [520, 158, 0.9, 'dao'], [800, 150, 0.75, 'mai'], [960, 156, 1, 'dao'], [1370, 160, 0.95, 'dao'],
+];
+const CROWN: [number, number][] = [[0, -62], [-16, -52], [16, -53], [-26, -38], [26, -40], [-8, -42], [9, -39], [-17, -26], [18, -27]];
+
+/** Village hills in spring: peach and apricot trees, tiled roofs, and fireworks at night. */
+function TetBackdrop() {
+    return (
+        <>
+            <svg viewBox="0 0 1440 420" preserveAspectRatio="xMidYMin slice" className="tet-fireworks absolute inset-x-0 top-16 h-[46vh] w-full">
+                <Firework x={150} y={150} r={70} color="#ffd257" delay={0.4} />
+                <Firework x={1290} y={120} r={82} color="#ff8fb3" delay={1.8} />
+                <Firework x={1080} y={250} r={48} color="#8ee6c4" delay={3} />
+                <Firework x={360} y={280} r={44} color="#ffb067" delay={2.5} />
+            </svg>
+            <svg viewBox="0 0 1440 240" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-0 h-[clamp(110px,22vh,230px)] w-full">
+                <path d="M0 150 Q180 96 380 136 T760 122 T1120 132 T1440 118 V240 H0 Z" style={{ fill: 'var(--bd-hill-back)' }} />
+                {BLOSSOM_TREES.map(([x, y, s, tone], i) => (
+                    <g key={i} transform={`translate(${x} ${y}) scale(${s})`}>
+                        <path d="M0 20C-3 0 3-14 0-34M0-12C-10-20-18-26-24-38M0-8C10-18 18-26 24-40" style={{ stroke: 'var(--bd-pine)' }} strokeWidth="4" fill="none" strokeLinecap="round" />
+                        {CROWN.map(([bx, by], k) => (
+                            <Blossom key={k} x={bx} y={by} s={0.72} rotate={k * 31} tone={tone} />
+                        ))}
+                    </g>
+                ))}
+                <VillageHouse x={1190} y={150} s={0.95} />
+                <VillageHouse x={378} y={152} s={0.75} />
+                <path d="M0 196 Q240 160 520 188 T1040 180 T1440 172 V240 H0 Z" style={{ fill: 'var(--bd-hill-front)' }} />
+            </svg>
+        </>
+    );
+}
+
 export function FestiveBackdrop() {
+    const { season } = useFestive();
+    if (season === 'none') return null;
+    if (season === 'tet') {
+        return (
+            <div aria-hidden data-testid="festive-backdrop" className="pointer-events-none fixed inset-0 -z-20 overflow-hidden">
+                <div className="backdrop-sky absolute inset-0" />
+                <div className="backdrop-glow absolute inset-0" />
+                <div className="backdrop-pattern absolute inset-0" />
+                <TetBackdrop />
+            </div>
+        );
+    }
     return (
         <div aria-hidden data-testid="festive-backdrop" className="pointer-events-none fixed inset-0 -z-20 overflow-hidden">
             <div className="backdrop-sky absolute inset-0" />

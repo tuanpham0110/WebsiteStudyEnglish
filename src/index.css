@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---------------------------------------------------------------------------
-   Design tokens — "modern Christmas" theme. Components use role names
+   Design tokens — red, green and gold base theme; seasons adjust it below. Components use role names
    (bg-surface, text-muted, text-primary, bg-pine-soft…) so both themes swap in
    one place. Text/background pairs are chosen for WCAG AA (≥ 4.5:1); the gold
    accent (--accent) is for icons, borders and badges only — text uses
@@ -82,6 +82,56 @@
     --chart-1: #4ade80;
     --chart-grid: #24304a;
     --snow: 255 255 255;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+    --shadow-hover: 0 4px 16px rgb(0 0 0 / 0.4);
+}
+
+/* ---------------------------------------------------------------------------
+   Tết palette: lacquer red, gold and warm paper instead of the cool greys.
+   `data-season` is set on <html> by FestiveProvider. Same AA contrast rules.
+   --------------------------------------------------------------------------- */
+:root[data-season='tet'] {
+    --background: #fdf3e3;
+    --surface: #fffdf9;
+    --surface-2: #fbf3e7;
+    --surface-3: #f3e5d2;
+    --border: #f0dfc8;
+    --border-strong: #dcc3a2;
+    --fg: #2b1916;
+    --fg-2: #4d3731;
+    --muted: #705a4f;
+    --primary: #c0161f;
+    --primary-hover: #9d0f18;
+    --primary-soft: #fdeae6;
+    --accent: #d99a06;
+    --accent-text: #935600;
+    --accent-soft: #fef3d6;
+    --ring: #c0161f;
+    --chart-1: #c0161f;
+    --chart-grid: #f0e2cd;
+    --shadow: 0 1px 2px rgb(92 40 20 / 0.07), 0 1px 3px rgb(92 40 20 / 0.09);
+    --shadow-hover: 0 2px 4px rgb(92 40 20 / 0.07), 0 8px 20px rgb(92 40 20 / 0.1);
+}
+:root.dark[data-season='tet'] {
+    --background: #1b0e12;
+    --surface: #26151a;
+    --surface-2: #311c22;
+    --surface-3: #40262d;
+    --border: #48292f;
+    --border-strong: #653c43;
+    --fg: #fcf2ea;
+    --fg-2: #e6d2c7;
+    --muted: #c0a89d;
+    --primary: #ff8a85;
+    --primary-hover: #ffaba6;
+    --primary-soft: #4a1c22;
+    --primary-fg: #2a0a0e;
+    --accent: #f2b632;
+    --accent-text: #fccf5c;
+    --accent-soft: #3d2a10;
+    --ring: #ffaba6;
+    --chart-1: #f2b632;
+    --chart-grid: #40262d;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.35);
     --shadow-hover: 0 4px 16px rgb(0 0 0 / 0.4);
 }
@@ -495,6 +545,166 @@
     to {
         transform: translate3d(24px, 110vh, 0);
     }
+}
+
+/* ---------------------------------------------------------------------------
+   Tết decorations
+   --------------------------------------------------------------------------- */
+.swallow-wing {
+    transform-box: fill-box;
+    transform-origin: 60% 100%;
+    animation: swallow-flap 0.42s ease-in-out infinite alternate;
+}
+.swallow-wing-far {
+    animation-delay: 0.05s;
+}
+@keyframes swallow-flap {
+    from {
+        transform: scaleY(1) rotate(0);
+    }
+    to {
+        transform: scaleY(-0.45) rotate(8deg);
+    }
+}
+.swallow-cross {
+    animation: swallow-cross 19s linear infinite;
+}
+@keyframes swallow-cross {
+    0% {
+        transform: translate(-140px, 30px);
+    }
+    50% {
+        transform: translate(270px, -34px);
+    }
+    100% {
+        transform: translate(720px, 14px);
+    }
+}
+.festive-twinkle-soft {
+    animation: twinkle-soft 3.2s ease-in-out infinite;
+}
+@keyframes twinkle-soft {
+    50% {
+        opacity: 0.72;
+    }
+}
+.firework {
+    animation: firework 4.2s ease-out infinite both;
+}
+@keyframes firework {
+    0% {
+        opacity: 0;
+        transform: scale(0.05);
+    }
+    12% {
+        opacity: 1;
+    }
+    42% {
+        opacity: 0.9;
+        transform: scale(1);
+    }
+    66%,
+    100% {
+        opacity: 0;
+        transform: scale(1.08) translateY(6px);
+    }
+}
+/* Fireworks belong to the night sky. */
+:root:not(.dark) .tet-fireworks {
+    display: none;
+}
+/* A string of small red lanterns and gold coins under headers. */
+.tet-lanterns::before {
+    content: '';
+    position: absolute;
+    inset: 1px 0 auto;
+    height: 1px;
+    background: var(--accent);
+    opacity: 0.6;
+}
+.tet-lanterns .mini-lantern,
+.tet-lanterns .coin {
+    position: absolute;
+    transform-origin: 50% 0;
+    animation: ornament-swing 3s ease-in-out infinite;
+}
+.tet-lanterns .mini-lantern {
+    top: 3px;
+    width: 12px;
+    height: 9px;
+    border-radius: 50%;
+    background: linear-gradient(90deg, #a01019, #e63b40 45%, #a01019);
+    box-shadow: 0 0 6px rgb(230 59 64 / 0.35);
+}
+.tet-lanterns .mini-lantern::before,
+.tet-lanterns .mini-lantern::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    width: 5px;
+    margin-left: -2.5px;
+    border-radius: 1px;
+    background: #e8ae2c;
+}
+.tet-lanterns .mini-lantern::before {
+    top: -2px;
+    height: 2px;
+}
+.tet-lanterns .mini-lantern::after {
+    top: 9px;
+    width: 1.5px;
+    height: 5px;
+    margin-left: -0.75px;
+}
+.tet-lanterns .coin {
+    top: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle, transparent 0 1.6px, #e8ae2c 2px);
+}
+.scene-petal {
+    border-radius: 80% 10% 70% 30%;
+}
+/* Scene colours that must not follow the light/dark page theme (night illustration). */
+.tet-night {
+    --bd-wall: #e9b872;
+    --bd-roof: #7a1f1f;
+    --bd-door: #5b3115;
+    --bd-window: #ffe08a;
+}
+:root[data-season='tet'] {
+    --bd-sky: linear-gradient(180deg, #ffe9df 0%, #fff3df 45%, #fdf6e6 68%, #eef4d8 100%);
+    --bd-glow:
+        radial-gradient(42rem 26rem at 8% 0%, rgb(244 114 152 / 0.16), transparent 70%),
+        radial-gradient(38rem 24rem at 92% 6%, rgb(250 190 40 / 0.2), transparent 70%);
+    --bd-pattern-opacity: 0.34;
+    --bd-hill-back: #dfe9b8;
+    --bd-hill-front: #c9dc98;
+    --bd-pine: #8a5a35;
+    --bd-roof: #b4483a;
+    --bd-wall: #f6dfb6;
+    --bd-window: #ffd76a;
+    --bd-door: #8a4b22;
+}
+:root.dark[data-season='tet'] {
+    --bd-sky: linear-gradient(180deg, #15070f 0%, #2d0c1a 55%, #4a1420 100%);
+    --bd-glow:
+        radial-gradient(46rem 22rem at 20% 4%, rgb(255 120 90 / 0.1), transparent 70%),
+        radial-gradient(40rem 22rem at 78% 10%, rgb(250 190 40 / 0.1), transparent 70%);
+    --bd-pattern-opacity: 0.13;
+    --bd-hill-back: #33201d;
+    --bd-hill-front: #2a2a18;
+    --bd-pine: #5b3a22;
+    --bd-roof: #6f2320;
+    --bd-wall: #5a4030;
+    --bd-window: #ffd257;
+    --bd-door: #2e1a10;
+}
+/* Peach and apricot blossoms, coins, envelopes and petals. */
+:root[data-season='tet'] .backdrop-pattern {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'><defs><path id='p' d='M0 0C-8-4-8-14 0-15C8-14 8-4 0 0Z'/><g id='f'><use href='%23p'/><use href='%23p' transform='rotate(72)'/><use href='%23p' transform='rotate(144)'/><use href='%23p' transform='rotate(216)'/><use href='%23p' transform='rotate(288)'/></g></defs><g transform='translate(36 38)'><use href='%23f' fill='%23f472a0'/><circle r='3' fill='%23fde68a'/></g><g transform='translate(142 70) rotate(20) scale(.9)'><use href='%23f' fill='%23f5b301'/><circle r='3' fill='%23b45309'/></g><g transform='translate(74 146) rotate(40) scale(1.1)'><use href='%23f' fill='%23f472a0'/><circle r='3' fill='%23fde68a'/></g><g transform='translate(150 160)'><circle r='12' fill='none' stroke='%23d99a06' stroke-width='4'/><rect x='-4' y='-4' width='8' height='8' fill='none' stroke='%23d99a06' stroke-width='2'/></g><g transform='translate(88 72) rotate(-14)'><rect x='-9' y='-13' width='18' height='26' rx='2' fill='%23dc2626'/><path d='M-9-11L0-4L9-11' stroke='%23fbbf24' stroke-width='1.6' fill='none'/><circle cy='4' r='3.6' fill='%23fbbf24'/></g><path d='M20 100q8-8 14 0q-6 8-14 0z' fill='%23f9a8c4'/><path d='M176 22q8-8 14 0q-6 8-14 0z' fill='%23fcd34d'/><path d='M112 112q6-6 11 0q-5 6-11 0z' fill='%23f9a8c4'/></svg>");
+    background-size: 200px 200px;
 }
 
 @media (prefers-reduced-motion: reduce) {

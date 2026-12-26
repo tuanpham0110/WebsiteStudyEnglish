@@ -3,13 +3,32 @@ import { useFestive } from '@/providers/FestiveProvider';
 
 type Flake = { x: number; y: number; r: number; vy: number; phase: number; sway: number; alpha: number; crystal: boolean; spin: number };
 
+/** One blossom petal, turned by `spin` and foreshortened by `phase` as it tumbles. */
+function drawPetal(ctx: CanvasRenderingContext2D, f: Flake) {
+    const size = 3.2 + f.r * 1.7;
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.rotate(f.spin);
+    ctx.scale(1, 0.45 + 0.55 * Math.abs(Math.cos(f.phase)));
+    ctx.fillStyle = f.crystal ? `rgb(250 190 40 / ${f.alpha})` : `rgb(244 130 170 / ${f.alpha})`;
+    ctx.beginPath();
+    ctx.moveTo(0, size);
+    ctx.bezierCurveTo(-size * 1.1, size * 0.2, -size * 0.7, -size, 0, -size * 0.7);
+    ctx.bezierCurveTo(size * 0.7, -size, size * 1.1, size * 0.2, 0, size);
+    ctx.fill();
+    ctx.restore();
+}
+
 /**
- * Light snowfall on a fixed canvas painted *behind* the page (z-index −1): flakes show
+ * Light snowfall (Christmas) or peach and apricot petals (Tết) on a fixed canvas painted
+ * *behind* the page (z-index −1): flakes show
  * on the page background between cards, never over text. Pauses while the tab is
  * hidden, caps device-pixel ratio and flake count to stay cheap on phones.
  */
-export function SnowFall() {
-    const { snow: enabled } = useFestive();
+export function SeasonFall() {
+    const { snow, season } = useFestive();
+    const enabled = snow && season !== 'none';
+    const petals = season === 'tet';
     const ref = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
@@ -43,7 +62,7 @@ export function SnowFall() {
             canvas.width = Math.round(width * dpr);
             canvas.height = Math.round(height * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            const target = Math.round(Math.min(70, Math.max(18, (width * height) / 24_000)));
+            const target = Math.round(Math.min(70, Math.max(18, (width * height) / (petals ? 34_000 : 24_000))));
             while (flakes.length < target) flakes.push(spawn(true));
             flakes = flakes.slice(0, target);
         };
@@ -64,7 +83,12 @@ export function SnowFall() {
                 f.phase += 0.012 * dt;
                 f.x += Math.sin(f.phase) * f.sway * 0.4 * dt;
                 if (f.y > height + 6) Object.assign(f, spawn(false));
-                if (f.crystal) {
+                if (petals) {
+                    f.spin += 0.014 * f.sway * dt;
+                    f.x += 0.18 * dt; // a light breeze
+                    if (f.x > width + 10) f.x = -10;
+                    drawPetal(ctx, f);
+                } else if (f.crystal) {
                     // Six-armed snow crystal, slowly turning.
                     f.spin += 0.006 * dt;
                     const arm = f.r * 2.6;
@@ -111,8 +135,8 @@ export function SnowFall() {
             document.removeEventListener('visibilitychange', onVisibility);
             themeObserver.disconnect();
         };
-    }, [enabled]);
+    }, [enabled, petals]);
 
     if (!enabled) return null;
-    return <canvas ref={ref} aria-hidden data-testid="snowfall" className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />;
+    return <canvas ref={ref} aria-hidden data-testid={petals ? 'petalfall' : 'snowfall'} className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />;
 }

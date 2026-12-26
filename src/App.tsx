@@ -72,6 +72,7 @@ const router = createBrowserRouter([
             { path: 'writing', element: page(() => import('@/features/writing/WritingPage')) },
             { path: 'pronunciation', element: page(() => import('@/features/pronunciation/PronunciationPage')) },
             { path: 'today', element: page(() => import('@/features/daily/DailyPage')) },
+            { path: 'tet', element: page(() => import('@/features/tet/TetPage')) },
             { path: 'mistakes', element: page(() => import('@/features/mistakes/MistakesPage')) },
             { path: 'progress', element: page(() => import('@/features/progress/ProgressPage')) },
             { path: 'community', element: page(() => import('@/features/community/CommunityPage')) },

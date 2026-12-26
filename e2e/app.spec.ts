@@ -120,6 +120,7 @@ test.describe('signed-in app', () => {
         '/app/writing',
         '/app/pronunciation',
         '/app/today',
+        '/app/tet',
         '/app/progress',
         '/app/mistakes',
         '/app/mistakes?tab=all',

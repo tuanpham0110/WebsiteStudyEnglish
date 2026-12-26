@@ -8,9 +8,9 @@ import { installChunkReload } from './lib/chunk-reload';
 import { AuthProvider } from './providers/AuthProvider';
 import { ThemeProvider, useTheme } from './providers/ThemeProvider';
 import { FestiveProvider } from './providers/FestiveProvider';
-import { SnowFall } from './components/decor/SnowFall';
+import { SeasonFall } from './components/decor/SeasonFall';
 import { FestiveBackdrop } from './components/decor/FestiveBackdrop';
-import { SantaFollower } from './components/decor/SantaFollower';
+import { SeasonCompanion } from './components/decor/SeasonCompanion';
 import './index.css';
 
 installChunkReload();
@@ -37,9 +37,9 @@ createRoot(document.getElementById('root')!).render(
                 <FestiveProvider>
                     <AuthProvider>
                         <FestiveBackdrop />
-                        <SnowFall />
+                        <SeasonFall />
                         <App />
-                        <SantaFollower />
+                        <SeasonCompanion />
                         <ThemedToaster />
                     </AuthProvider>
                 </FestiveProvider>

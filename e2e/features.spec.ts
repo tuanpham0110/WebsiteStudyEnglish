@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Request } from '@playwright/test';
-import { fixtures, mockBackend, signIn } from './mocks';
+import { fixtures, mockBackend, signIn, USER_ID } from './mocks';
 
 const rpcBody = (request: Request) => JSON.parse(request.postData() ?? '{}') as Record<string, unknown>;
 
@@ -137,41 +138,86 @@ test('settings explain reminders and leaderboard visibility', async ({ page }) =
     expect(JSON.parse((await optIn).postData() ?? '{}')).toEqual({ leaderboard_opt_in: true });
 });
 
-test('festive effects: snow behind content, Santa follows the mouse, all can be switched off and stay off', async ({ page }, info) => {
-    await page.goto('/');
-    const snow = page.getByTestId('snowfall');
-    await expect(snow).toBeAttached();
-    expect(await snow.evaluate((el) => ({ z: getComputedStyle(el).zIndex, events: getComputedStyle(el).pointerEvents }))).toEqual({ z: '-10', events: 'none' });
-    await expect(page.getByTestId('christmas-lights').first()).toBeVisible();
-
-    const layer = page.getByTestId('santa-layer');
-    await expect(layer).toBeAttached();
-    expect(await layer.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
-    if (info.project.name === 'desktop') {
-        const sleigh = page.getByTestId('santa-sleigh');
-        const x = async () => (await sleigh.boundingBox())!.x;
-        await page.mouse.move(300, 500);
-        await page.waitForTimeout(1200);
-        const nearLeft = await x();
-        await page.mouse.move(1100, 500, { steps: 6 });
-        await page.waitForTimeout(1200);
-        expect(await x()).toBeGreaterThan(nearLeft + 300);
-        // Clicking through the effect layer still reaches the page.
-        await page.getByRole('link', { name: 'Đăng nhập' }).first().click();
-        await expect(page).toHaveURL(/\/login/);
+const SEASONS = [
+    { season: 'tet', fall: 'petalfall', lights: 'tet-lanterns', switches: ['Hoa đào, hoa mai rơi', 'Chim én bay theo', 'Dây đèn lồng'] },
+    { season: 'christmas', fall: 'snowfall', lights: 'christmas-lights', switches: ['Tuyết rơi', 'Ông già Noel bay theo', 'Đèn nháy'] },
+];
+for (const { season, fall, lights, switches } of SEASONS) {
+    test(`${season} effects: behind content, companion follows the mouse, all can be switched off and stay off`, async ({ page }, info) => {
+        await page.addInitScript((s) => localStorage.setItem('englishai.season', s), season);
         await page.goto('/');
-    }
+        await expect(page.locator('html')).toHaveAttribute('data-season', season);
+        const falling = page.getByTestId(fall);
+        await expect(falling).toBeAttached();
+        expect(await falling.evaluate((el) => ({ z: getComputedStyle(el).zIndex, events: getComputedStyle(el).pointerEvents }))).toEqual({ z: '-10', events: 'none' });
+        await expect(page.getByTestId(lights).first()).toBeVisible();
 
-    await page.getByRole('button', { name: 'Hiệu ứng Giáng sinh' }).first().click();
-    await page.getByRole('switch', { name: 'Tuyết rơi' }).click();
-    await page.getByRole('switch', { name: 'Ông già Noel bay theo' }).click();
-    await page.getByRole('switch', { name: 'Đèn nháy' }).click();
-    await expect(snow).toHaveCount(0);
-    await expect(layer).toHaveCount(0);
-    await expect(page.getByTestId('christmas-lights')).toHaveCount(0);
+        const layer = page.getByTestId('companion-layer');
+        await expect(layer).toBeAttached();
+        expect(await layer.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+        if (info.project.name === 'desktop') {
+            const x = async () => (await page.getByTestId('companion').boundingBox())!.x;
+            await page.mouse.move(300, 500);
+            await page.waitForTimeout(1200);
+            const nearLeft = await x();
+            await page.mouse.move(1100, 500, { steps: 6 });
+            await page.waitForTimeout(1200);
+            expect(await x()).toBeGreaterThan(nearLeft + 300);
+            // Clicking through the effect layer still reaches the page.
+            await page.getByRole('link', { name: 'Đăng nhập' }).first().click();
+            await expect(page).toHaveURL(/\/login/);
+            await page.goto('/');
+        }
+
+        await page.getByRole('button', { name: 'Trang trí theo mùa' }).first().click();
+        for (const name of switches) await page.getByRole('switch', { name }).click();
+        await expect(falling).toHaveCount(0);
+        await expect(layer).toHaveCount(0);
+        await expect(page.getByTestId(lights)).toHaveCount(0);
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('data-season', season);
+        await expect(falling).toHaveCount(0);
+        await expect(layer).toHaveCount(0);
+        await page.getByRole('button', { name: 'Trang trí theo mùa' }).first().click();
+        await expect(page.getByRole('switch', { name: switches[0] })).toHaveAttribute('aria-checked', 'false');
+    });
+}
+
+test('season can be changed or turned off, and the choice survives a reload', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Trang trí theo mùa' }).first().click();
+    await page.getByRole('combobox', { name: 'Trang trí theo mùa' }).selectOption('christmas');
+    await expect(page.getByTestId('snowfall')).toBeAttached();
+    await page.getByRole('combobox', { name: 'Trang trí theo mùa' }).selectOption('none');
+    await expect(page.getByTestId('companion-layer')).toHaveCount(0);
     await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-season', 'none');
     await expect(page.getByTestId('snowfall')).toHaveCount(0);
-    await expect(page.getByTestId('santa-layer')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Hiệu ứng Giáng sinh' }).first().click();
-    await expect(page.getByRole('switch', { name: 'Tuyết rơi' })).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByTestId('petalfall')).toHaveCount(0);
+});
+
+test('Góc Tết: one envelope a day, saving a word and downloading a card', async ({ page }) => {
+    await signIn(page);
+    await mockBackend(page);
+    await page.goto('/app/tet');
+    await page.getByRole('button', { name: 'Mở bao lì xì 3' }).click();
+    await expect(page.getByText('Theo bạn, câu này nghĩa là gì?')).toBeVisible();
+    const saying = await page.evaluate((id) => localStorage.getItem(`englishai.tet-luck.v1.${id}`), USER_ID);
+    expect(Object.keys(JSON.parse(saying ?? '{}'))).toHaveLength(1);
+    await page.reload();
+    await expect(page.getByText('Bạn đã hái lộc hôm nay', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Mở bao lì xì 3' })).toHaveCount(0);
+
+    const tracked = page.waitForRequest((r) => r.url().includes('/rest/v1/user_vocabulary') && r.method() === 'POST');
+    await page.getByRole('button', { name: 'Xem đủ 20 từ' }).click();
+    await page.getByRole('button', { name: 'Lưu “ancestor”' }).click();
+    await tracked;
+
+    await page.getByLabel('Người nhận').fill('Grandma');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Tải thiệp (PNG)' }).click();
+    const file = await (await download).path();
+    const png = readFileSync(file);
+    expect(png.subarray(1, 4).toString()).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 840]);
 });

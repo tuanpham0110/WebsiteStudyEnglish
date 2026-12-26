@@ -1,6 +1,7 @@
 import type { HTMLAttributes, ReactNode } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, Loader2, RefreshCw, Snowflake } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Flower2, Info, Loader2, RefreshCw, Snowflake } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { useFestive } from '@/providers/FestiveProvider';
 import { Button } from './button';
 
 type Tone = 'neutral' | 'primary' | 'pine' | 'accent' | 'success' | 'warning' | 'danger';
@@ -61,6 +62,14 @@ export function FullPageSpinner() {
     );
 }
 
+/** Tiny seasonal mark on the corner of empty-state icons. */
+function SeasonMark({ className }: { className?: string }) {
+    const { season } = useFestive();
+    if (season === 'none') return null;
+    const Icon = season === 'tet' ? Flower2 : Snowflake;
+    return <Icon className={className} strokeWidth={2} aria-hidden />;
+}
+
 export function EmptyState({
     icon,
     title,
@@ -79,7 +88,7 @@ export function EmptyState({
             {icon && (
                 <div className="relative mb-3 rounded-xl bg-primary-soft p-3 text-primary">
                     {icon}
-                    <Snowflake className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-surface p-0.5 text-accent" strokeWidth={2} aria-hidden />
+                    <SeasonMark className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-surface p-0.5 text-accent" />
                 </div>
             )}
             <h3 className="text-base font-semibold text-fg">{title}</h3>

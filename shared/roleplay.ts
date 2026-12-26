@@ -218,6 +218,26 @@ export const ROLEPLAY_SCENARIOS: RoleplayScenario[] = [
         levels: ['B1', 'B2', 'C1', 'C2'],
         opening: 'Thank you for the presentation! Before we open the floor, could you summarise your main idea in two sentences?',
     },
+    {
+        id: 'tet-visit',
+        category: 'Văn hóa',
+        title: 'A friend’s first Tết',
+        titleVi: 'Đưa bạn về ăn Tết',
+        setting: 'The first morning of Lunar New Year at the learner’s family home in Vietnam. A friend from abroad is celebrating Tết for the first time.',
+        settingVi: 'Sáng mùng Một ở nhà bạn. Một người bạn nước ngoài lần đầu tiên ăn Tết cùng gia đình bạn.',
+        aiRole: 'Emma, a friendly and curious friend from England who knows very little about Tết',
+        userRole: 'the host',
+        goals: ['Explain what Tết is', 'Describe a traditional dish', 'Explain lucky money', 'Teach your friend a New Year wish'],
+        vocabulary: [
+            { word: 'Lunar New Year', vi: 'Tết Nguyên đán' },
+            { word: 'lucky money', vi: 'tiền lì xì' },
+            { word: 'sticky rice cake', vi: 'bánh chưng, bánh tét' },
+            { word: 'ancestor', vi: 'tổ tiên' },
+            { word: 'It is believed that…', vi: 'Người ta tin rằng…' },
+        ],
+        levels: ['A2', 'B1', 'B2'],
+        opening: 'Happy New Year! Thank you so much for inviting me. Your home looks beautiful! So, what do families usually do on the first morning of Tết?',
+    },
 ];
 
 export function getScenario(id: string | undefined | null): RoleplayScenario | undefined {

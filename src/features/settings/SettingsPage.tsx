@@ -11,6 +11,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { useAppConfig, useSettings, useUpdateSettings, type UserSettings } from '@/hooks/useUserData';
 import { errorMessage } from '@/lib/api';
 import { browserTimezone } from '@/lib/format';
+import { FestiveControls } from '@/components/decor/Festive';
 import { browserTTS, loadVoices } from '@/lib/speech/tts';
 import { useTheme, type ThemePreference } from '@/providers/ThemeProvider';
 import { CommunitySettings, ReminderSettings, ReviewSettings } from './ExtraSettings';
@@ -61,8 +62,8 @@ export default function SettingsPage() {
             <PageHeader title="Cài đặt" />
 
             <Card>
-                <CardHeader title="Giao diện" />
-                <CardBody>
+                <CardHeader title="Giao diện" description="Trang trí theo mùa chỉ lưu trên thiết bị này." />
+                <CardBody className="space-y-5">
                     <Tabs<ThemePreference>
                         label="Chế độ màu"
                         value={theme}
@@ -76,6 +77,9 @@ export default function SettingsPage() {
                             { value: 'system', label: 'Theo hệ thống' },
                         ]}
                     />
+                    <div className="max-w-md">
+                        <FestiveControls />
+                    </div>
                 </CardBody>
             </Card>
 
