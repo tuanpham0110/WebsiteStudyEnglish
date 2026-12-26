@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { BookmarkCheck, BookmarkPlus, Pencil, Plus, Search, Star, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -64,7 +64,13 @@ export default function VocabularyPage() {
     const [deleting, setDeleting] = useState<VocabWord | null>(null);
     useStudyTimer('vocabulary');
 
-    const catalog = useCatalogPages({ level: level || undefined, topic: topic || undefined, search });
+    // One query per pause in typing, not per key.
+    const [query, setQuery] = useState('');
+    useEffect(() => {
+        const timer = setTimeout(() => setQuery(search), 300);
+        return () => clearTimeout(timer);
+    }, [search]);
+    const catalog = useCatalogPages({ level: level || undefined, topic: topic || undefined, search: query });
     const words = useMemo(() => catalog.data?.pages.flatMap((p) => p.words) ?? [], [catalog.data]);
     const total = catalog.data?.pages[0]?.total ?? words.length;
     const levelCatalog = useCatalog({ level: learner.level });
@@ -99,7 +105,7 @@ export default function VocabularyPage() {
                     </Button>
                 }
             />
-            {tab === 'browse' && words.length > 0 && <SaveOfflineButton item={{ id: `catalog-${level || 'all'}-${topic || 'all'}-${search.trim().slice(0,80)}`, kind: 'vocabulary', title: `Từ vựng ${level || 'mọi trình độ'} · ${TOPIC_LABEL[topic] || 'mọi chủ đề'}${search ? ` · ${search}` : ''}`, words: words.map((w) => ({ word: w.word, meaning: w.meaning_vi, example: w.example_en ?? '' })) }} />}
+            {tab === 'browse' && words.length > 0 && <SaveOfflineButton item={{ id: `catalog-${level || 'all'}-${topic || 'all'}-${query.trim().slice(0,80)}`, kind: 'vocabulary', title: `Từ vựng ${level || 'mọi trình độ'} · ${TOPIC_LABEL[topic] || 'mọi chủ đề'}${query ? ` · ${query}` : ''}`, words: words.map((w) => ({ word: w.word, meaning: w.meaning_vi, example: w.example_en ?? '' })) }} />}
             <Tabs
                 label="Chức năng từ vựng"
                 panelId="vocab-panel"
@@ -153,7 +159,7 @@ export default function VocabularyPage() {
                     ) : (
                         <>
                             <p className="px-4 pt-3 text-xs text-muted" role="status">
-                                {words.length < total ? `Đang hiện ${words.length} / ${total}` : total} mục từ{search.trim() ? ` phù hợp với “${search.trim()}”` : ''}
+                                {words.length < total ? `Đang hiện ${words.length} / ${total}` : total} mục từ{query.trim() ? ` phù hợp với “${query.trim()}”` : ''}
                             </p>
                             <ul className="divide-y divide-border">
                                 {words.map((w) => {
@@ -259,13 +265,23 @@ export default function VocabularyPage() {
 
             {tab === 'review' && (
                 <Card className="p-5">
-                    {tracked.isLoading ? <Skeleton className="h-64 w-full" /> : <ReviewDeck words={tracked.data ?? []} />}
+                    {tracked.isLoading ? (
+                        <Skeleton className="h-64 w-full" />
+                    ) : tracked.isError && !tracked.data ? (
+                        <ErrorState message={errorMessage(tracked.error)} onRetry={() => void tracked.refetch()} />
+                    ) : (
+                        <ReviewDeck words={tracked.data ?? []} />
+                    )}
                 </Card>
             )}
 
             {tab === 'quiz' && (
                 <Card className="p-5">
-                    {tracked.isLoading || levelCatalog.isLoading ? <Skeleton className="h-64 w-full" /> : <VocabQuiz tracked={tracked.data ?? []} catalog={levelCatalog.data ?? []} />}
+                    {tracked.isLoading || levelCatalog.isLoading ? (
+                        <Skeleton className="h-64 w-full" />
+                    ) : tracked.isError && !tracked.data ? (
+                        <ErrorState message={errorMessage(tracked.error)} onRetry={() => void tracked.refetch()} />
+                    ) : <VocabQuiz tracked={tracked.data ?? []} catalog={levelCatalog.data ?? []} />}
                     {(tracked.data?.length ?? 0) < 4 && <p className="mt-4 text-center text-xs text-muted">Quiz đang dùng từ ở trình độ {learner.level} vì sổ từ của bạn còn ít hơn 4 từ.</p>}
                 </Card>
             )}
@@ -279,7 +295,8 @@ export default function VocabularyPage() {
                 onSubmit={async (values) => {
                     try {
                         if (editing?.id) {
-                            await m.updateWord.mutateAsync({ id: editing.id, ...toWordInput(values) });
+                            // The form has no field for the example's translation or the topic: keep them.
+                            await m.updateWord.mutateAsync({ id: editing.id, ...toWordInput(values), topic: editing.topic ?? 'personal', example_vi: values.example_en === (editing.example_en ?? '') ? editing.example_vi ?? null : null });
                             toast.success('Đã cập nhật từ.');
                         } else {
                             await m.createWord.mutateAsync(toWordInput(values));

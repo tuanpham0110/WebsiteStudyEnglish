@@ -57,13 +57,14 @@ export function WordFormDialog({
             level: (initial?.level ?? '') as WordFormValues['level'],
         },
     });
+    const close = () => {
+        reset();
+        onClose();
+    };
     return (
         <Dialog
             open={open}
-            onClose={() => {
-                reset();
-                onClose();
-            }}
+            onClose={close}
             title={initial?.id ? 'Sửa từ' : 'Thêm từ của bạn'}
         >
             <form
@@ -99,7 +100,7 @@ export function WordFormDialog({
                 <Field label="Định nghĩa tiếng Anh">{(p) => <Input {...p} {...register('definition_en')} />}</Field>
                 <Field label="Ví dụ">{(p) => <Textarea {...p} rows={2} className="min-h-0" {...register('example_en')} />}</Field>
                 <div className="flex justify-end gap-2 pt-2">
-                    <Button variant="outline" onClick={onClose}>
+                    <Button variant="outline" onClick={close}>
                         Hủy
                     </Button>
                     <Button type="submit" loading={saving}>

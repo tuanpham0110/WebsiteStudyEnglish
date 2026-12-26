@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Level } from '@shared/constants';
 import { db, unwrap } from '@/lib/supabase';
 import { fetchAllPages } from '@/lib/paging';
@@ -101,6 +101,8 @@ export function useCatalogPages(filters: CatalogFilters) {
     return useInfiniteQuery({
         queryKey: ['vocab-catalog', 'pages', filters],
         staleTime: 5 * 60_000,
+        // Keep the list on screen while a new search loads.
+        placeholderData: keepPreviousData,
         initialPageParam: 0,
         queryFn: async ({ pageParam }) => {
             const { data, error, count } = await catalogQuery(filters, pageParam === 0).range(pageParam, pageParam + CATALOG_PAGE_SIZE - 1);
