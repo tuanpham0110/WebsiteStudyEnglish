@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { Crown, Flame, LogOut, Menu, MoreHorizontal, X } from 'lucide-react';
+import { Crown, Flame, LogOut, Menu, MoreHorizontal, Search, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { toast } from 'sonner';
 import { errorMessage } from '@/lib/api';
@@ -14,6 +14,7 @@ import { FestiveMenu, SeasonIcon, SeasonLights } from '@/components/decor/Festiv
 import { Blossom, VillageHouse } from '@/components/decor/TetArt';
 import { SEASON_COPY } from '@/lib/season';
 import { useFestive } from '@/providers/FestiveProvider';
+import { CommandPalette } from './CommandPalette';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { ADMIN_ITEM, MOBILE_TABS, NAV_SECTIONS, TET_ITEM, type NavItem } from './nav';
@@ -175,7 +176,7 @@ function StatusChips() {
 }
 
 /** Sticky desktop top bar: season greeting, status, display toggles, user. */
-function TopBar() {
+function TopBar({ onSearch }: { onSearch: () => void }) {
     const profile = useProfile();
     const { season } = useFestive();
     return (
@@ -188,6 +189,14 @@ function TopBar() {
                     </span>
                 </p>
                 <div className="flex shrink-0 items-center gap-1">
+                    <button
+                        type="button"
+                        onClick={onSearch}
+                        aria-keyshortcuts="Control+K Meta+K"
+                        className="mr-2 inline-flex h-8 items-center gap-2 rounded-full border border-border bg-surface px-3 text-sm text-muted hover:border-border-strong hover:text-fg"
+                    >
+                        <Search className="h-4 w-4" aria-hidden /> Tìm nhanh <kbd className="font-sans text-xs">Ctrl K</kbd>
+                    </button>
                     <StatusChips />
                     <span className="mx-2 h-6 w-px bg-border" aria-hidden />
                     <FestiveMenu />
@@ -237,6 +246,7 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
 
 export function AppLayout() {
     const [drawer, setDrawer] = useState(false);
+    const [palette, setPalette] = useState(false);
     const settings = useSettings();
     const { setTheme } = useTheme();
 
@@ -279,16 +289,20 @@ export function AppLayout() {
                     </Button>
                     <Logo to="/app" />
                     <div className="flex items-center">
+                        <Button variant="ghost" size="icon" onClick={() => setPalette(true)} aria-label="Tìm nhanh">
+                            <Search className="h-5 w-5" />
+                        </Button>
                         <FestiveMenu />
                         <ThemeToggle />
                     </div>
                 </div>
                 <SeasonLights />
             </header>
+            <CommandPalette open={palette} setOpen={setPalette} />
             <MobileDrawer open={drawer} onClose={() => setDrawer(false)} />
 
             <div className="lg:pl-64">
-                <TopBar />
+                <TopBar onSearch={() => setPalette(true)} />
                 <main id="main" ref={mainRef} tabIndex={-1} className="pb-24 outline-none lg:pb-10">
                     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
                         <Suspense fallback={<FullPageSpinner />}>

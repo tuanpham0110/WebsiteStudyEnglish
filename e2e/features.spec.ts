@@ -221,3 +221,63 @@ test('Góc Tết: one envelope a day, saving a word and downloading a card', asy
     expect(png.subarray(1, 4).toString()).toBe('PNG');
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 840]);
 });
+
+test('quick search opens pages, lessons and words from the keyboard', async ({ page }, info) => {
+    await signIn(page);
+    await mockBackend(page);
+    await page.goto('/app');
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    const open = async () => {
+        if (info.project.name === 'desktop') await page.keyboard.press('Control+k');
+        else await page.getByRole('button', { name: 'Tìm nhanh' }).click();
+    };
+    const box = page.getByRole('combobox', { name: 'Tìm trang, bài học hoặc từ vựng' });
+
+    await open();
+    await expect(box).toBeFocused();
+    await box.fill('ngu phap');
+    await expect(page.getByRole('option').first()).toHaveText('Ngữ pháp');
+    await box.press('Enter');
+    await expect(page).toHaveURL(/\/app\/grammar$/);
+
+    await open();
+    await box.fill('present perfect');
+    await page.getByRole('option', { name: /Thì hiện tại hoàn thành/ }).click();
+    await expect(page).toHaveURL(/\/app\/grammar\/present-perfect$/);
+
+    await open();
+    await box.fill('deadline');
+    await page.getByRole('option', { name: /hạn chót/ }).click();
+    await expect(page).toHaveURL(/\/app\/vocabulary\?q=deadline$/);
+    await expect(page.getByLabel('Tìm từ')).toHaveValue('deadline');
+    await page.getByLabel('Tìm từ').fill('something else');
+    await open();
+    await box.fill('deadline');
+    await page.getByRole('option', { name: /hạn chót/ }).click();
+    await expect(page.getByLabel('Tìm từ')).toHaveValue('deadline');
+
+    await open();
+    await box.press('Escape');
+    await expect(box).toHaveCount(0);
+});
+
+test('typing practice: a due word is graded and rescheduled', async ({ page }) => {
+    await signIn(page);
+    await mockBackend(page, {
+        user_vocabulary: [{ vocabulary_id: 'v1', status: 'learning', is_favorite: false, ease_factor: 2.5, interval_days: 0, repetitions: 0, lapses: 0, due_at: '2026-10-01T00:00:00Z', last_reviewed_at: null, created_at: '2026-10-01T00:00:00Z', fsrs_card: null, vocabulary: fixtures.vocabulary[0] }],
+        'rpc:review_vocabulary': { ok: true },
+    });
+    await page.goto('/app/vocabulary?tab=typing');
+    await expect(page.getByText('hạn chót')).toBeVisible();
+    await expect(page.getByText('The ____ is Friday.')).toBeVisible();
+    await page.getByRole('button', { name: 'Gợi ý' }).click();
+    await expect(page.getByText('d•••••••')).toBeVisible();
+    const saved = page.waitForRequest((r) => r.url().includes('/rpc/review_vocabulary'));
+    await page.getByLabel('Từ tiếng Anh').fill('Deadline');
+    await page.getByLabel('Từ tiếng Anh').press('Enter');
+    await expect(page.getByText('Chính xác!')).toBeVisible();
+    // Right, but with the hint: "Khó".
+    expect(rpcBody(await saved)).toMatchObject({ p_vocabulary_id: 'v1', p_rating: 1, p_mode: 'quiz' });
+    await page.getByRole('button', { name: 'Xem kết quả' }).click();
+    await expect(page.getByText('1/1')).toBeVisible();
+});

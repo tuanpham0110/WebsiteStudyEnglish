@@ -94,6 +94,21 @@ export function useCatalog(filters: CatalogFilters) {
     });
 }
 
+/** A few dictionary entries for quick search; words that start with the term come first. */
+export function useCatalogSearch(term: string) {
+    return useQuery({
+        queryKey: ['vocab-catalog', 'quick', term],
+        enabled: term !== '',
+        staleTime: 5 * 60_000,
+        queryFn: async () => {
+            const words = unwrap(await catalogQuery({ search: term }).limit(50)) as VocabWord[];
+            const t = term.toLowerCase();
+            const rank = (w: VocabWord) => (w.word.toLowerCase() === t ? 0 : w.word.toLowerCase().startsWith(t) ? 1 : 2);
+            return words.sort((a, b) => rank(a) - rank(b)).slice(0, 6);
+        },
+    });
+}
+
 export const CATALOG_PAGE_SIZE = 100;
 
 /** The dictionary listing, one page at a time, with the total number of matches. */

@@ -37,6 +37,10 @@ Repo chưa cấu hình script/linter; không tính lint là đã pass. E2E **82/
 - PGlite chạy cùng SQL với Supabase nhưng không phải Supabase: hành vi của PostgREST, Auth, grant mặc định trên project thật được kiểm bằng `npm run test:rls:remote`.
 - jsdom/Chromium không thay thế được kiểm thử trên Safari iOS và Firefox thật.
 
+## Giao diện Tết, tìm nhanh, luyện gõ từ — 26/12/2026
+
+Test mới: ngày Tết 2026–2035 đối chiếu với thời điểm trăng mới theo giờ Hà Nội (`src/lib/season.test.ts`), hái lộc và nội dung Góc Tết (`src/features/tet/tet.test.ts`), tìm kiếm không dấu (`src/lib/search.test.ts`), chấm gõ từ (`src/features/vocabulary/typing.test.ts`), ghi âm chỉ báo "đang ghi" khi đã có âm thanh (`src/lib/audio/record-pcm.test.ts`); e2e cho hai mùa, tắt trang trí, tải thiệp PNG, Ctrl+K và luyện gõ. Trên máy 8 nhân, chạy Playwright với 4 worker làm nhiều test hết giờ chờ: giữ 2 worker.
+
 ## Checklist kiểm thử thực tế
 
 Sau khi deploy (đánh dấu khi đã làm):

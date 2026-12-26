@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { BookmarkCheck, BookmarkPlus, Pencil, Plus, Search, Star, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { LEVELS } from '@shared/constants';
@@ -18,10 +18,11 @@ import { cn } from '@/lib/cn';
 import { isDue } from '@/lib/fsrs';
 import { TOPIC_LABEL, useCatalog, useCatalogPages, useTrackedWords, useVocabMutations, type TrackedWord, type VocabWord } from './api';
 import { ReviewDeck } from './ReviewDeck';
+import { TypingPractice } from './TypingPractice';
 import { VocabQuiz } from './VocabQuiz';
 import { toWordInput, WordFormDialog } from './WordForm';
 
-type Tab = 'browse' | 'mine' | 'review' | 'quiz';
+type Tab = 'browse' | 'mine' | 'review' | 'typing' | 'quiz';
 const STATUS_LABEL = { learning: 'Đang học', review: 'Đang ôn', mastered: 'Đã thuộc' } as const;
 
 function WordRow({ word, tracked, actions }: { word: VocabWord; tracked?: TrackedWord; actions: React.ReactNode }) {
@@ -54,18 +55,31 @@ function WordRow({ word, tracked, actions }: { word: VocabWord; tracked?: Tracke
 
 export default function VocabularyPage() {
     const [params, setParams] = useSearchParams();
-    const tab = (['browse', 'mine', 'review', 'quiz'].includes(params.get('tab') ?? '') ? params.get('tab') : 'browse') as Tab;
+    const tab = (['browse', 'mine', 'review', 'typing', 'quiz'].includes(params.get('tab') ?? '') ? params.get('tab') : 'browse') as Tab;
     const learner = useLearnerContext();
     const [level, setLevel] = useState<string>('');
     const [topic, setTopic] = useState('');
-    const [search, setSearch] = useState('');
+    // Quick search (Ctrl+K) opens this page with ?q=word, also while it is already open.
+    const asked = params.get('q') ?? '';
+    const [search, setSearch] = useState(asked);
+    // By navigation, not by text: asking for the same word again must work too.
+    const { key: visit } = useLocation();
+    const [lastVisit, setLastVisit] = useState(visit);
+    if (visit !== lastVisit) {
+        setLastVisit(visit);
+        if (asked) {
+            setSearch(asked);
+            setLevel('');
+            setTopic('');
+        }
+    }
     const [mineFilter, setMineFilter] = useState<'all' | 'favorite' | 'learning' | 'mastered' | 'personal'>('all');
     const [editing, setEditing] = useState<Partial<VocabWord> | null>(null);
     const [deleting, setDeleting] = useState<VocabWord | null>(null);
     useStudyTimer('vocabulary');
 
     // One query per pause in typing, not per key.
-    const [query, setQuery] = useState('');
+    const [query, setQuery] = useState(asked);
     useEffect(() => {
         const timer = setTimeout(() => setQuery(search), 300);
         return () => clearTimeout(timer);
@@ -116,6 +130,7 @@ export default function VocabularyPage() {
                     { value: 'browse', label: 'Khám phá' },
                     { value: 'mine', label: 'Sổ từ', badge: tracked.data ? <Badge>{tracked.data.length}</Badge> : undefined },
                     { value: 'review', label: 'Ôn tập', badge: dueCount > 0 ? <Badge tone="warning">{dueCount}</Badge> : undefined },
+                    { value: 'typing', label: 'Gõ từ' },
                     { value: 'quiz', label: 'Quiz' },
                 ]}
             />
@@ -272,6 +287,21 @@ export default function VocabularyPage() {
                     ) : (
                         <ReviewDeck words={tracked.data ?? []} />
                     )}
+                </Card>
+            )}
+
+            {tab === 'typing' && (
+                <Card className="p-5">
+                    {tracked.isLoading || (tracked.data?.length === 0 && levelCatalog.isLoading) ? (
+                        <Skeleton className="h-64 w-full" />
+                    ) : tracked.isError && !tracked.data ? (
+                        <ErrorState message={errorMessage(tracked.error)} onRetry={() => void tracked.refetch()} />
+                    ) : tracked.data?.length === 0 && levelCatalog.isError && !levelCatalog.data ? (
+                        <ErrorState message={errorMessage(levelCatalog.error)} onRetry={() => void levelCatalog.refetch()} />
+                    ) : (
+                        <TypingPractice tracked={tracked.data ?? []} catalog={levelCatalog.data ?? []} />
+                    )}
+                    {tracked.data?.length === 0 && <p className="mt-4 text-center text-xs text-muted">Sổ từ của bạn đang trống nên bài này dùng từ ở trình độ {learner.level}.</p>}
                 </Card>
             )}
 

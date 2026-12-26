@@ -114,6 +114,7 @@ test.describe('signed-in app', () => {
         '/app/roleplay/restaurant-order',
         '/app/vocabulary',
         '/app/vocabulary?tab=quiz',
+        '/app/vocabulary?tab=typing',
         '/app/grammar',
         '/app/listening',
         '/app/reading',

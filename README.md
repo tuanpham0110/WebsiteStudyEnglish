@@ -13,7 +13,7 @@ Chi phí khởi đầu có thể là **0 đ** với gói miễn phí của Cloud
 
 | Phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Giao diện 22 trang, responsive, sáng/tối | Hoạt động | Kiểm thử e2e trên desktop và mobile |
+| Giao diện 32 trang, responsive, sáng/tối | Hoạt động | Kiểm thử e2e trên desktop và mobile |
 | Schema DB, RLS, quota, migrations, seed | Hoạt động | Kiểm thử trên PostgreSQL thật (PGlite); cần chạy trên Supabase của bạn |
 | API (chat streaming, đánh giá, phiên nói, xóa tài khoản) | Hoạt động | Kiểm thử trong runtime Workers (`wrangler pages dev`) |
 | Đường ống realtime voice trong trình duyệt | Hoạt động | Kiểm thử với micro giả + server giả lập giao thức Gemini Live |
@@ -28,6 +28,9 @@ Chi phí khởi đầu có thể là **0 đ** với gói miễn phí của Cloud
 | Đồng bộ nhật ký giọng nói giữa thiết bị | Hoạt động | Supabase Storage riêng tư, 20 bản (Pro 60) |
 | Sổ lỗi sai (câu AI sửa + câu bài tập làm sai → thẻ ôn FSRS) | Hoạt động | **Chưa lên production:** cần chạy migration `20261206000003` trước khi deploy — [DEPLOYMENT](docs/DEPLOYMENT.md#sổ-lỗi-sai-và-bài-học-hôm-nay-06122026) |
 | Bài học hôm nay (~10 phút: từ đến hạn, lỗi cũ, ngữ pháp, chủ đề nói) | Hoạt động | Ghép theo quy tắc từ dữ liệu của người học, không gọi AI; tiến độ trong ngày lưu trên thiết bị |
+| Giao diện theo mùa (Tết Nguyên đán, Giáng sinh) | Hoạt động | Tự đổi theo ngày, hoặc chọn tay/tắt ở nút trang trí và trong Cài đặt. Bảng ngày Tết có đến 2035 (`src/lib/season.ts`) |
+| Góc Tết (hái lộc mỗi ngày, từ vựng, thiệp PNG, đố vui, nhập vai) | Hoạt động | Nội dung tĩnh, không gọi AI (trừ nhập vai); lộc đã hái lưu trên thiết bị |
+| Tìm nhanh Ctrl/⌘+K, luyện gõ từ | Hoạt động | Tìm trang, bài học, tình huống, từ vựng; gõ từ đến hạn sẽ cập nhật lịch ôn FSRS |
 
 **Chỉ dùng Gemini miễn phí:** tạo API key trong project Google Cloud **không liên kết billing** để vượt hạn mức chỉ bị từ chối (HTTP 429), không bị tính tiền — làm theo [DEPLOYMENT §4.2](docs/DEPLOYMENT.md#42-gemini-chỉ-dùng-gói-miễn-phí-không-phát-sinh-phí).
 
