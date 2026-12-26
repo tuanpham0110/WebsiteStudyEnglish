@@ -7,7 +7,9 @@ const rand = (seed: number) => {
     const x = Math.sin(seed * 999.7) * 43758.5453;
     return x - Math.floor(x);
 };
-const STARS = Array.from({ length: 46 }, (_, i) => ({ x: rand(i + 1) * 600, y: rand(i + 101) * 380, r: 0.7 + rand(i + 201) * 1.6, d: rand(i + 301) * 3 }));
+const STARS = Array.from({ length: 46 }, (_, i) => ({ x: rand(i + 1) * 600, y: rand(i + 101) * 380, r: 0.7 + rand(i + 201) * 1.6, d: rand(i + 301) * 3 }))
+    // The words of the sign-in panel sit here: keep it plain.
+    .filter((s) => s.x > 500 || s.y < 80);
 const LIGHTS = ['#ef4444', '#fbbf24', '#22d3ee', '#a3e635', '#f472b6', '#fde68a'];
 
 function Pine({ x, y, s, fill = '#14532d' }: { x: number; y: number; s: number; fill?: string }) {
@@ -63,10 +65,10 @@ export function WinterScene({ className, compact }: { className?: string; compac
                     <circle key={i} className="festive-twinkle" style={{ animationDelay: `${s.d}s` }} cx={s.x} cy={s.y} r={s.r} fill="#fff" />
                 ))}
 
-                <circle cx="455" cy="150" r="120" fill={`url(#${id('ws-moon-glow')})`} />
-                <circle cx="455" cy="150" r="54" fill="#fef9c3" />
-                <circle cx="438" cy="138" r="9" fill="#fde68a" opacity="0.7" />
-                <circle cx="474" cy="168" r="6" fill="#fde68a" opacity="0.6" />
+                <circle cx="535" cy="90" r="120" fill={`url(#${id('ws-moon-glow')})`} />
+                <circle cx="535" cy="90" r="54" fill="#fef9c3" />
+                <circle cx="518" cy="78" r="9" fill="#fde68a" opacity="0.7" />
+                <circle cx="554" cy="108" r="6" fill="#fde68a" opacity="0.6" />
 
                 <g className="santa-cross">
                     <svg x="0" y="110" width="170" height="64" overflow="visible">
@@ -156,19 +158,22 @@ export function WinterScene({ className, compact }: { className?: string; compac
                 </g>
             </svg>
             {/* gentle CSS snow inside the scene */}
-            {Array.from({ length: compact ? 14 : 28 }, (_, i) => (
-                <span
-                    key={i}
-                    className="scene-flake"
-                    style={{
-                        left: `${rand(i + 401) * 100}%`,
-                        animationDuration: `${7 + rand(i + 501) * 7}s`,
-                        animationDelay: `${-rand(i + 601) * 14}s`,
-                        width: `${3 + rand(i + 701) * 4}px`,
-                        height: `${3 + rand(i + 701) * 4}px`,
-                    }}
-                />
-            ))}
+            {/* Falls below the text of the sign-in panel. */}
+            <div className={cn('absolute inset-x-0 bottom-0 overflow-hidden', compact ? 'top-0' : 'top-[48%]')}>
+                {Array.from({ length: compact ? 14 : 28 }, (_, i) => (
+                    <span
+                        key={i}
+                        className="scene-flake"
+                        style={{
+                            left: `${rand(i + 401) * 100}%`,
+                            animationDuration: `${7 + rand(i + 501) * 7}s`,
+                            animationDelay: `${-rand(i + 601) * 14}s`,
+                            width: `${3 + rand(i + 701) * 4}px`,
+                            height: `${3 + rand(i + 701) * 4}px`,
+                        }}
+                    />
+                ))}
+            </div>
         </div>
     );
 }

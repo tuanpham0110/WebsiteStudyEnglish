@@ -10,6 +10,7 @@ import { hasStoredTheme, useTheme } from '@/providers/ThemeProvider';
 import { useDashboardStats } from '@/features/dashboard/useDashboard';
 import { Button } from '@/components/ui/button';
 import { FullPageSpinner } from '@/components/ui/feedback';
+import { SeasonFooterScene } from '@/components/decor/HeroArt';
 import { FestiveMenu, SeasonIcon, SeasonLights } from '@/components/decor/Festive';
 import { Blossom, VillageHouse } from '@/components/decor/TetArt';
 import { SEASON_COPY } from '@/lib/season';
@@ -28,14 +29,14 @@ function NavEntry({ item, onNavigate }: { item: NavItem; onNavigate?: () => void
             onClick={onNavigate}
             className={({ isActive }) =>
                 cn(
-                    'relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150',
+                    'group/nav relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-[color,background-color,translate] duration-150 hover:translate-x-0.5',
                     isActive
-                        ? 'bg-pine-soft text-pine before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-pine'
+                        ? 'bg-linear-to-r from-primary-soft to-accent-soft text-primary shadow-[inset_3px_0_0_var(--primary)]'
                         : 'text-fg-2 hover:bg-surface-2 hover:text-fg',
                 )
             }
         >
-            <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.85} aria-hidden />
+            <Icon className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover/nav:scale-110" strokeWidth={1.85} aria-hidden />
             {item.label}
         </NavLink>
     );
@@ -71,7 +72,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
                             {section.items.map((item) => (
                                 <NavEntry key={item.to} item={item} onNavigate={onNavigate} />
                             ))}
-                            {section.title === 'Học với AI' && season === 'tet' && <NavEntry item={TET_ITEM} onNavigate={onNavigate} />}
+                            {section.title === 'Học mỗi ngày' && season === 'tet' && <NavEntry item={TET_ITEM} onNavigate={onNavigate} />}
                             {section.title === 'Cá nhân' && profile.data?.role === 'admin' && <NavEntry item={ADMIN_ITEM} onNavigate={onNavigate} />}
                         </div>
                     </div>
@@ -100,7 +101,7 @@ function SidebarVillage() {
     if (season === 'none') return null;
     if (season === 'tet') {
         return (
-            <svg viewBox="0 0 256 64" className="block h-16 w-full shrink-0" aria-hidden preserveAspectRatio="xMidYMax slice">
+            <svg viewBox="0 0 256 64" className="hidden h-16 w-full shrink-0 [@media(min-height:940px)]:block" aria-hidden preserveAspectRatio="xMidYMax slice">
                 <path d="M0 40 Q64 22 128 36 T256 30 V64 H0 Z" style={{ fill: 'var(--bd-hill-back)' }} />
                 {([[34, 46, 'dao'], [208, 44, 'mai'], [232, 46, 'dao']] as const).map(([x, y, tone]) => (
                     <g key={x} transform={`translate(${x} ${y})`}>
@@ -116,7 +117,7 @@ function SidebarVillage() {
         );
     }
     return (
-        <svg viewBox="0 0 256 64" className="block h-16 w-full shrink-0" aria-hidden preserveAspectRatio="xMidYMax slice">
+        <svg viewBox="0 0 256 64" className="hidden h-16 w-full shrink-0 [@media(min-height:940px)]:block" aria-hidden preserveAspectRatio="xMidYMax slice">
             <path d="M0 40 Q64 22 128 36 T256 30 V64 H0 Z" style={{ fill: 'var(--bd-hill-back)' }} />
             {[
                 [26, 40, 0.5],
@@ -154,7 +155,7 @@ function StatusChips() {
                     className="tabular inline-flex h-8 items-center gap-1 rounded-full border border-border bg-surface px-3 text-sm font-semibold"
                     title={`Chuỗi ${streak} ngày học liên tiếp`}
                 >
-                    <Flame className={cn('h-4 w-4', streak > 0 ? 'text-accent' : 'text-muted')} aria-hidden />
+                    <Flame className={cn('h-4 w-4', streak > 0 ? 'flame-flicker fill-accent/30 text-accent' : 'text-muted')} aria-hidden />
                     <span className="sr-only">Chuỗi ngày học:</span>
                     {streak}
                 </span>
@@ -257,6 +258,8 @@ export function AppLayout() {
     }, [settings.data?.theme, setTheme]);
     const location = useLocation();
     const mainRef = useRef<HTMLElement>(null);
+    /** Conversations fill the window: a scene below them would push the message box off screen. */
+    const fullHeight = /^\/app\/(chat|roleplay\/.)/.test(location.pathname);
 
     // Move focus to the page on navigation for screen-reader and keyboard users.
     useEffect(() => {
@@ -303,12 +306,13 @@ export function AppLayout() {
 
             <div className="lg:pl-64">
                 <TopBar onSearch={() => setPalette(true)} />
-                <main id="main" ref={mainRef} tabIndex={-1} className="pb-24 outline-none lg:pb-10">
-                    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+                <main id="main" ref={mainRef} tabIndex={-1} className="flex min-h-[calc(100dvh-5rem)] flex-col justify-between pb-16 outline-none lg:pb-0">
+                    <div className="page-enter mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
                         <Suspense fallback={<FullPageSpinner />}>
                             <Outlet />
                         </Suspense>
                     </div>
+                    {!fullHeight && <SeasonFooterScene />}
                 </main>
             </div>
 
@@ -325,7 +329,7 @@ export function AppLayout() {
                         className={({ isActive }) =>
                             cn(
                                 'flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors duration-150',
-                                isActive ? 'text-pine' : 'text-muted hover:text-fg',
+                                isActive ? 'text-primary' : 'text-muted hover:text-fg',
                             )
                         }
                     >

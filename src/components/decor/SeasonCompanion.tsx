@@ -250,7 +250,7 @@ export function SeasonCompanion() {
     if (!enabled) return null;
     const Art = companion.Art;
     return (
-        <div aria-hidden data-testid="companion-layer" className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
+        <div aria-hidden data-testid="companion-layer" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
             <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
             <div ref={sleighRef} data-testid="companion" className="absolute top-0 left-0 will-change-transform" style={{ transformOrigin: '50% 50%' }}>
                 <div className="santa-bob drop-shadow-[0_6px_10px_rgb(0_0_0/0.18)]">

@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Eye, EyeOff, Pause, Play, Repeat, SkipBack, SkipForward } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/form';
 import { Alert, Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
@@ -98,11 +98,7 @@ export default function ListeningLessonPage() {
             <ButtonLink to="/app/listening" variant="ghost" size="sm">
                 <ArrowLeft className="h-4 w-4" aria-hidden /> Luyện nghe
             </ButtonLink>
-            <div>
-                <Badge tone="primary">{lesson.level}</Badge>
-                <h1 className="mt-2 text-2xl font-semibold tracking-tight">{lesson.title}</h1>
-                <p className="text-muted">{lesson.title_vi}</p>
-            </div>
+            <PageHeader badges={<Badge tone="primary">{lesson.level}</Badge>} title={lesson.title} description={lesson.title_vi} />
 
             <Card>
                 <CardHeader

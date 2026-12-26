@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Drama } from 'lucide-react';
 import { toast } from 'sonner';
-import { PeachTree } from '@/components/decor/TetArt';
 import { ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { ExerciseRunner, type ExerciseResult } from '@/features/lessons/ExerciseRunner';
@@ -38,10 +37,7 @@ export default function TetPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center gap-4">
-                <PeachTree className="h-24 w-auto shrink-0" />
-                <PageHeader className="mb-0" title="Góc Tết" description={tet ? `${tetMessage(tet).title}. Học tiếng Anh qua phong tục và lời chúc ngày Tết.` : 'Học tiếng Anh qua phong tục và lời chúc ngày Tết.'} />
-            </div>
+            <PageHeader title="Góc Tết" description={tet ? `${tetMessage(tet).title}. Học tiếng Anh qua phong tục và lời chúc ngày Tết.` : 'Học tiếng Anh qua phong tục và lời chúc ngày Tết.'} />
             {user && <LuckyPick key={user.id} userId={user.id} />}
             <WishCard year={tet ?? lunarYear(now.getFullYear())} />
             <div className="grid items-start gap-6 lg:grid-cols-2">

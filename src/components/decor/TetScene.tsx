@@ -7,7 +7,9 @@ const rand = (seed: number) => {
     const x = Math.sin(seed * 999.7) * 43758.5453;
     return x - Math.floor(x);
 };
-const STARS = Array.from({ length: 40 }, (_, i) => ({ x: rand(i + 1) * 600, y: rand(i + 101) * 420, r: 0.6 + rand(i + 201) * 1.4, d: rand(i + 301) * 3 }));
+const STARS = Array.from({ length: 40 }, (_, i) => ({ x: rand(i + 1) * 600, y: rand(i + 101) * 420, r: 0.6 + rand(i + 201) * 1.4, d: rand(i + 301) * 3 }))
+    // The words of the sign-in panel sit here: keep it plain.
+    .filter((s) => s.x > 500 || s.y < 80);
 const FLOWERS = Array.from({ length: 30 }, (_, i) => {
     const a = rand(i + 11) * Math.PI * 2;
     const k = Math.sqrt(rand(i + 41));
@@ -41,10 +43,10 @@ export function TetScene({ className, compact }: { className?: string; compact?:
                 {STARS.map((s, i) => (
                     <circle key={i} className="festive-twinkle" style={{ animationDelay: `${s.d}s` }} cx={s.x} cy={s.y} r={s.r} fill="#fff3d6" />
                 ))}
-                <Firework x={440} y={420} r={74} color="#ffd257" delay={0} />
-                <Firework x={545} y={330} r={52} color="#ff8fb3" delay={1.3} />
-                <Firework x={330} y={365} r={46} color="#8ee6c4" delay={2.4} />
-                <Firework x={90} y={440} r={56} color="#ffb067" delay={3.1} />
+                <Firework x={470} y={470} r={66} color="#ffd257" delay={0} />
+                <Firework x={556} y={330} r={44} color="#ff8fb3" delay={1.3} />
+                <Firework x={330} y={480} r={46} color="#8ee6c4" delay={2.4} />
+                <Firework x={90} y={490} r={52} color="#ffb067" delay={3.1} />
 
                 <g className="swallow-cross">
                     <svg x="0" y="455" width="96" height="51" overflow="visible">
@@ -98,20 +100,23 @@ export function TetScene({ className, compact }: { className?: string; compact?:
                     </>
                 )}
             </svg>
-            {Array.from({ length: compact ? 10 : 20 }, (_, i) => (
-                <span
-                    key={i}
-                    className="scene-flake scene-petal"
-                    style={{
-                        left: `${rand(i + 401) * 100}%`,
-                        animationDuration: `${8 + rand(i + 501) * 8}s`,
-                        animationDelay: `${-rand(i + 601) * 16}s`,
-                        width: `${6 + rand(i + 701) * 5}px`,
-                        height: `${5 + rand(i + 701) * 4}px`,
-                        background: i % 3 === 0 ? '#fcd34d' : '#f9a8c4',
-                    }}
-                />
-            ))}
+            {/* Falls below the text of the sign-in panel. */}
+            <div className={cn('absolute inset-x-0 bottom-0 overflow-hidden', compact ? 'top-0' : 'top-[48%]')}>
+                {Array.from({ length: compact ? 10 : 20 }, (_, i) => (
+                    <span
+                        key={i}
+                        className="scene-flake scene-petal"
+                        style={{
+                            left: `${rand(i + 401) * 100}%`,
+                            animationDuration: `${8 + rand(i + 501) * 8}s`,
+                            animationDelay: `${-rand(i + 601) * 16}s`,
+                            width: `${6 + rand(i + 701) * 5}px`,
+                            height: `${5 + rand(i + 701) * 4}px`,
+                            background: i % 3 === 0 ? '#fcd34d' : '#f9a8c4',
+                        }}
+                    />
+                ))}
+            </div>
         </div>
     );
 }

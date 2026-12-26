@@ -1,21 +1,101 @@
 import type { SVGProps } from 'react';
 import { cn } from '@/lib/cn';
 
+const PETAL = 'M0 0C-8.5-3-9.5-12.5-3.6-15.4C-2.2-16-.9-15.4 0-13.9C.9-15.4 2.2-16 3.6-15.4C9.5-12.5 8.5-3 0 0Z';
+
 /** Five-petal blossom around (0,0): pink đào or yellow mai. Use inside an <svg>. */
 export function Blossom({ x = 0, y = 0, s = 1, tone = 'dao', rotate = 0, className }: { x?: number; y?: number; s?: number; tone?: 'dao' | 'mai'; rotate?: number; className?: string }) {
-    const [petal, edge, core] = tone === 'dao' ? ['#f9a8c4', '#ec6a99', '#fde68a'] : ['#fcd34d', '#f0a800', '#b45309'];
+    const [petal, shade, heart, core] = tone === 'dao' ? ['#ffc2d6', '#f78fb3', '#e0447c', '#ffe08a'] : ['#ffdf6b', '#fbbf24', '#e58a00', '#a33b00'];
     return (
         <g transform={`translate(${x} ${y}) rotate(${rotate}) scale(${s})`}>
             <g className={className}>
                 {[0, 72, 144, 216, 288].map((a) => (
-                    <path key={a} transform={`rotate(${a})`} d="M0 0C-8-4-8-14 0-15C8-14 8-4 0 0Z" fill={petal} stroke={edge} strokeWidth="0.6" />
+                    <g key={a} transform={`rotate(${a})`}>
+                        <path d={PETAL} fill={shade} />
+                        <path d={PETAL} fill={petal} transform="translate(0 -1.4) scale(.86 .9)" />
+                    </g>
                 ))}
-                <circle r="3" fill={core} />
-                {[36, 108, 180, 252, 324].map((a) => (
-                    <circle key={a} transform={`rotate(${a})`} cy="-5" r="0.9" fill={core} />
+                <circle r="4.6" fill={heart} opacity="0.55" />
+                {[0, 36, 72, 108, 144, 180, 216, 252, 288, 324].map((a) => (
+                    <g key={a} transform={`rotate(${a + 18})`}>
+                        <path d="M0-1.5V-6.4" stroke={heart} strokeWidth="0.5" />
+                        <circle cy="-6.8" r="0.85" fill={core} />
+                    </g>
                 ))}
+                <circle r="1.9" fill={core} />
             </g>
         </g>
+    );
+}
+
+/** x, y, scale: flowers on the branch, thicker towards the corner it grows from. */
+const BRANCH_FLOWERS: [number, number, number][] = [
+    [292, 40, 1.15], [262, 62, 0.95], [236, 40, 1.05], [214, 78, 1.2], [186, 60, 0.85], [166, 96, 1], [140, 74, 0.72], [126, 112, 0.9],
+    [96, 98, 0.7], [250, 104, 0.8], [226, 130, 0.95], [204, 158, 0.7], [280, 92, 0.75], [70, 122, 0.6], [154, 128, 0.62],
+];
+const BRANCH_BUDS: [number, number][] = [[44, 128], [58, 112], [110, 86], [84, 112], [152, 60], [198, 176], [214, 150], [176, 116], [140, 140], [244, 84], [30, 140]];
+
+/** A blossoming branch reaching in from the top right corner; sways slowly. */
+export function BlossomBranch({ className, tone = 'dao' }: { className?: string; tone?: 'dao' | 'mai' }) {
+    return (
+        <svg viewBox="0 0 320 200" className={cn('branch-sway', className)} aria-hidden>
+            <g fill="none" stroke="#6b3a1e" strokeLinecap="round">
+                <path d="M330 18C290 36 262 60 214 80S130 100 28 142" strokeWidth="6" />
+                <path d="M330 14C290 32 262 56 214 76S130 97 40 135" stroke="#9a5f35" strokeWidth="1.8" />
+                <path d="M262 62C246 80 236 110 226 130S208 160 196 178M236 72C236 58 236 48 238 38M180 88C166 78 154 68 150 58M150 96C152 112 150 128 138 142M104 112C92 104 90 100 96 92" strokeWidth="3" />
+            </g>
+            {BRANCH_BUDS.map(([x, y]) => (
+                <g key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
+                    <circle r="4" fill={tone === 'dao' ? '#f26d9b' : '#f5b301'} />
+                    <circle cx="-1" cy="-1.2" r="1.6" fill="#fff" opacity="0.45" />
+                </g>
+            ))}
+            {BRANCH_FLOWERS.map(([x, y, s], i) => (
+                <Blossom key={i} x={x} y={y} s={s} rotate={i * 29} tone={tone} />
+            ))}
+        </svg>
+    );
+}
+
+const ring = (count: number) => Array.from({ length: count }, (_, i) => (i * 360) / count);
+
+/** Face of a Đông Sơn bronze drum in line art: the sun star, geometric bands and flying Lạc birds. */
+export function BronzeDrum({ className }: { className?: string }) {
+    const star = ring(28).map((a, i) => {
+        const r = i % 2 ? 9 : 27;
+        const rad = ((a - 90) * Math.PI) / 180;
+        return `${(Math.cos(rad) * r).toFixed(1)} ${(Math.sin(rad) * r).toFixed(1)}`;
+    });
+    return (
+        <svg viewBox="-104 -104 208 208" className={className} aria-hidden fill="none" stroke="currentColor" strokeWidth="1">
+            <path d={`M${star.join('L')}Z`} fill="currentColor" stroke="none" />
+            {[30, 34, 44, 48, 72, 76, 86, 90, 100].map((r) => (
+                <circle key={r} r={r} strokeWidth={r === 100 ? 2.4 : 1} />
+            ))}
+            {ring(40).map((a) => (
+                <circle key={`d${a}`} transform={`rotate(${a})`} cy="-39" r="1.9" />
+            ))}
+            {ring(12).map((a) => (
+                <g key={`b${a}`} transform={`rotate(${a}) translate(0 -60)`} fill="currentColor" stroke="none">
+                    <path d="M-13 1C-8-1-5-2-1-2C-3-6-7-9-12-10C-4-10 2-7 5-2C8-3 10-3 11-2L17 0L11 1C9 4 4 5 0 4C-4 5-8 5-13 1Z" />
+                </g>
+            ))}
+            {ring(60).map((a) => (
+                <path key={`t${a}`} transform={`rotate(${a})`} d="M-3-77L0-85L3-77Z" fill="currentColor" stroke="none" />
+            ))}
+            {ring(72).map((a) => (
+                <path key={`l${a}`} transform={`rotate(${a})`} d="M0-91V-98" />
+            ))}
+        </svg>
+    );
+}
+
+/** An auspicious scrolling cloud, as on old Vietnamese prints. */
+export function ScrollCloud({ className }: { className?: string }) {
+    return (
+        <svg viewBox="0 0 120 44" className={className} aria-hidden fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+            <path d="M4 40H112M14 40C2 38 2 24 14 24C22 24 24 34 16 34M20 25C18 10 36 4 44 14C49 21 42 29 36 24M44 14C52 0 76 2 76 18C76 28 64 28 64 20M76 17C88 8 102 18 98 28C95 35 86 32 88 27M98 27C108 24 116 32 112 40" />
+        </svg>
     );
 }
 
@@ -25,7 +105,9 @@ export function Lantern({ x = 0, y = 0, s = 1, glyph = true }: { x?: number; y?:
         <g transform={`translate(${x} ${y}) scale(${s})`}>
             <path d="M0 0V8" stroke="#b7791f" strokeWidth="1.5" />
             <rect x="-9" y="8" width="18" height="5" rx="2" fill="#e0a526" />
-            <ellipse cy="30" rx="24" ry="18" fill="#d11f2a" />
+            <ellipse cy="30" rx="24" ry="18" fill="#a3121c" />
+            <ellipse cy="29.5" rx="20" ry="17.4" fill="#cf1b26" />
+            <ellipse cy="29" rx="12" ry="17" fill="#e8343a" />
             <path d="M0 12C-20 18-20 42 0 48M0 12C20 18 20 42 0 48M0 12V48" stroke="#8f1119" strokeWidth="1.2" fill="none" opacity="0.65" />
             <ellipse cx="-9" cy="25" rx="5" ry="8" fill="#ff8a80" opacity="0.45" />
             {glyph && <Blossom y={30} s={0.55} tone="mai" />}

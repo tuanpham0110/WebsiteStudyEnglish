@@ -138,5 +138,5 @@ export function SeasonFall() {
     }, [enabled, petals]);
 
     if (!enabled) return null;
-    return <canvas ref={ref} aria-hidden data-testid={petals ? 'petalfall' : 'snowfall'} className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />;
+    return <canvas ref={ref} aria-hidden data-testid={petals ? 'petalfall' : 'snowfall'} className="season-fall pointer-events-none fixed inset-0 -z-10 h-full w-full" />;
 }

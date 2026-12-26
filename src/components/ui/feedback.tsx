@@ -36,7 +36,7 @@ export function Progress({ value, max = 100, className, label }: { value: number
             aria-valuenow={Math.round(value)}
             className={cn('h-2 w-full overflow-hidden rounded-full bg-pine-soft', className)}
         >
-            <div className="h-full rounded-full bg-pine transition-[width] duration-500" style={{ width: `${pct}%` }} />
+            <div className="bar-glint h-full rounded-full bg-linear-to-r from-pine to-accent transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
         </div>
     );
 }

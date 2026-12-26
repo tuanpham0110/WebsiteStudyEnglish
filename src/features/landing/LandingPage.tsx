@@ -9,6 +9,7 @@ import {
     MessageSquareText,
     Mic,
     PenLine,
+    Route,
     ShieldCheck,
     SpellCheck,
     Wand2,
@@ -16,7 +17,8 @@ import {
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/feedback';
-import { GiftIcon, HangingOrnaments, SeasonIcon, TwinkleStars } from '@/components/decor/Festive';
+import { GiftIcon, HangingOrnaments, SeasonIcon } from '@/components/decor/Festive';
+import { HeroArt, SeasonFooterScene } from '@/components/decor/HeroArt';
 import { EnvelopeIcon } from '@/components/decor/TetArt';
 import { SEASON_COPY } from '@/lib/season';
 import { useFestive } from '@/providers/FestiveProvider';
@@ -25,8 +27,9 @@ const SKILLS = [
     { icon: MessageSquareText, title: 'AI Chat', text: '7 chế độ: bạn trò chuyện, gia sư, ngữ pháp, từ vựng, phỏng vấn, du lịch, công việc. Sửa lỗi, dịch, giải thích từ.' },
     { icon: Mic, title: 'Luyện nói realtime', text: 'Nói chuyện bằng giọng nói hai chiều với AI, có bản ghi và báo cáo sau buổi học.' },
     { icon: Drama, title: 'Nhập vai', text: '11 tình huống: nhà hàng, sân bay, khách sạn, phỏng vấn, họp nhóm, đưa bạn về ăn Tết…' },
-    { icon: BookA, title: 'Từ vựng', text: 'Flashcard, sổ từ cá nhân, ôn tập ngắt quãng (spaced repetition) và quiz.' },
-    { icon: SpellCheck, title: 'Ngữ pháp', text: 'Giải thích song ngữ, ví dụ đúng/sai, trắc nghiệm, điền từ, sắp xếp câu, sửa lỗi.' },
+    { icon: Route, title: 'Lộ trình từ số 0', text: '24 bài ngắn cho người chưa biết gì: giải thích bằng tiếng Việt, nghe, ghép câu, gõ lại, tự nói. Không cần AI, học không giới hạn.' },
+    { icon: BookA, title: 'Từ vựng', text: 'Hơn 900 từ từ A1 đến C2, flashcard, luyện gõ, ôn tập ngắt quãng (spaced repetition) và quiz.' },
+    { icon: SpellCheck, title: 'Ngữ pháp', text: '43 bài từ “to be” đến câu chẻ. Giải thích song ngữ, ví dụ đúng/sai, trắc nghiệm, điền từ, sắp xếp câu, sửa lỗi.' },
     { icon: Headphones, title: 'Nghe', text: 'Hội thoại theo cấp độ, chỉnh tốc độ, bật/tắt transcript, nghe chính tả.' },
     { icon: BookOpenText, title: 'Đọc', text: 'Bài đọc theo CEFR, tra từ ngay trong bài, câu hỏi đọc hiểu, lưu từ mới.' },
     { icon: PenLine, title: 'Viết', text: 'Email, đoạn văn, bài luận: sửa lỗi, gợi ý từ vựng, so sánh bản gốc và bản sửa.' },
@@ -69,7 +72,7 @@ const FAQ = [
 
 function DemoChat() {
     return (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden shadow-card-hover">
             <div className="flex items-center justify-between border-b border-border bg-surface-2 px-4 py-2.5">
                 <div className="flex items-center gap-2 text-sm font-medium">
                     <MessageSquareText className="h-4 w-4 text-primary" aria-hidden /> English Tutor · B1
@@ -102,14 +105,15 @@ export default function LandingPage() {
     return (
         <div>
             {/* Hero */}
-            <section className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-24 pb-14 sm:px-6 md:pt-28 md:pb-20 lg:grid-cols-2">
-                <HangingOrnaments />
-                {season !== 'none' && <TwinkleStars />}
-                <div className="relative">
-                    <Badge tone="pine" className="mb-4 gap-1.5 px-2.5 py-1">
+            <section className="hero-panel relative isolate overflow-hidden">
+                <HeroArt size="landing" />
+                <HangingOrnaments className="hidden lg:block lg:max-w-[46%]" />
+                <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-28 pb-16 sm:px-6 md:pt-32 lg:grid-cols-2 lg:pb-24">
+                <div className="hero-ink relative">
+                    <Badge tone="primary" className="mb-4 gap-1.5 px-2.5 py-1">
                         <SeasonIcon className="h-4 w-4" /> {SEASON_COPY[season].badge}
                     </Badge>
-                    <h1 className="text-4xl leading-tight font-bold tracking-[-0.02em] text-fg sm:text-5xl">
+                    <h1 className="text-4xl leading-tight font-bold tracking-[-0.02em] text-balance text-fg sm:text-5xl">
                         Nói tiếng Anh tự tin hơn, mỗi ngày một chút.
                     </h1>
                     <p className="mt-4 max-w-xl text-lg text-fg-2">
@@ -127,7 +131,7 @@ export default function LandingPage() {
                     <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
                         {['Không cần thẻ thanh toán', 'Dùng trên máy tính & điện thoại', 'Không tự lưu file ghi âm'].map((t) => (
                             <li key={t} className="flex items-center gap-1.5">
-                                <CheckCircle2 className="h-4 w-4 text-success" aria-hidden /> {t}
+                                <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden /> {t}
                             </li>
                         ))}
                     </ul>
@@ -137,16 +141,18 @@ export default function LandingPage() {
                     {season === 'tet' && <EnvelopeIcon className="festive-bounce absolute -top-7 -left-5 z-10 hidden h-14 w-10 sm:block" />}
                     <DemoChat />
                 </div>
+                </div>
             </section>
+            <SeasonFooterScene className="-mb-px" />
 
             {/* Skills */}
-            <section id="skills" className="border-y border-border bg-surface/75 py-16 backdrop-blur-sm">
+            <section id="skills" className="border-y border-border bg-surface py-16">
                 <div className="mx-auto max-w-6xl px-4 sm:px-6">
                     <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Tất cả kỹ năng ở một nơi</h2>
                     <p className="mt-2 max-w-2xl text-fg-2">Mỗi module lưu kết quả vào tài khoản của bạn để đề xuất bài học tiếp theo.</p>
                     <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {SKILLS.map(({ icon: Icon, title, text }) => (
-                            <div key={title} className="rounded-xl border border-border bg-surface p-5 transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-card-hover">
+                            <div key={title} className="reveal rounded-xl border border-border bg-surface p-5 transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-card-hover">
                                 <div className="mb-3 inline-flex rounded-lg bg-primary-soft p-2 text-primary">
                                     <Icon className="h-5 w-5" aria-hidden />
                                 </div>
@@ -164,7 +170,7 @@ export default function LandingPage() {
                     <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Quy trình học</h2>
                     <ol className="mt-8 grid gap-4 md:grid-cols-4">
                         {STEPS.map((s, i) => (
-                            <li key={s.title} className="rounded-xl border border-border bg-surface p-5">
+                            <li key={s.title} className="reveal rounded-xl border border-border bg-surface p-5">
                                 <span className="tabular inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-fg">
                                     {i + 1}
                                 </span>
@@ -177,7 +183,7 @@ export default function LandingPage() {
             </section>
 
             {/* Voice honesty */}
-            <section id="voice" className="border-y border-border bg-surface/75 py-16 backdrop-blur-sm">
+            <section id="voice" className="border-y border-border bg-surface py-16">
                 <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-2">
                     <div>
                         <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Luyện nói: minh bạch về công nghệ</h2>

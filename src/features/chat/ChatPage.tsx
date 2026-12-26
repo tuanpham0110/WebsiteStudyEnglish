@@ -85,7 +85,8 @@ export default function ChatPage() {
     const isExisting = Boolean(routeId);
 
     return (
-        <div className="flex h-[calc(100dvh-10.5rem)] min-h-[480px] gap-6 lg:h-[calc(100dvh-4rem)]">
+        <div className="flex h-[calc(100dvh-10.5rem)] min-h-[480px] gap-6 lg:h-[calc(100dvh-9.5rem)]">
+            <h1 className="sr-only">AI Chat</h1>
             <aside className="hidden w-72 shrink-0 lg:block">{list}</aside>
 
             <Card className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">

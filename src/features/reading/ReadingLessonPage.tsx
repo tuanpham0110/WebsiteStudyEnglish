@@ -5,7 +5,7 @@ import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Input } from '@/components/ui/form';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { SpeakButton } from '@/components/common/SpeakButton';
 import { SaveOfflineButton } from '@/components/common/SaveOfflineButton';
@@ -45,15 +45,17 @@ export default function ReadingLessonPage() {
             <ButtonLink to="/app/reading" variant="ghost" size="sm">
                 <ArrowLeft className="h-4 w-4" aria-hidden /> Đọc hiểu
             </ButtonLink>
-            <div>
-                <div className="flex flex-wrap gap-2">
-                    <Badge tone="primary">{lesson.level}</Badge>
-                    <Badge>{lesson.content.wordCount} từ</Badge>
-                </div>
-                <h1 className="mt-2 text-2xl font-semibold tracking-tight">{lesson.title}</h1>
-                <p className="text-muted">{lesson.title_vi}</p>
-                <div className="mt-3"><SaveOfflineButton item={{ id: `reading-${lesson.id}`, kind: 'reading', title: lesson.title, passage: lesson.content.passage, summary: lesson.content.summaryVi }} /></div>
-            </div>
+            <PageHeader
+                badges={
+                    <>
+                        <Badge tone="primary">{lesson.level}</Badge>
+                        <Badge>{lesson.content.wordCount} từ</Badge>
+                    </>
+                }
+                title={lesson.title}
+                description={lesson.title_vi}
+                actions={<SaveOfflineButton item={{ id: `reading-${lesson.id}`, kind: 'reading', title: lesson.title, passage: lesson.content.passage, summary: lesson.content.summaryVi }} />}
+            />
 
             <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
                 <Card>

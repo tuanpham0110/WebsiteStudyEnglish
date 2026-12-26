@@ -68,7 +68,7 @@ export function AuthShell({ title, description, children, footer }: { title: str
                 {/* Illustrated banner (mobile) */}
                 <div className="relative lg:hidden">
                     <Scene compact className={season === 'none' ? 'h-32' : 'h-60 sm:h-72'} />
-                    <p className="absolute inset-x-4 top-4 mx-auto w-fit rounded-full bg-slate-950/60 px-4 py-1.5 text-center text-sm font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm">
+                    <p className="absolute top-4 left-4 w-fit max-w-[62%] rounded-2xl bg-slate-950/60 px-4 py-1.5 text-sm font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm">
                         {copy.headline}
                     </p>
                 </div>
