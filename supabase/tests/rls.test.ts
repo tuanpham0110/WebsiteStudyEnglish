@@ -323,6 +323,21 @@ describe('AI quota function', () => {
         expect((await consume(ADMIN, 'chat', { global: cap, requests: 2, daily: 100 })).allowed).toBe(true);
     });
 
+    it('shares the last part of the daily quota between learners', async () => {
+        const used = async (user: string) =>
+            (await db.query<{ n: number }>(`select coalesce(sum(requests), 0)::int as n from public.usage_logs where user_id = $1 and kind in ('chat','assist','evaluation','stt','tts')`, [user])).rows[0].n;
+        const total = (await db.query<{ n: number }>(`select coalesce(sum(requests), 0)::int as n from public.usage_logs where kind in ('chat','assist','evaluation','stt','tts')`)).rows[0].n;
+        // Plenty left: a heavy user is not slowed down.
+        const first = 13 - (await used(A));
+        // Written directly: 12 requests at once would also hit the per-minute cap.
+        await db.query(`insert into public.usage_logs (user_id, kind, units, requests, provider, model) values ($1, 'chat', 1, $2, 'seed', 'seed')`, [A, first]);
+        expect((await consume(A, 'chat', { daily: 100, global: 100_000 })).allowed).toBe(true);
+        // More than 70% used: the heavy user waits, a light user can still ask.
+        const nearlyFull = total + first + 6;
+        expect(await consume(A, 'chat', { daily: 100, global: nearlyFull })).toMatchObject({ allowed: false, reason: 'fair_share' });
+        expect((await consume(ADMIN, 'chat', { daily: 100, global: nearlyFull })).allowed).toBe(true);
+    });
+
     it('users can read their own usage summary only', async () => {
         const r = await asUser(db, B, (q) => q.query<{ u: { evaluation: number } }>(`select public.get_my_usage_today() as u`));
         expect(r.rows[0].u.evaluation).toBe(3);

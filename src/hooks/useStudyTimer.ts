@@ -4,12 +4,13 @@ import { logProgress, logProgressOnUnload } from '@/lib/progress';
 import { useAuth } from '@/providers/AuthProvider';
 
 const IDLE_MS = 90_000;
-const FLUSH_SECONDS = 60;
+/** One row per three minutes keeps the table small with many learners; leaving the page saves the rest. */
+const FLUSH_SECONDS = 180;
 
 /**
  * Counts time actually spent on a learning page: the tab must be visible and the
  * learner must have interacted within the last 90 s (or `forceActive` is true,
- * e.g. while audio is playing). Time is saved every minute and on leave.
+ * e.g. while audio is playing). Time is saved every few minutes and on leave.
  */
 export function useStudyTimer(activity: Activity, options: { enabled?: boolean; forceActive?: boolean; refId?: string } = {}) {
     const { user } = useAuth();

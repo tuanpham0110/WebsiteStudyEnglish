@@ -30,8 +30,22 @@ export type ReadingContent = { passage: string; summaryVi: string; wordCount: nu
 export type ListeningContent = { script: { speaker: string; text: string; audioUrl?: string }[]; summaryVi: string; dictation: string[] };
 export type PronunciationContent = { tipsVi: string; sentences: { text: string }[] };
 
-const LESSON_COLUMNS = 'id, kind, level, topic, title, title_vi, summary, content, sort_order';
+const LIST_COLUMNS = 'id, kind, level, topic, title, title_vi, summary, sort_order';
+const LESSON_COLUMNS = `${LIST_COLUMNS}, content` as const;
 
+export type LessonSummary = Omit<LessonRow, 'content'>;
+
+/** Titles and summaries only: a list never needs the lesson texts, which are most of the data. */
+export function useLessonList(kind: LessonKind) {
+    return useQuery({
+        queryKey: ['lessons', kind, 'list'],
+        staleTime: 30 * 60_000,
+        queryFn: async () =>
+            unwrap(await db().from('lessons').select(LIST_COLUMNS).eq('is_published', true).eq('kind', kind).order('level').order('sort_order')) as LessonSummary[],
+    });
+}
+
+/** Every lesson of a kind with its content. */
 export function useLessons<C>(kind: LessonKind) {
     return useQuery({
         queryKey: ['lessons', kind],

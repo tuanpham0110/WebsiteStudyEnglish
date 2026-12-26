@@ -15,7 +15,7 @@ import { cn } from '@/lib/cn';
 import { useAuth } from '@/providers/AuthProvider';
 import { ExerciseRunner, type ExerciseResult } from '@/features/lessons/ExerciseRunner';
 import { saveLessonResults } from '@/features/lessons/LessonList';
-import { useCompletedLessons, useLesson, useLessons, type GrammarContent, type LessonRow } from '@/features/lessons/api';
+import { useCompletedLessons, useLesson, useLessonList, type GrammarContent, type LessonRow } from '@/features/lessons/api';
 import { useDueMistakes, type MistakeCard } from '@/features/mistakes/api';
 import { MistakeReview } from '@/features/mistakes/MistakeReview';
 import { ReviewDeck } from '@/features/vocabulary/ReviewDeck';
@@ -213,7 +213,7 @@ export default function DailyPage() {
     const learner = useLearnerContext();
     const tracked = useTrackedWords();
     const mistakes = useDueMistakes(MAX_MISTAKES);
-    const lessons = useLessons<GrammarContent>('grammar');
+    const lessons = useLessonList('grammar');
     const completed = useCompletedLessons('grammar');
     const lesson = useMemo(
         () => (lessons.data && completed.data && !learner.loading ? pickLesson(lessons.data, completed.data, learner.level) : null),

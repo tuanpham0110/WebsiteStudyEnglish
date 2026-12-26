@@ -5,7 +5,7 @@ export type QuotaKind = 'chat' | 'assist' | 'evaluation' | 'stt';
 
 export type QuotaResult = {
     allowed: boolean;
-    reason?: 'user_daily' | 'rate_limited' | 'global_daily' | 'global_rate_limited';
+    reason?: 'user_daily' | 'rate_limited' | 'global_daily' | 'global_rate_limited' | 'fair_share';
     log_id?: number;
     used?: number;
     limit?: number;

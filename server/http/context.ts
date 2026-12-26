@@ -122,8 +122,13 @@ function quotaError(result: QuotaResult) {
             return new ApiError('RATE_LIMITED', 'AI đang bận do có nhiều người sử dụng. Hãy đợi khoảng một phút rồi thử lại.');
         case 'rate_limited':
             return new ApiError('RATE_LIMITED', 'Bạn gửi yêu cầu quá nhanh. Hãy đợi khoảng một phút rồi thử lại.');
+        case 'fair_share':
+            return new ApiError('QUOTA_EXCEEDED', `Hôm nay có rất nhiều người học, nên phần AI miễn phí còn lại được chia đều. Bạn đã dùng ${result.used ?? ''} lượt; hãy tiếp tục với lộ trình, từ vựng, ngữ pháp, nghe, đọc (không giới hạn) và dùng lại AI từ 7:00 sáng mai.`, {
+                used: result.used,
+                limit: result.limit,
+            });
         case 'global_daily':
-            return new ApiError('GLOBAL_LIMIT', 'Hệ thống đã dùng hết hạn mức AI miễn phí của hôm nay. Vui lòng quay lại vào ngày mai.');
+            return new ApiError('GLOBAL_LIMIT', 'Hệ thống đã dùng hết hạn mức AI miễn phí của hôm nay. Lộ trình, từ vựng, ngữ pháp, nghe và đọc vẫn dùng bình thường; AI mở lại lúc 7:00 sáng mai.');
         default:
             return new ApiError('QUOTA_EXCEEDED', `Bạn đã dùng hết ${result.limit ?? ''} lượt hôm nay. Hạn mức sẽ đặt lại lúc 00:00 UTC (7:00 sáng giờ Việt Nam).`, {
                 used: result.used,
