@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Square, Volume2 } from 'lucide-react';
+import { Square, Turtle, Volume2 } from 'lucide-react';
 import { browserTTS } from '@/lib/speech/tts';
 import { Button } from '@/components/ui/button';
 import { useLearnerContext } from '@/hooks/useUserData';
@@ -23,6 +23,7 @@ export function SpeakButton({ text, rate, label = 'Nghe phát âm', size = 'icon
         <Button
             variant="ghost"
             size={size}
+            className="speak-btn shrink-0"
             aria-label={speaking ? 'Dừng đọc' : label}
             title={speaking ? 'Dừng đọc' : label}
             onClick={() => {
@@ -35,7 +36,7 @@ export function SpeakButton({ text, rate, label = 'Nghe phát âm', size = 'icon
                 browserTTS.speak(text, { rate: rate ?? learner.ttsRate, voiceURI: learner.ttsVoice, onEnd: () => mark(false) });
             }}
         >
-            {speaking ? <Square className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            {speaking ? <Square className="h-4 w-4" /> : rate !== undefined && rate < 1 ? <Turtle className="h-5 w-5" /> : <Volume2 className={size === 'icon' ? 'h-5 w-5' : 'h-4 w-4'} />}
         </Button>
     );
 }

@@ -474,6 +474,101 @@
 }
 
 /* Movement inside the section illustrations. */
+/* ---- Study blocks (components/common/study.tsx) ---- */
+.tone-block {
+    background: color-mix(in srgb, var(--l2) 13%, var(--surface));
+    border: 2px solid color-mix(in srgb, var(--l1) 24%, var(--surface));
+}
+.tone-ink {
+    color: var(--l1);
+}
+.dark .tone-ink {
+    color: color-mix(in srgb, var(--l2) 55%, white);
+}
+/* Raised buttons that press down. White text sits on the solid deep colour. */
+.chunky,
+.option-tile {
+    transition: translate 120ms, box-shadow 120ms, background-color 150ms;
+}
+.chunky {
+    background: var(--l1);
+    color: #fff;
+    box-shadow: 0 5px 0 color-mix(in srgb, var(--l1) 68%, black);
+}
+.chunky:disabled {
+    opacity: 0.55;
+}
+.option-tile {
+    --edge: color-mix(in srgb, var(--l1) 42%, var(--surface));
+    background: color-mix(in srgb, var(--l2) 13%, var(--surface));
+    border: 2px solid var(--edge);
+    box-shadow: 0 5px 0 var(--edge);
+}
+.option-key {
+    background: var(--l1);
+    color: #fff;
+}
+@media (hover: hover) {
+    .chunky:enabled:hover,
+    .option-tile:enabled:hover {
+        translate: 0 -2px;
+    }
+    .option-tile:enabled:hover {
+        background: color-mix(in srgb, var(--l2) 26%, var(--surface));
+    }
+}
+.chunky:enabled:active,
+.option-tile:enabled:active {
+    translate: 0 4px;
+    box-shadow: 0 1px 0 var(--edge, color-mix(in srgb, var(--l1) 68%, black));
+}
+.option-tile[data-state='picked'] {
+    --edge: color-mix(in srgb, var(--l1) 68%, black);
+    background: var(--l1);
+    color: #fff;
+}
+.option-tile[data-state='right'] {
+    --edge: #0d5227;
+    background: #15803d;
+    color: #fff;
+}
+.option-tile[data-state='wrong'] {
+    --edge: #7a0a27;
+    background: #be123c;
+    color: #fff;
+}
+.option-tile:is([data-state='picked'], [data-state='right'], [data-state='wrong']) .option-key {
+    background: #fff;
+    color: #1c1e21;
+}
+.option-tile[data-state='off'] {
+    opacity: 0.55;
+}
+/* The loudspeaker is a visible round button everywhere. */
+.speak-btn {
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--primary) 13%, transparent);
+    color: var(--primary);
+}
+.hero-ink .speak-btn {
+    background: rgb(255 255 255 / 0.22);
+    color: #fff;
+}
+.speak-btn:hover,
+.hero-ink .speak-btn:hover {
+    background: var(--primary);
+    color: var(--primary-fg);
+}
+/* Turning a flashcard over. */
+.card-turn {
+    animation: card-turn 420ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes card-turn {
+    from {
+        transform: perspective(900px) rotateY(80deg);
+        opacity: 0.3;
+    }
+}
 .art-float { animation: art-float 4.5s ease-in-out infinite alternate; }
 .art-sway { transform-box: fill-box; transform-origin: 50% 0; animation: art-sway 4s ease-in-out infinite alternate; }
 .art-twinkle { transform-box: fill-box; transform-origin: center; animation: art-twinkle 2.6s ease-in-out infinite; }

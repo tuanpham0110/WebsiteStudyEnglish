@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { BedDouble, BriefcaseBusiness, Code2, Drama, GraduationCap, Map as MapIcon, MessageSquareText, Mic, PlaneTakeoff, Presentation, Flower2, UserCheck, Users, UtensilsCrossed, type LucideIcon } from 'lucide-react';
+import { BedDouble, BookA, Target, BriefcaseBusiness, Code2, Drama, GraduationCap, Map as MapIcon, MessageSquareText, Mic, PlaneTakeoff, Presentation, Flower2, UserCheck, Users, UtensilsCrossed, type LucideIcon } from 'lucide-react';
 import { ROLEPLAY_SCENARIOS, type RoleplayScenario } from '@shared/roleplay';
 import { ButtonLink } from '@/components/ui/button';
 import { Card, PageHeader } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/feedback';
+import { Avatar, Block, Stage } from '@/components/common/study';
 import { LevelBadge } from '@/components/common/LevelTile';
 import { useLearnerContext } from '@/hooks/useUserData';
 
@@ -59,37 +60,43 @@ export default function RoleplayPage() {
                 })}
             </div>
 
-            <Dialog open={open !== null} onClose={() => setOpen(null)} title={open?.titleVi} description={open?.title} className="max-w-xl">
+            <Dialog open={open !== null} onClose={() => setOpen(null)} title={open?.titleVi} description={open?.title} className="max-w-3xl">
                 {open && (
-                    <div className="space-y-4 text-sm">
-                        <p className="text-fg-2">{open.settingVi}</p>
+                    <div className="space-y-4 text-base">
+                        <Stage className="py-5">
+                            <p className="text-lg leading-snug font-semibold">{open.settingVi}</p>
+                        </Stage>
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <div className="rounded-xl bg-primary-soft p-3">
-                                <p className="text-xs text-muted">AI đóng vai</p>
-                                <p className="font-medium">{open.aiRole}</p>
-                            </div>
-                            <div className="rounded-xl bg-primary-soft p-3">
-                                <p className="text-xs text-muted">Bạn đóng vai</p>
-                                <p className="font-medium">{open.userRole}</p>
-                            </div>
+                            {[
+                                { label: 'AI đóng vai', who: open.aiRole, tone: 2 as const },
+                                { label: 'Bạn đóng vai', who: open.userRole, tone: 7 as const },
+                            ].map((r) => (
+                                <div key={r.label} data-tone={r.tone} className="tone-block flex items-center gap-3 rounded-2xl p-3">
+                                    <Avatar name={r.label} tone={r.tone} />
+                                    <div>
+                                        <p className="tone-ink text-sm font-bold">{r.label}</p>
+                                        <p className="font-semibold">{r.who}</p>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
-                        <div>
-                            <p className="mb-1 font-semibold">Mục tiêu</p>
-                            <ul className="list-disc space-y-0.5 pl-5 text-fg-2">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                        <Block tone={3} icon={<Target />} title="Mục tiêu">
+                            <ul className="list-disc space-y-1 pl-5">
                                 {open.goals.map((g) => (
                                     <li key={g}>{g}</li>
                                 ))}
                             </ul>
-                        </div>
-                        <div>
-                            <p className="mb-1 font-semibold">Từ vựng gợi ý</p>
-                            <ul className="flex flex-wrap gap-1.5">
+                        </Block>
+                        <Block tone={5} icon={<BookA />} title="Từ vựng gợi ý">
+                            <ul className="flex flex-wrap gap-2">
                                 {open.vocabulary.map((v) => (
-                                    <li key={v.word} className="rounded-md border border-border px-2 py-1">
-                                        <span className="font-medium">{v.word}</span> <span className="text-muted">— {v.vi}</span>
+                                    <li key={v.word} className="rounded-xl bg-surface px-3 py-1.5">
+                                        <span className="tone-ink font-extrabold">{v.word}</span> <span className="text-fg-2">{v.vi}</span>
                                     </li>
                                 ))}
                             </ul>
+                        </Block>
                         </div>
                         <div className="flex flex-col gap-2 pt-2 sm:flex-row">
                             <ButtonLink to={`/app/roleplay/${open.id}`} className="flex-1">

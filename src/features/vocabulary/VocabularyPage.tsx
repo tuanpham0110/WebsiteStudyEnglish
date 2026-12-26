@@ -28,31 +28,37 @@ const STATUS_LABEL = { learning: 'Đang học', review: 'Đang ôn', mastered: '
 
 function WordRow({ word, tracked, actions }: { word: VocabWord; tracked?: TrackedWord; actions: React.ReactNode }) {
     return (
-        <li className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-primary-soft/50 sm:flex-row sm:items-start sm:gap-4">
-            <span aria-hidden data-level={word.level ?? 'A1'} className="level-solid hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold uppercase shadow-card sm:flex">
-                {word.word.slice(0, 1)}
-            </span>
-            <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-lg font-bold text-primary">{word.word}</span>
-                    {word.part_of_speech && <span className="text-xs text-muted">{word.part_of_speech}</span>}
-                    {word.ipa && <span className="text-sm text-muted">{word.ipa}</span>}
-                    <SpeakButton text={word.word} />
+        <li data-level={word.level ?? 'A1'} className="tone-block flex flex-col overflow-hidden rounded-2xl shadow-card transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-card-hover">
+            <div className="flex flex-1 items-start gap-4 p-4">
+                <span aria-hidden className="level-solid hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl font-extrabold uppercase shadow-card sm:flex">
+                    {word.word.slice(0, 1)}
+                </span>
+                <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <span className="tone-ink text-xl font-extrabold">{word.word}</span>
+                        <SpeakButton text={word.word} />
+                        {word.ipa && <span className="text-sm text-muted">{word.ipa}</span>}
+                        {word.part_of_speech && <span className="text-sm text-muted italic">{word.part_of_speech}</span>}
+                    </p>
+                    <p className="mt-0.5 text-lg font-bold text-fg">{word.meaning_vi}</p>
+                    {word.definition_en && <p className="text-[15px] text-fg-2">{word.definition_en}</p>}
+                    {word.example_en && (
+                        <p className="mt-2 text-[15px] text-fg-2 italic">
+                            {word.example_en}
+                            {word.example_vi && <span className="block text-muted not-italic">{word.example_vi}</span>}
+                        </p>
+                    )}
+                </div>
+            </div>
+            <div className="flex items-center justify-between gap-2 bg-surface px-4 py-2">
+                <p className="flex min-w-0 flex-wrap items-center gap-1.5">
                     {word.level && <LevelBadge level={word.level} />}
                     {word.topic && TOPIC_LABEL[word.topic] && <Badge tone="accent">{TOPIC_LABEL[word.topic]}</Badge>}
                     {word.owner_id && <Badge tone="primary">Của tôi</Badge>}
                     {tracked && <Badge tone={tracked.status === 'mastered' ? 'success' : 'neutral'}>{STATUS_LABEL[tracked.status]}</Badge>}
                 </p>
-                <p className="font-medium text-fg">{word.meaning_vi}</p>
-                {word.definition_en && <p className="text-sm text-fg-2">{word.definition_en}</p>}
-                {word.example_en && (
-                    <p className="mt-0.5 text-sm text-muted italic">
-                        {word.example_en}
-                        {word.example_vi && <span className="not-italic"> — {word.example_vi}</span>}
-                    </p>
-                )}
+                <div className="flex shrink-0 items-center gap-1">{actions}</div>
             </div>
-            <div className="flex shrink-0 items-center gap-1">{actions}</div>
         </li>
     );
 }
@@ -180,7 +186,7 @@ export default function VocabularyPage() {
                             <p className="px-4 pt-3 text-xs text-muted" role="status">
                                 {words.length < total ? `Đang hiện ${words.length} / ${total}` : total} mục từ{query.trim() ? ` phù hợp với “${query.trim()}”` : ''}
                             </p>
-                            <ul className="divide-y divide-border">
+                            <ul className="grid gap-4 p-4 lg:grid-cols-2">
                                 {words.map((w) => {
                                     const t = trackedMap.get(w.id);
                                     return (
@@ -242,7 +248,7 @@ export default function VocabularyPage() {
                     ) : mine.length === 0 ? (
                         <EmptyState title="Sổ từ trống" description="Thêm từ từ tab Khám phá, bài đọc, báo cáo luyện nói — hoặc tự thêm." action={<Button variant="outline" onClick={() => setTab('browse')}>Khám phá từ</Button>} />
                     ) : (
-                        <ul className="divide-y divide-border">
+                        <ul className="grid gap-4 p-4 lg:grid-cols-2">
                             {mine.map((t) => (
                                 <WordRow
                                     key={t.vocabulary_id}

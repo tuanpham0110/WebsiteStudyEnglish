@@ -207,7 +207,7 @@ export function ChatView(props: ChatViewProps) {
 
     return (
         <div className="flex h-full min-h-0 flex-col">
-            <div ref={listRef} className="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto px-1 py-4" aria-live="polite" aria-busy={sending}>
+            <div ref={listRef} className="scrollbar-thin min-h-0 flex-1 space-y-5 overflow-y-auto px-1 py-4" aria-live="polite" aria-busy={sending}>
                 {loading ? (
                     <div className="space-y-3">
                         <Skeleton className="ml-auto h-12 w-2/3" />
@@ -286,14 +286,14 @@ export function ChatView(props: ChatViewProps) {
                     disabled={!props.aiEnabled || loading || Boolean(loadError)}
                     placeholder={props.aiEnabled ? 'Nhập tin nhắn bằng tiếng Anh…' : 'Tính năng AI chưa được bật'}
                     aria-describedby="chat-input-hint"
-                    className="max-h-40 min-h-11 resize-none"
+                    className="max-h-40 min-h-12 resize-none rounded-2xl border-2 px-4 py-2.5 text-base"
                 />
                 {sending ? (
                     <Button type="button" variant="outline" size="icon" onClick={() => abortRef.current?.abort()} aria-label="Dừng">
                         <Square className="h-4 w-4" />
                     </Button>
                 ) : (
-                    <Button type="submit" size="icon" disabled={!input.trim() || !props.aiEnabled || loading || Boolean(loadError)} aria-label="Gửi">
+                    <Button type="submit" size="icon" className="h-12 w-12 rounded-2xl" disabled={!input.trim() || !props.aiEnabled || loading || Boolean(loadError)} aria-label="Gửi">
                         <SendHorizontal className="h-4 w-4" />
                     </Button>
                 )}

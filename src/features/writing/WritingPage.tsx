@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, PenLine, Sparkles } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, GitCompareArrows, ListChecks, PenLine, Sparkles, SpellCheck, Star, ThumbsUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { LEVELS, type Level, type WritingType } from '@shared/constants';
 import type { WritingFeedback } from '@shared/schemas';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { Select, Textarea } from '@/components/ui/form';
-import { Alert, Badge } from '@/components/ui/feedback';
+import { Alert } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
 import { AiFeatureGate, UsageHint } from '@/components/common/FeatureNotice';
+import { Block, Stage, toneAt, type Tone } from '@/components/common/study';
+import { FeatureArt } from '@/components/decor/FeatureArt';
 import { CopyButton } from '@/components/common/CopyButton';
 import { useAppConfig, useLearnerContext } from '@/hooks/useUserData';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { api, errorMessage } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { diffWords } from '@/lib/diff';
 import { useAuth } from '@/providers/AuthProvider';
 import { readDraft, saveDraft } from './draft';
@@ -41,6 +44,8 @@ const CHANGE_LABEL: Record<WritingFeedback['changes'][number]['type'], string> =
     spelling: 'Chính tả',
     punctuation: 'Dấu câu',
 };
+const CHANGE_TONE: Record<WritingFeedback['changes'][number]['type'], Tone> = { grammar: 2, vocabulary: 3, style: 4, coherence: 6, spelling: 5, punctuation: 7 };
+
 export default function WritingPage() {
     const { user } = useAuth();
     const learner = useLearnerContext();
@@ -125,19 +130,25 @@ export default function WritingPage() {
                             <option value="">Tự do — không có đề bài</option>
                         </Select>
                     </div>
+                    {prompt && (
+                        <Stage className="flex items-center gap-4 py-5 text-left">
+                            <FeatureArt feature="writing" className="h-16 shrink-0 sm:h-20" />
+                            <p className="text-lg leading-snug font-extrabold sm:text-xl">{prompt}</p>
+                        </Stage>
+                    )}
                     <div>
                         <label htmlFor="w-text" className="mb-1.5 block text-sm font-medium text-fg-2">
                             Bài viết của bạn
                         </label>
-                        <Textarea id="w-text" value={text} onChange={(e) => setText(e.target.value)} rows={10} maxLength={6000} placeholder="Viết bằng tiếng Anh…" />
-                        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                            <span className="tabular">
+                        <Textarea id="w-text" className="rounded-2xl border-2 px-5 py-4 text-lg leading-8" value={text} onChange={(e) => setText(e.target.value)} rows={10} maxLength={6000} placeholder="Viết bằng tiếng Anh…" />
+                        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+                            <span className="tabular rounded-full bg-primary-soft px-3 py-1 font-bold text-primary">
                                 {words} từ · {text.length}/6000 ký tự
                             </span>
                             <UsageHint kind="evaluation" />
                         </div>
                     </div>
-                    <Button onClick={() => void submit()} loading={loading} disabled={text.trim().length < 20 || !config.data?.features.aiText}>
+                    <Button size="lg" className="w-full rounded-2xl sm:w-auto" onClick={() => void submit()} loading={loading} disabled={text.trim().length < 20 || !config.data?.features.aiText}>
                         <Sparkles className="h-4 w-4" aria-hidden /> Chấm và sửa bài
                     </Button>
                     {text.trim().length > 0 && text.trim().length < 20 && <p className="text-xs text-muted">Viết ít nhất 20 ký tự để nhận nhận xét.</p>}
@@ -149,29 +160,35 @@ export default function WritingPage() {
                     <Card>
                         <CardHeader title="Nhận xét chung" icon={<PenLine className="h-5 w-5" />} />
                         <CardBody className="space-y-4">
-                            <p className="text-fg-2">{feedback.result.overallFeedback}</p>
-                            <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface-2 p-3">
-                                <span className="text-sm font-medium">Tính mạch lạc</span>
-                                <span className="tabular text-lg font-semibold">{feedback.result.coherence.rating}/5</span>
-                                <Badge>Ước lượng của AI, không phải điểm thi chính thức</Badge>
-                                <p className="w-full text-sm text-fg-2">{feedback.result.coherence.comment}</p>
-                            </div>
-                            {feedback.result.strengths.length > 0 && (
-                                <ul className="space-y-1 text-sm">
-                                    {feedback.result.strengths.map((s, i) => (
-                                        <li key={`${i}-${s}`} className="flex gap-2">
-                                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden /> {s}
-                                        </li>
+                            <Stage>
+                                <div className="flex justify-center gap-1.5" role="img" aria-label={`Tính mạch lạc ${feedback.result.coherence.rating} trên 5`}>
+                                    {[1, 2, 3, 4, 5].map((n) => (
+                                        <Star key={n} aria-hidden strokeWidth={1.5} className={cn('h-9 w-9', n <= feedback.result.coherence.rating ? 'fill-[#ffd34d] text-[#ffd34d]' : 'fill-white/15 text-white/50')} />
                                     ))}
-                                </ul>
+                                </div>
+                                <p className="mt-2 text-lg font-extrabold">Tính mạch lạc: {feedback.result.coherence.rating}/5</p>
+                                <p className="mt-1 text-base">{feedback.result.coherence.comment}</p>
+                                <p className="mt-2 text-xs text-hero-muted">Ước lượng của AI, không phải điểm thi chính thức</p>
+                            </Stage>
+                            <p className="text-lg leading-relaxed text-fg">{feedback.result.overallFeedback}</p>
+                            {feedback.result.strengths.length > 0 && (
+                                <Block tone={3} icon={<ThumbsUp />} title="Điểm tốt">
+                                    <ul className="space-y-2 text-base">
+                                        {feedback.result.strengths.map((s, i) => (
+                                            <li key={`${i}-${s}`} className="flex gap-2.5">
+                                                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden /> {s}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </Block>
                             )}
                         </CardBody>
                     </Card>
 
                     <div className="grid gap-6 lg:grid-cols-2">
                         <Card>
-                            <CardHeader title="So sánh thay đổi" description="Đỏ gạch: bỏ đi · Xanh: thêm vào" />
-                            <CardBody className="leading-relaxed whitespace-pre-wrap">
+                            <CardHeader icon={<GitCompareArrows className="h-5 w-5" />} title="So sánh thay đổi" description="Đỏ gạch: bỏ đi · Xanh: thêm vào" />
+                            <CardBody className="text-lg leading-8 whitespace-pre-wrap">
                                 {diff.map((part, i) =>
                                     part.type === 'same' ? (
                                         <span key={i}>{part.text}</span>
@@ -188,25 +205,23 @@ export default function WritingPage() {
                             </CardBody>
                         </Card>
                         <Card>
-                            <CardHeader title="Bản đã chỉnh sửa" action={<CopyButton text={feedback.result.correctedText} />} />
-                            <CardBody className="leading-relaxed whitespace-pre-wrap text-fg">{feedback.result.correctedText}</CardBody>
+                            <CardHeader icon={<SpellCheck className="h-5 w-5" />} title="Bản đã chỉnh sửa" action={<CopyButton text={feedback.result.correctedText} />} />
+                            <CardBody className="text-lg leading-8 whitespace-pre-wrap text-fg">{feedback.result.correctedText}</CardBody>
                         </Card>
                     </div>
 
                     {feedback.result.changes.length > 0 && (
                         <Card>
-                            <CardHeader title={`Giải thích ${feedback.result.changes.length} thay đổi`} />
+                            <CardHeader icon={<ListChecks className="h-5 w-5" />} title={`Giải thích ${feedback.result.changes.length} thay đổi`} />
                             <CardBody>
-                                <ul className="divide-y divide-border">
+                                <ul className="grid gap-4 lg:grid-cols-2">
                                     {feedback.result.changes.map((c, i) => (
-                                        <li key={i} className="py-3 text-sm first:pt-0 last:pb-0">
-                                            <Badge tone="primary" className="mb-1">
-                                                {CHANGE_LABEL[c.type]}
-                                            </Badge>
-                                            <p>
-                                                <span className="text-danger line-through decoration-danger/60">{c.original}</span> → <span className="font-medium text-success">{c.revised}</span>
+                                        <li key={i} data-tone={CHANGE_TONE[c.type]} className="tone-block rounded-2xl p-4 text-base">
+                                            <span className="tone-cover mb-2 inline-block rounded-full px-3 py-0.5 text-sm font-bold shadow-card">{CHANGE_LABEL[c.type]}</span>
+                                            <p className="text-lg">
+                                                <span className="text-danger line-through decoration-danger/60">{c.original}</span> → <span className="font-extrabold text-success">{c.revised}</span>
                                             </p>
-                                            <p className="mt-0.5 text-fg-2">{c.reason}</p>
+                                            <p className="mt-1 text-fg-2">{c.reason}</p>
                                         </li>
                                     ))}
                                 </ul>
@@ -216,13 +231,13 @@ export default function WritingPage() {
 
                     {feedback.result.vocabularySuggestions.length > 0 && (
                         <Card>
-                            <CardHeader title="Gợi ý nâng cấp từ vựng" />
+                            <CardHeader icon={<ArrowUpRight className="h-5 w-5" />} title="Gợi ý nâng cấp từ vựng" />
                             <CardBody>
-                                <ul className="grid gap-2 sm:grid-cols-2">
+                                <ul className="grid gap-4 sm:grid-cols-2">
                                     {feedback.result.vocabularySuggestions.map((v, i) => (
-                                        <li key={i} className="rounded-lg border border-border p-3 text-sm">
+                                        <li key={i} data-tone={toneAt(i)} className="tone-block rounded-2xl p-4 text-base">
                                             <p>
-                                                {v.original} → <strong>{v.suggestion}</strong>
+                                                {v.original} → <strong className="tone-ink text-lg font-extrabold">{v.suggestion}</strong>
                                             </p>
                                             <p className="mt-0.5 text-fg-2">{v.reason}</p>
                                         </li>

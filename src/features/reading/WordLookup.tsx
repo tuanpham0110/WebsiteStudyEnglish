@@ -98,9 +98,9 @@ export function WordLookup({ word, context, onClose }: { word: string; context: 
     };
 
     return (
-        <div className="animate-fade-in rounded-xl border border-border bg-surface p-4 shadow-card" role="dialog" aria-label={`Tra từ ${word}`}>
+        <div data-tone={2} className="tone-block pop-in rounded-2xl p-5 shadow-card-hover" role="dialog" aria-label={`Tra từ ${word}`}>
             <div className="flex items-start justify-between gap-2">
-                <p className="flex items-center gap-1 text-lg font-semibold">
+                <p className="flex items-center gap-2 text-2xl font-extrabold text-primary">
                     {entry?.word ?? ai?.word ?? word} <SpeakButton text={entry?.word ?? word} />
                 </p>
                 <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Đóng">
@@ -112,20 +112,20 @@ export function WordLookup({ word, context, onClose }: { word: string; context: 
                     <Loader2 className="h-4 w-4 animate-spin" /> Đang tra…
                 </p>
             ) : entry ? (
-                <div className="mt-1 space-y-1 text-sm">
+                <div className="mt-1 space-y-1.5 text-base">
                     <p className="text-muted">
                         {entry.part_of_speech} {entry.ipa}
                     </p>
-                    <p className="font-medium text-fg">{entry.meaning_vi}</p>
+                    <p className="text-xl font-bold text-fg">{entry.meaning_vi}</p>
                     {entry.definition_en && <p className="text-fg-2">{entry.definition_en}</p>}
                     {entry.example_en && <p className="text-muted italic">{entry.example_en}</p>}
                 </div>
             ) : ai ? (
-                <div className="mt-1 space-y-1 text-sm">
+                <div className="mt-1 space-y-1.5 text-base">
                     <p className="text-muted">
                         {ai.partOfSpeech} {ai.ipa}
                     </p>
-                    <p className="font-medium text-fg">{ai.meaningVi}</p>
+                    <p className="text-xl font-bold text-fg">{ai.meaningVi}</p>
                     {ai.definitionEn && <p className="text-fg-2">{ai.definitionEn}</p>}
                     {ai.example && <p className="text-muted italic">{ai.example}</p>}
                     <p className="text-xs text-muted">Giải thích do AI tạo, có thể chưa chính xác tuyệt đối.</p>
@@ -141,7 +141,7 @@ export function WordLookup({ word, context, onClose }: { word: string; context: 
                 </div>
             )}
             {(entry || ai) && (
-                <Button size="sm" variant="outline" className="mt-3" onClick={save} loading={vocab.saveFromText.isPending || vocab.track.isPending}>
+                <Button className="mt-4 w-full" onClick={save} loading={vocab.saveFromText.isPending || vocab.track.isPending}>
                     <BookmarkPlus className="h-3.5 w-3.5" aria-hidden /> Lưu vào sổ từ
                 </Button>
             )}

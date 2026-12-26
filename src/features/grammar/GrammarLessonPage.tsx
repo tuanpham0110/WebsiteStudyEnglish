@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Lightbulb, XCircle } from 'lucide-react';
+import { ArrowLeft, Lightbulb, PencilLine, Puzzle, BookOpenText } from 'lucide-react';
 import { toast } from 'sonner';
 import { ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
-import { SpeakButton } from '@/components/common/SpeakButton';
+import { Block, Contrast, Explained, Formula } from '@/components/common/study';
 import { LevelBadge } from '@/components/common/LevelTile';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { useLearnerContext } from '@/hooks/useUserData';
@@ -42,6 +42,7 @@ export default function GrammarLessonPage() {
             <Card>
                 <CardHeader
                     title="Giải thích"
+                    icon={<BookOpenText className="h-5 w-5" />}
                     action={
                         <Tabs
                             label="Ngôn ngữ giải thích"
@@ -54,54 +55,41 @@ export default function GrammarLessonPage() {
                         />
                     }
                 />
-                <CardBody className="space-y-5">
-                    <p className="leading-relaxed whitespace-pre-line text-fg-2">{lang === 'vi' ? c.explanationVi : c.explanationEn}</p>
-                    <div>
-                        <p className="mb-2 text-sm font-semibold">Cấu trúc</p>
-                        <ul className="flex flex-wrap gap-2">
+                <CardBody className="space-y-6">
+                    <Explained text={lang === 'vi' ? c.explanationVi : c.explanationEn} />
+                    <Block tone={8} icon={<Puzzle />} title="Cấu trúc">
+                        <ul className="grid gap-x-8 gap-y-1 lg:grid-cols-2">
                             {c.structure.map((s, i) => (
-                                <li key={`${i}-${s}`} className="rounded-md bg-surface-2 px-2.5 py-1 font-mono text-sm">
-                                    {s}
+                                <li key={`${i}-${s}`}>
+                                    <Formula text={s} />
                                 </li>
                             ))}
                         </ul>
-                    </div>
+                    </Block>
                     <div>
-                        <p className="mb-2 text-sm font-semibold">Ví dụ đúng và sai</p>
-                        <ul className="space-y-2">
+                        <h3 className="mb-3 text-lg font-extrabold">Ví dụ đúng và sai</h3>
+                        <ul className="grid items-start gap-4 lg:grid-cols-2">
                             {c.examples.map((ex) => (
-                                <li key={ex.en} className={ex.correct ? 'rounded-lg bg-success-soft p-3' : 'rounded-lg bg-danger-soft p-3'}>
-                                    <p className="flex items-start gap-2 text-sm">
-                                        {ex.correct ? (
-                                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-label="Đúng" />
-                                        ) : (
-                                            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-label="Sai" />
-                                        )}
-                                        <span className={ex.correct ? 'font-medium' : 'line-through decoration-danger/60'}>{ex.en}</span>
-                                        {ex.correct && <SpeakButton text={ex.en} />}
-                                    </p>
-                                    {ex.vi && <p className="mt-1 pl-6 text-sm text-fg-2">{ex.vi}</p>}
-                                    {ex.fix && (
-                                        <p className="mt-1 pl-6 text-sm">
-                                            → <span className="font-medium text-success">{ex.fix}</span>
-                                            {ex.note && <span className="text-fg-2"> — {ex.note}</span>}
-                                        </p>
-                                    )}
+                                <li key={ex.en}>
+                                    <Contrast wrong={ex.correct ? undefined : ex.en} right={ex.correct ? ex.en : ex.fix} translation={ex.vi} note={ex.note} />
                                 </li>
                             ))}
                         </ul>
                     </div>
                     {c.tips.length > 0 && (
-                        <div className="flex gap-2 rounded-lg border border-border p-3 text-sm text-fg-2">
-                            <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
-                            <div>{c.tips.join(' ')}</div>
-                        </div>
+                        <Block tone={5} icon={<Lightbulb />} title="Mẹo nhớ">
+                            <div className="space-y-1.5 text-base text-fg">
+                                {c.tips.map((tip) => (
+                                    <p key={tip}>{tip}</p>
+                                ))}
+                            </div>
+                        </Block>
                     )}
                 </CardBody>
             </Card>
 
             <Card>
-                <CardHeader title="Bài tập" description="Kết quả được lưu vào tiến độ của bạn." />
+                <CardHeader title="Bài tập" icon={<PencilLine className="h-5 w-5" />} description="Kết quả được lưu vào tiến độ của bạn." />
                 <CardBody>
                     <ExerciseRunner
                         exercises={exercises}

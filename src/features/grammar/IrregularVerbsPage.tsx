@@ -74,8 +74,8 @@ export default function IrregularVerbsPage() {
                 {verbs.length === 0 ? (
                     <EmptyState title="Không tìm thấy động từ nào" description="Thử từ khác hoặc chọn “Tất cả”." />
                 ) : (
-                    <table className="w-full text-left text-sm">
-                        <thead className="bg-surface-2 text-xs text-muted">
+                    <table className="w-full text-left text-base">
+                        <thead className="bg-primary text-sm text-primary-fg">
                             <tr>
                                 <th className="px-3 py-2 sm:px-4">V1</th>
                                 <th className="px-2 py-2">V2</th>
@@ -88,10 +88,10 @@ export default function IrregularVerbsPage() {
                         </thead>
                         <tbody className="divide-y divide-border">
                             {verbs.map((v) => (
-                                <tr key={v.base} className="hover:bg-surface-2">
-                                    <td className="px-3 py-2 font-semibold sm:px-4">{v.base}</td>
-                                    <td className="px-2 py-2 text-primary">{v.past.replace('/', ' / ')}</td>
-                                    <td className="px-2 py-2 text-accent-text">{v.participle.replace('/', ' / ')}</td>
+                                <tr key={v.base} className="odd:bg-primary-soft/50 hover:bg-primary-soft">
+                                    <td className="px-3 py-3 text-lg font-extrabold sm:px-4">{v.base}</td>
+                                    <td className="px-2 py-3 font-semibold text-primary">{v.past.replace('/', ' / ')}</td>
+                                    <td className="px-2 py-3 font-semibold text-accent-text">{v.participle.replace('/', ' / ')}</td>
                                     <td className="px-2 py-2 text-fg-2">{v.vi}</td>
                                     <td className="px-1 py-1">
                                         <SpeakButton text={`${v.base}, ${v.past.replace('/', ', ')}, ${v.participle.replace('/', ', ')}`} label={`Nghe ${v.base}`} />

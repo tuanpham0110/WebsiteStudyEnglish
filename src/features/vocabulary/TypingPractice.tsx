@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Lightbulb, RotateCcw, XCircle } from 'lucide-react';
+import { Lightbulb, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
+import { Block, ScoreSummary, Stage, StudyHeader, Verdict } from '@/components/common/study';
 import { SpeakButton } from '@/components/common/SpeakButton';
 import { Button } from '@/components/ui/button';
-import { EmptyState, Progress } from '@/components/ui/feedback';
+import { EmptyState } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/form';
 import { errorMessage } from '@/lib/api';
-import { cn } from '@/lib/cn';
 import { isDue } from '@/lib/fsrs';
 import { logAttempts, logProgress } from '@/lib/progress';
 import { useAuth } from '@/providers/AuthProvider';
@@ -49,32 +49,36 @@ export function TypingPractice({ tracked, catalog }: { tracked: TrackedWord[]; c
 
     if (index >= questions.length) {
         return (
-            <div className="text-center">
-                <p className="tabular text-4xl font-semibold">{questions.length - missed.length}/{questions.length}</p>
-                <p className="mt-1 text-sm text-muted">từ gõ đúng</p>
+            <ScoreSummary
+                correct={questions.length - missed.length}
+                total={questions.length}
+                unit="từ gõ đúng"
+                action={
+                    <Button
+                        onClick={() => {
+                            setQuestions(pick(tracked, catalog));
+                            setMissed([]);
+                            setIndex(0);
+                        }}
+                    >
+                        <RotateCcw className="h-4 w-4" aria-hidden /> Luyện lượt mới
+                    </Button>
+                }
+            >
                 {missed.length > 0 && (
-                    <ul className="mx-auto mt-5 max-w-md divide-y divide-border rounded-lg border border-border text-left text-sm">
-                        {missed.map((w) => (
-                            <li key={w.id} className="flex items-center gap-2 px-4 py-2">
-                                <span className="font-semibold">{w.word}</span>
-                                <span className="min-w-0 flex-1 text-muted">{w.meaning_vi}</span>
-                                <SpeakButton text={w.word} />
-                            </li>
-                        ))}
-                    </ul>
+                    <Block tone={5} icon={<Lightbulb />} title="Từ cần gõ lại">
+                        <ul className="space-y-2">
+                            {missed.map((w) => (
+                                <li key={w.id} className="flex items-center gap-3 rounded-xl bg-surface px-4 py-2.5 text-base">
+                                    <span className="font-extrabold text-primary">{w.word}</span>
+                                    <span className="min-w-0 flex-1 text-fg-2">{w.meaning_vi}</span>
+                                    <SpeakButton text={w.word} />
+                                </li>
+                            ))}
+                        </ul>
+                    </Block>
                 )}
-                <Button
-                    variant="outline"
-                    className="mt-6"
-                    onClick={() => {
-                        setQuestions(pick(tracked, catalog));
-                        setMissed([]);
-                        setIndex(0);
-                    }}
-                >
-                    <RotateCcw className="h-4 w-4" aria-hidden /> Luyện lượt mới
-                </Button>
-            </div>
+            </ScoreSummary>
         );
     }
 
@@ -117,19 +121,20 @@ export function TypingPractice({ tracked, catalog }: { tracked: TrackedWord[]; c
 
     return (
         <form
-            className="mx-auto max-w-xl"
+            className="mx-auto max-w-3xl"
             onSubmit={(e) => {
                 e.preventDefault();
                 if (text.trim()) void check();
             }}
         >
-            <Progress value={index} max={questions.length} label="Tiến độ luyện gõ" className="mb-5" />
-            <p className="text-sm text-muted">Gõ từ tiếng Anh có nghĩa:</p>
-            <p className="mt-1 text-2xl font-semibold">{word.meaning_vi}</p>
-            {word.part_of_speech && <p className="text-sm text-muted">{word.part_of_speech}</p>}
-            {definition && <p className="mt-3 text-sm text-fg-2">{definition}</p>}
-            {example && <p className="mt-1 text-sm text-muted italic">{example}</p>}
-            {hinted && !result && <p className="mt-3 font-mono text-lg tracking-wider text-accent-text">{hintFor(word.word)}</p>}
+            <StudyHeader label="Gõ từ tiếng Anh có nghĩa" count={`${index + 1}/${questions.length}`} value={index} max={questions.length} progressLabel="Tiến độ luyện gõ" />
+            <Stage>
+                <p className="text-3xl font-extrabold sm:text-4xl">{word.meaning_vi}</p>
+                {word.part_of_speech && <p className="mt-1 text-base text-hero-muted">{word.part_of_speech}</p>}
+                {definition && <p className="mt-4 text-lg">{definition}</p>}
+                {example && <p className="mt-1 text-lg italic">{example}</p>}
+                {hinted && !result && <p className="mt-4 font-mono text-2xl font-bold tracking-widest text-primary">{hintFor(word.word)}</p>}
+            </Stage>
             <Input
                 ref={input}
                 value={text}
@@ -143,30 +148,26 @@ export function TypingPractice({ tracked, catalog }: { tracked: TrackedWord[]; c
                 spellCheck={false}
                 lang="en"
                 maxLength={100}
-                className="mt-4 h-12 text-lg"
+                className="mt-6 h-16 rounded-2xl border-2 px-5 text-center text-2xl font-bold"
             />
             {result && (
-                <div role="status" className={cn('mt-4 rounded-lg p-4 text-sm', result === 'correct' ? 'bg-success-soft' : result === 'close' ? 'bg-warning-soft' : 'bg-danger-soft')}>
-                    <p className={cn('flex items-center gap-1.5 font-semibold', result === 'correct' ? 'text-success' : result === 'close' ? 'text-warning' : 'text-danger')}>
-                        {result === 'correct' ? <CheckCircle2 className="h-4 w-4" aria-hidden /> : <XCircle className="h-4 w-4" aria-hidden />}
-                        {result === 'correct' ? 'Chính xác!' : result === 'close' ? 'Gần đúng, sai một chỗ chính tả' : 'Chưa đúng'}
-                    </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-1 text-lg font-semibold">
-                        {word.word} {word.ipa && <span className="text-sm font-normal text-muted">{word.ipa}</span>} <SpeakButton text={word.word} />
+                <Verdict kind={result === 'correct' ? 'right' : result === 'close' ? 'close' : 'wrong'} title={result === 'correct' ? 'Chính xác!' : result === 'close' ? 'Gần đúng, sai một chỗ chính tả' : 'Chưa đúng'}>
+                    <p className="flex flex-wrap items-center gap-2 text-xl font-extrabold">
+                        {word.word} {word.ipa && <span className="text-base font-normal text-muted">{word.ipa}</span>} <SpeakButton text={word.word} />
                     </p>
                     {word.example_en && <p className="text-fg-2 italic">{word.example_en}</p>}
-                </div>
+                </Verdict>
             )}
-            <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
                 {result ? (
-                    <Button ref={nextButton} onClick={next}>{index + 1 >= questions.length ? 'Xem kết quả' : 'Từ tiếp theo'}</Button>
+                    <Button size="lg" className="w-full rounded-2xl sm:w-64" ref={nextButton} onClick={next}>{index + 1 >= questions.length ? 'Xem kết quả' : 'Từ tiếp theo'}</Button>
                 ) : (
                     <>
-                        <Button variant="ghost" onClick={() => void check(true)}>Không nhớ</Button>
-                        <Button variant="outline" onClick={() => setHinted(true)} disabled={hinted}>
+                        <Button size="lg" variant="ghost" className="rounded-2xl" onClick={() => void check(true)}>Không nhớ</Button>
+                        <Button size="lg" variant="outline" className="rounded-2xl" onClick={() => setHinted(true)} disabled={hinted}>
                             <Lightbulb className="h-4 w-4" aria-hidden /> Gợi ý
                         </Button>
-                        <Button type="submit" disabled={!text.trim()}>Kiểm tra</Button>
+                        <Button size="lg" className="rounded-2xl px-10" type="submit" disabled={!text.trim()}>Kiểm tra</Button>
                     </>
                 )}
             </div>

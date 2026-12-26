@@ -3,7 +3,7 @@ import type { WordMatch } from '@/lib/text-compare';
 /** Colour-coded word alignment: matched, misrecognised, missing and extra words. */
 export function AlignmentView({ alignment }: { alignment: WordMatch[] }) {
     return (
-        <p className="flex flex-wrap gap-x-1.5 gap-y-1 text-sm">
+        <p className="flex flex-wrap gap-x-2 gap-y-1.5 text-lg font-semibold">
             {alignment.map((a, i) =>
                 a.kind === 'match' ? (
                     <span key={i} className="text-success">

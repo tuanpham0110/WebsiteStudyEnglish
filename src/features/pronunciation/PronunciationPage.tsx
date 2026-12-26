@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Info, Loader2, Mic, Play, Square } from 'lucide-react';
+import { Lightbulb, Info, Loader2, Mic, Play, Square } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { Alert, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
 import { AlignmentView } from '@/components/common/AlignmentView';
+import { Block, Stage } from '@/components/common/study';
 import { SpeakButton } from '@/components/common/SpeakButton';
 import { LevelBadge } from '@/components/common/LevelTile';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
@@ -150,21 +151,21 @@ export default function PronunciationPage() {
                         <Card>
                             <CardHeader title={lesson.title} description={lesson.summary ?? undefined} action={<LevelBadge level={lesson.level} />} />
                             <CardBody className="space-y-5">
-                                <div className="hero-panel hero-even hero-ink rounded-2xl p-6 text-center shadow-card-hover">
-                                    <p className="text-2xl leading-relaxed font-bold">{sentence}</p>
-                                    <div className="mt-3 flex justify-center gap-2">
+                                <Stage>
+                                    <p className="text-3xl leading-snug font-extrabold sm:text-4xl">{sentence}</p>
+                                    <div className="mt-4 flex justify-center gap-3">
                                         <SpeakButton text={sentence} size="icon" label="Nghe câu mẫu" />
                                         <SpeakButton text={sentence} rate={0.7} size="icon" label="Nghe chậm" />
                                     </div>
-                                </div>
+                                </Stage>
 
-                                <div className="flex flex-wrap items-center gap-3">
+                                <div className="flex flex-wrap items-center justify-center gap-3">
                                     {recording === 'listening' ? (
-                                        <Button variant="danger" onClick={() => { session.current?.stop(); capture.current?.stop(); }}>
+                                        <Button size="lg" className="rounded-full px-10" variant="danger" onClick={() => { session.current?.stop(); capture.current?.stop(); }}>
                                             <Square className="h-4 w-4" aria-hidden /> Dừng ghi
                                         </Button>
                                     ) : (
-                                        <Button onClick={() => void record()} disabled={!engine || recording !== 'idle' || journalRecording}>
+                                        <Button size="lg" className="rounded-full px-10" onClick={() => void record()} disabled={!engine || recording !== 'idle' || journalRecording}>
                                             {recording === 'idle' ? <Mic className="h-4 w-4" aria-hidden /> : <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
                                             {recording === 'starting' ? 'Đang bật micro…' : recording === 'processing' ? 'Đang xử lý…' : 'Đọc và kiểm tra'}
                                         </Button>
@@ -199,23 +200,29 @@ export default function PronunciationPage() {
                                 )}
 
                                 {attempt && (
-                                    <div className="animate-fade-in space-y-3 rounded-xl border border-border p-4">
+                                    <div className="animate-fade-in space-y-3 rounded-2xl border-2 border-primary/25 bg-surface p-5 shadow-card">
                                         {attempt.acoustic && <div className="space-y-3 border-b border-border pb-3">
                                             <p className="font-semibold">Điểm âm học Azure: {Math.round(attempt.acoustic.score)}/100</p>
                                             <p className="text-sm">Chính xác: {Math.round(attempt.acoustic.accuracy)} · Trôi chảy: {Math.round(attempt.acoustic.fluency)} · Đọc đủ: {Math.round(attempt.acoustic.completeness)}</p>
                                             <ul className="space-y-2">{attempt.acoustic.words.map((word,i) => <li key={i} className="text-sm"><strong>{word.word}</strong> {word.accuracy === null ? '—' : `${Math.round(word.accuracy)}/100`} {word.errorType !== 'None' && <span className="text-warning">({({ Omission: 'thiếu từ', Insertion: 'thêm từ', Mispronunciation: 'cần luyện phát âm' } as Record<string,string>)[word.errorType] ?? word.errorType})</span>}<div className="flex flex-wrap gap-2">{word.phonemes.map((p,j) => <span key={j} className={cn('rounded px-1 text-xs', p.accuracy < 70 ? 'bg-warning-soft text-warning' : 'bg-surface-2')}>/{p.phoneme}/ {Math.round(p.accuracy)}</span>)}</div></li>)}</ul>
                                             <p className="text-xs text-muted">Âm vị dưới 70 được đánh dấu để bạn ưu tiên luyện lại. Điểm phụ thuộc bản thu và mô hình đánh giá.</p>
                                         </div>}
-                                        <div className="flex items-center justify-between">
-                                            <p className="text-sm font-semibold">Độ khớp bản ghi</p>
-                                            <p className={cn('tabular text-2xl font-semibold', attempt.score >= 90 ? 'text-success' : attempt.score >= 60 ? 'text-warning' : 'text-danger')}>{attempt.score}%</p>
+                                        <div className="flex items-center gap-4">
+                                            <div className="relative h-24 w-24 shrink-0">
+                                                <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
+                                                    <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-3)" strokeWidth="13" />
+                                                    {attempt.score > 0 && <circle cx="60" cy="60" r="52" fill="none" className={attempt.score >= 90 ? 'stroke-success' : attempt.score >= 60 ? 'stroke-warning' : 'stroke-danger'} strokeWidth="13" strokeLinecap="round" pathLength="100" strokeDasharray={`${attempt.score} 100`} />}
+                                                </svg>
+                                                <p className={cn('tabular absolute inset-0 flex items-center justify-center text-2xl font-extrabold', attempt.score >= 90 ? 'text-success' : attempt.score >= 60 ? 'text-warning' : 'text-danger')}>{attempt.score}%</p>
+                                            </div>
+                                            <p className="text-xl font-extrabold">Độ khớp bản ghi</p>
                                         </div>
                                         <div>
-                                            <p className="mb-1 text-xs text-muted">Hệ thống nghe được</p>
-                                            <p className="text-sm text-fg-2">“{attempt.heard || '—'}”</p>
+                                            <p className="mb-1 text-sm font-semibold text-muted">Hệ thống nghe được</p>
+                                            <p className="text-lg text-fg">“{attempt.heard || '—'}”</p>
                                         </div>
                                         <div>
-                                            <p className="mb-1 text-xs text-muted">So với câu mẫu</p>
+                                            <p className="mb-1 text-sm font-semibold text-muted">So với câu mẫu</p>
                                             <AlignmentView alignment={attempt.alignment} />
                                         </div>
                                         <p className="text-xs text-muted">Xanh: khớp văn bản · Vàng: nhận dạng thành từ khác · Đỏ gạch: bị thiếu. Từ bị đánh dấu có thể do lỗi nhận dạng; hãy nghe lại trước khi kết luận.</p>
@@ -235,10 +242,9 @@ export default function PronunciationPage() {
                                 </div>
                             </CardBody>
                         </Card>
-                        <Card className="h-fit">
-                            <CardHeader title="Mẹo phát âm" />
-                            <CardBody className="text-sm leading-relaxed text-fg-2">{lesson.content.tipsVi}</CardBody>
-                        </Card>
+                        <Block tone={5} icon={<Lightbulb />} title="Mẹo phát âm" className="h-fit">
+                            <p className="text-base leading-relaxed text-fg">{lesson.content.tipsVi}</p>
+                        </Block>
                     </div>
                     {user && support.secureContext && support.microphone && support.realtimeAudio && <RecordingJournal key={user.id} userId={user.id} sentence={sentence} disabled={recording !== 'idle'} onRecordingChange={setJournalRecording} />}
                 </>

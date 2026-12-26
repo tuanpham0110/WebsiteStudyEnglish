@@ -1,119 +1,106 @@
-import type { ReactNode } from 'react';
-import { BookmarkPlus, CheckCircle2, Lightbulb, MessageSquareQuote, Target, Wand2 } from 'lucide-react';
+import { BookmarkPlus, CheckCircle2, ClipboardCheck, Lightbulb, MessageSquareQuote, Target, Wand2 } from 'lucide-react';
 import type { SessionReport } from '@shared/schemas';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Alert } from '@/components/ui/feedback';
+import { FeatureArt } from '@/components/decor/FeatureArt';
+import { Block, Contrast, Stage } from './study';
 import { SpeakButton } from './SpeakButton';
-
-function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
-    return (
-        <section>
-            <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-fg">
-                <span className="text-primary">{icon}</span>
-                {title}
-            </h3>
-            {children}
-        </section>
-    );
-}
 
 export function SessionReportView({ report, onSaveWord }: { report: SessionReport; onSaveWord?: (w: { word: string; meaningVi: string; example: string }) => void }) {
     return (
         <Card className="animate-fade-in">
-            <CardHeader title="Báo cáo sau buổi học" description={`Dựa trên ${report.basedOnTurns} lượt nói/viết của bạn.`} />
+            <CardHeader icon={<ClipboardCheck className="h-5 w-5" />} title="Báo cáo sau buổi học" description={`Dựa trên ${report.basedOnTurns} lượt nói/viết của bạn.`} />
             <CardBody className="space-y-6">
-                <p className="text-sm leading-relaxed text-fg-2">{report.summary}</p>
+                <Stage>
+                    <FeatureArt feature="speaking" className="mx-auto mb-3 h-20" />
+                    <p className="text-lg leading-relaxed font-semibold sm:text-xl">{report.summary}</p>
+                </Stage>
 
                 {report.strengths.length > 0 && (
-                    <Section icon={<CheckCircle2 className="h-4 w-4" />} title="Điểm tốt">
-                        <ul className="list-disc space-y-1 pl-5 text-sm text-fg-2">
+                    <Block tone={3} icon={<CheckCircle2 />} title="Điểm tốt">
+                        <ul className="list-disc space-y-1.5 pl-5 text-base text-fg">
                             {report.strengths.map((s, i) => (
                                 <li key={`${i}-${s}`}>{s}</li>
                             ))}
                         </ul>
-                    </Section>
+                    </Block>
                 )}
 
                 {report.goodSentences.length > 0 && (
-                    <Section icon={<MessageSquareQuote className="h-4 w-4" />} title="Câu bạn diễn đạt tốt">
+                    <Block tone={6} icon={<MessageSquareQuote />} title="Câu bạn diễn đạt tốt">
                         <ul className="space-y-1.5">
                             {report.goodSentences.map((s, i) => (
-                                <li key={`${i}-${s}`} className="rounded-lg bg-success-soft px-3 py-2 text-sm text-fg">
+                                <li key={`${i}-${s}`} className="rounded-xl bg-surface px-4 py-3 text-lg font-semibold text-fg">
                                     “{s}”
                                 </li>
                             ))}
                         </ul>
-                    </Section>
+                    </Block>
                 )}
 
                 {report.grammarIssues.length > 0 && (
-                    <Section icon={<Wand2 className="h-4 w-4" />} title="Lỗi ngữ pháp cần chú ý">
+                    <Block tone={1} icon={<Wand2 />} title="Lỗi ngữ pháp cần chú ý">
                         <ul className="space-y-3">
                             {report.grammarIssues.map((g, i) => (
-                                <li key={i} className="rounded-lg border border-border p-3 text-sm">
-                                    <p className="text-danger line-through decoration-danger/60">{g.original}</p>
-                                    <p className="mt-1 flex items-center gap-1 font-medium text-success">
-                                        {g.corrected}
-                                        <SpeakButton text={g.corrected} />
-                                    </p>
-                                    <p className="mt-1 text-fg-2">{g.explanation}</p>
+                                <li key={i}>
+                                    <Contrast wrong={g.original} right={g.corrected} note={g.explanation} />
                                 </li>
                             ))}
                         </ul>
-                    </Section>
+                    </Block>
                 )}
 
                 {report.naturalAlternatives.length > 0 && (
-                    <Section icon={<Lightbulb className="h-4 w-4" />} title="Cách nói tự nhiên hơn">
-                        <ul className="space-y-2 text-sm">
+                    <Block tone={5} icon={<Lightbulb />} title="Cách nói tự nhiên hơn">
+                        <ul className="space-y-3 text-base">
                             {report.naturalAlternatives.map((a, i) => (
-                                <li key={i} className="rounded-lg bg-surface-2 p-3">
+                                <li key={i} className="rounded-xl bg-surface p-4">
                                     <p className="text-muted">{a.original}</p>
-                                    <p className="mt-1 font-medium text-fg">→ {a.better}</p>
+                                    <p className="mt-1 text-lg font-bold text-fg">→ {a.better}</p>
                                 </li>
                             ))}
                         </ul>
-                    </Section>
+                    </Block>
                 )}
 
                 {report.newVocabulary.length > 0 && (
-                    <Section icon={<BookmarkPlus className="h-4 w-4" />} title="Từ vựng mới">
+                    <Block tone={2} icon={<BookmarkPlus />} title="Từ vựng mới">
                         <ul className="grid gap-2 sm:grid-cols-2">
                             {report.newVocabulary.map((v) => (
-                                <li key={v.word} className="rounded-lg border border-border p-3 text-sm">
+                                <li key={v.word} className="rounded-xl bg-surface p-4 text-base">
                                     <div className="flex items-start justify-between gap-2">
                                         <div>
-                                            <p className="font-semibold">{v.word}</p>
+                                            <p className="tone-ink text-lg font-extrabold">{v.word}</p>
                                             <p className="text-fg-2">{v.meaningVi}</p>
                                         </div>
-                                        <div className="flex shrink-0">
+                                        <div className="flex shrink-0 items-center gap-1">
                                             <SpeakButton text={v.word} />
                                             {onSaveWord && (
                                                 <button
                                                     type="button"
                                                     onClick={() => onSaveWord(v)}
-                                                    className="rounded-md px-2 text-xs font-medium text-primary hover:bg-primary-soft"
+                                                    className="rounded-lg bg-primary px-3 py-1.5 text-sm font-bold text-primary-fg hover:bg-primary-hover"
                                                 >
                                                     Lưu
                                                 </button>
                                             )}
                                         </div>
                                     </div>
-                                    {v.example && <p className="mt-1 text-xs text-muted italic">{v.example}</p>}
+                                    {v.example && <p className="mt-1 text-[15px] text-muted italic">{v.example}</p>}
                                 </li>
                             ))}
                         </ul>
-                    </Section>
+                    </Block>
                 )}
 
                 {report.nextGoals.length > 0 && (
-                    <Section icon={<Target className="h-4 w-4" />} title="Mục tiêu luyện tập tiếp theo">
-                        <ul className="list-disc space-y-1 pl-5 text-sm text-fg-2">
+                    <Block tone={4} icon={<Target />} title="Mục tiêu luyện tập tiếp theo">
+                        <ul className="list-disc space-y-1.5 pl-5 text-base text-fg">
                             {report.nextGoals.map((g, i) => (
                                 <li key={`${i}-${g}`}>{g}</li>
                             ))}
                         </ul>
-                    </Section>
+                    </Block>
                 )}
 
                 <Alert tone="neutral">{report.pronunciationNote}</Alert>

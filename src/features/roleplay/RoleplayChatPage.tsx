@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ClipboardCheck, History, MessageSquarePlus } from 'lucide-react';
+import { ArrowLeft, BookA, Target, ClipboardCheck, History, MessageSquarePlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { getScenario } from '@shared/roleplay';
 import type { SessionReport } from '@shared/schemas';
+import { Block } from '@/components/common/study';
 import { FeatureArt } from '@/components/decor/FeatureArt';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -81,7 +82,7 @@ export default function RoleplayChatPage() {
                 </div>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
+            <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
                 <Card className="flex h-[calc(100dvh-14rem)] min-w-0 min-h-[460px] flex-col p-3 sm:p-4">
                     <div className="hero-panel hero-even -mx-3 -mt-3 mb-3 flex items-center gap-3 rounded-t-xl px-4 py-2.5 sm:-mx-4 sm:-mt-4">
                         <FeatureArt feature="roleplay" className="h-11 shrink-0 sm:h-14" />
@@ -113,23 +114,26 @@ export default function RoleplayChatPage() {
                 </Card>
 
                 <div className="space-y-4">
-                    <Card className="border-t-4 border-t-primary p-4 text-sm">
-                        <p className="mb-1 font-bold text-primary">Mục tiêu</p>
-                        <ul className="list-disc space-y-0.5 pl-5 text-fg-2">
+                    <Block tone={4} icon={<Target />} title="Mục tiêu">
+                        <ul className="space-y-2 text-base">
                             {scenario.goals.map((g) => (
-                                <li key={g}>{g}</li>
-                            ))}
-                        </ul>
-                        <p className="mt-3 mb-1 font-bold text-primary">Từ vựng gợi ý</p>
-                        <ul className="space-y-0.5 text-fg-2">
-                            {scenario.vocabulary.map((v) => (
-                                <li key={v.word}>
-                                    <span className="font-medium text-fg">{v.word}</span> — {v.vi}
+                                <li key={g} className="flex gap-2.5">
+                                    <span aria-hidden className="tone-cover mt-2 h-2 w-2 shrink-0 rounded-full" />
+                                    {g}
                                 </li>
                             ))}
                         </ul>
-                    </Card>
-                    <Button className="w-full" onClick={() => void finish()} loading={loadingReport} disabled={!activeId || userTurns < 2 || Boolean(savedReport)}>
+                    </Block>
+                    <Block tone={2} icon={<BookA />} title="Từ vựng gợi ý">
+                        <ul className="space-y-2 text-base">
+                            {scenario.vocabulary.map((v) => (
+                                <li key={v.word} className="rounded-xl bg-surface px-3 py-2">
+                                    <span className="tone-ink font-extrabold">{v.word}</span> <span className="text-fg-2">{v.vi}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </Block>
+                    <Button size="lg" className="w-full rounded-2xl" onClick={() => void finish()} loading={loadingReport} disabled={!activeId || userTurns < 2 || Boolean(savedReport)}>
                         <ClipboardCheck className="h-4 w-4" aria-hidden /> Kết thúc & nhận báo cáo
                     </Button>
                     {!savedReport && <p className="text-xs text-muted">Cần ít nhất 2 lượt trả lời của bạn.</p>}

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, CheckCircle2, Eye, Lightbulb, Mic, PartyPopper, Volume2, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookA, BookOpenText, CheckCircle2, Eye, Lightbulb, MessagesSquare, Mic, PartyPopper, PencilLine, Puzzle, Target } from 'lucide-react';
 import { toast } from 'sonner';
 import { SpeakButton } from '@/components/common/SpeakButton';
+import { Block, Contrast, DialogueLine, Formula, Stage, StudyHeader, toneAt } from '@/components/common/study';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
-import { Badge, EmptyState, Progress } from '@/components/ui/feedback';
+import { Badge, EmptyState } from '@/components/ui/feedback';
 import { ExerciseQuestion, TYPE_LABEL, type ExerciseResult } from '@/features/lessons/ExerciseRunner';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { punctuate } from '@/lib/answers';
@@ -20,44 +21,37 @@ import { stages, units, words, type Unit } from './data';
 import { buildPractice, type PracticeItem } from './practice';
 
 const STEPS = ['Hiểu', 'Từ mới', 'Câu mẫu', 'Luyện tập', 'Tự nói'] as const;
+const STEP_ICONS = [BookOpenText, BookA, MessagesSquare, PencilLine, Mic];
 
 function Understand({ unit }: { unit: Unit }) {
     const [wrong, right, why] = unit.mistake;
     return (
-        <div className="space-y-5">
+        <div className="space-y-6">
             <div>
-                <p className="text-sm font-semibold">Học xong bài này bạn có thể:</p>
-                <ul className="mt-2 space-y-1.5">
-                    {unit.goals.map((g) => (
-                        <li key={g} className="flex items-center gap-2 text-fg-2">
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden /> {g}
+                <p className="mb-3 text-lg font-extrabold">Học xong bài này bạn có thể:</p>
+                <ul className="grid gap-3 sm:grid-cols-3">
+                    {unit.goals.map((g, i) => (
+                        <li key={g} data-tone={toneAt(i)} className="tone-block flex items-center gap-3 rounded-2xl p-4 text-base font-bold">
+                            <span aria-hidden className="tone-cover flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-card">
+                                <Target className="h-5 w-5" />
+                            </span>
+                            {g}
                         </li>
                     ))}
                 </ul>
             </div>
             <ol className="space-y-3">
                 {unit.teach.map((t, i) => (
-                    <li key={t} className="flex gap-3">
-                        <span className="tabular mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent-text">{i + 1}</span>
-                        <p className="leading-relaxed text-fg">{t}</p>
+                    <li key={t} className="flex items-start gap-4 rounded-2xl border-2 border-border bg-surface p-4 shadow-card sm:p-5">
+                        <span className="tabular flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-extrabold text-primary-fg shadow-card">{i + 1}</span>
+                        <p className="self-center text-base leading-relaxed text-fg sm:text-[17px]">{t}</p>
                     </li>
                 ))}
             </ol>
-            <div className="rounded-xl border-2 border-dashed border-accent/60 bg-accent-soft p-4 text-center">
-                <p className="text-xs font-semibold text-accent-text uppercase">Công thức</p>
-                <p className="mt-1 text-lg font-semibold text-fg">{unit.pattern}</p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-                <p className="flex items-start gap-2 rounded-lg bg-danger-soft p-3 text-sm">
-                    <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-label="Sai" /> <span className="line-through decoration-danger/60">{wrong}</span>
-                </p>
-                <p className="flex items-start gap-2 rounded-lg bg-success-soft p-3 text-sm">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-label="Đúng" /> <strong>{right}</strong>
-                </p>
-            </div>
-            <p className="text-sm text-fg-2">
-                <strong>Vì sao?</strong> {why}
-            </p>
+            <Block tone={5} icon={<Puzzle />} title="Công thức">
+                <Formula text={unit.pattern} />
+            </Block>
+            <Contrast wrong={wrong} right={right} note={<><strong className="text-fg">Vì sao?</strong> {why}</>} />
         </div>
     );
 }
@@ -65,28 +59,28 @@ function Understand({ unit }: { unit: Unit }) {
 function NewWords({ unit }: { unit: Unit }) {
     return (
         <div>
-            <p className="mb-4 text-sm text-fg-2">Với mỗi từ: bấm loa nghe, nhắc lại thành tiếng ba lần, rồi đọc câu ví dụ.</p>
-            <ul className="grid gap-3 sm:grid-cols-2">
-                {unit.words.map((w) => (
-                    <li key={w} className="flex items-start justify-between gap-2 rounded-xl border border-border bg-surface p-4 transition-[border-color,box-shadow] duration-200 hover:border-accent hover:shadow-card-hover">
-                        <div className="min-w-0">
-                            <p className="text-lg font-bold text-primary">{w}</p>
-                            <p className="text-sm text-muted">{words[w].ipa}</p>
-                            <p className="mt-1 font-medium">{words[w].vi}</p>
-                            <p className="mt-1 text-sm text-fg-2">
-                                {words[w].en} <span className="text-muted">({words[w].exVi})</span>
-                            </p>
+            <p className="mb-5 text-base text-fg-2">Với mỗi từ: bấm loa nghe, nhắc lại thành tiếng ba lần, rồi đọc câu ví dụ.</p>
+            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {unit.words.map((w, i) => (
+                    <li key={w} data-tone={toneAt(i)} className="tone-block flex flex-col overflow-hidden rounded-2xl shadow-card transition-[translate,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-card-hover">
+                        <div className="flex items-center justify-between gap-2 px-4 pt-4">
+                            <div className="min-w-0">
+                                <p className="tone-ink text-2xl font-extrabold">{w}</p>
+                                <p className="text-sm text-muted">{words[w].ipa}</p>
+                            </div>
+                            <SpeakButton text={w} label={`Nghe “${w}”`} size="icon" />
                         </div>
-                        <SpeakButton text={w} label={`Nghe “${w}”`} size="icon" />
+                        <p className="px-4 pt-2 pb-3 text-lg font-bold">{words[w].vi}</p>
+                        <div className="mt-auto bg-surface px-4 py-3 text-[15px]">
+                            <p className="font-medium text-fg">{words[w].en}</p>
+                            <p className="text-muted">{words[w].exVi}</p>
+                        </div>
                     </li>
                 ))}
             </ul>
-            <p className="mt-4 flex gap-2 rounded-lg border border-border bg-surface-2 p-3 text-sm text-fg-2">
-                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-accent-text" aria-hidden />
-                <span>
-                    <strong>Mẹo phát âm:</strong> {unit.sound}
-                </span>
-            </p>
+            <Block tone={4} icon={<Lightbulb />} title="Mẹo phát âm" className="mt-5">
+                <p className="text-base text-fg">{unit.sound}</p>
+            </Block>
         </div>
     );
 }
@@ -96,42 +90,41 @@ function Models({ unit }: { unit: Unit }) {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between gap-3">
-                <p className="text-sm text-fg-2">Nghe rồi đọc theo ngay, bắt chước cả ngữ điệu.</p>
+                <p className="text-base text-fg-2">Nghe rồi đọc theo ngay, bắt chước cả ngữ điệu.</p>
                 <Button variant="outline" size="sm" aria-pressed={!vi} onClick={() => setVi((v) => !v)}>
                     <Eye className="h-4 w-4" aria-hidden /> {vi ? 'Ẩn nghĩa' : 'Hiện nghĩa'}
                 </Button>
             </div>
-            <ul className="divide-y divide-border rounded-xl border border-border">
-                {unit.sentences.map(([en, meaning]) => (
-                    <li key={en} className="flex items-center gap-3 px-4 py-2.5">
-                        <SpeakButton text={punctuate(en)} label={`Nghe “${en}”`} />
+            <ul className="grid gap-3 lg:grid-cols-2">
+                {unit.sentences.map(([en, meaning], i) => (
+                    <li key={en} data-tone={toneAt(i)} className="tone-block flex items-center gap-4 rounded-2xl p-4">
+                        <SpeakButton text={punctuate(en)} label={`Nghe “${en}”`} size="icon" />
                         <div>
-                            <p className="font-medium">{punctuate(en)}</p>
-                            {vi && <p className="text-sm text-muted">{meaning}</p>}
+                            <p className="text-lg font-bold">{punctuate(en)}</p>
+                            {vi && <p className="text-[15px] text-fg-2">{meaning}</p>}
                         </div>
                     </li>
                 ))}
             </ul>
             <div>
-                <h3 className="mb-3 font-semibold">Hội thoại</h3>
-                <ul className="space-y-3">
+                <h3 className="mb-4 flex items-center gap-2 text-lg font-extrabold"><MessagesSquare className="h-6 w-6 text-primary" aria-hidden /> Hội thoại</h3>
+                <ul className="mx-auto max-w-3xl space-y-4">
                     {unit.dialogue.map(([who, en, meaning], i) => {
                         const mine = who !== unit.dialogue[0][0];
                         return (
-                            <li key={`${i}-${en}`} className={cn('flex', mine && 'justify-end')}>
-                                <div className={cn('max-w-[85%] rounded-2xl px-4 py-2.5', mine ? 'rounded-br-md bg-primary-soft' : 'rounded-bl-md bg-surface-2')}>
-                                    <p className="text-xs font-semibold text-accent-text">{who}</p>
-                                    <div className="flex items-start gap-1">
-                                        <p className="font-medium">{en}</p>
+                            <li key={`${i}-${en}`}>
+                                <DialogueLine speaker={who} tone={mine ? 7 : 2} mine={mine}>
+                                    <div className="flex items-center gap-2">
+                                        <p className="text-[17px] font-semibold">{en}</p>
                                         <SpeakButton text={en} label={`Nghe “${en}”`} />
                                     </div>
-                                    {vi && <p className="text-sm text-muted">{meaning}</p>}
-                                </div>
+                                    {vi && <p className="text-[15px] text-fg-2">{meaning}</p>}
+                                </DialogueLine>
                             </li>
                         );
                     })}
                 </ul>
-                <p className="mt-3 text-sm text-fg-2">Đọc một mình cả hai vai, sau đó ẩn nghĩa và đọc lại lần nữa.</p>
+                <p className="mt-4 text-base text-fg-2">Đọc một mình cả hai vai, sau đó ẩn nghĩa và đọc lại lần nữa.</p>
             </div>
         </div>
     );
@@ -152,23 +145,21 @@ function Practice({ unit, onDone }: { unit: Unit; onDone: (firstTries: ExerciseR
             exercise={exercise}
             nextLabel="Tiếp tục"
             header={
-                <>
-                    <div className="mb-3 flex items-center justify-between text-sm">
-                        <span className="font-medium text-primary">{again ? 'Làm lại câu đã sai' : TYPE_LABEL[exercise.type]}</span>
-                        <span className="tabular text-muted">còn {queue.length} câu</span>
+                <StudyHeader
+                    label={again ? 'Làm lại câu đã sai' : TYPE_LABEL[exercise.type]}
+                    count={`còn ${queue.length} câu`}
+                    value={total - Math.min(total, queue.length)}
+                    max={total}
+                    progressLabel="Tiến độ luyện tập"
+                />
+            }
+            tools={
+                item.audio && (
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                        <SpeakButton text={item.audio} size="icon" label={item.listen ? 'Nghe câu hỏi' : `Nghe “${item.audio}”`} />
+                        {item.listen && <span className="text-sm text-hero-muted">Bấm loa để nghe, nghe lại bao nhiêu lần cũng được</span>}
                     </div>
-                    <Progress value={total - Math.min(total, queue.length)} max={total} label="Tiến độ luyện tập" className="mb-5" />
-                    {item.audio && (
-                        <div className="mb-3 flex items-center gap-2">
-                            <SpeakButton text={item.audio} size="icon" label={item.listen ? 'Nghe câu hỏi' : `Nghe “${item.audio}”`} />
-                            {item.listen && (
-                                <span className="flex items-center gap-1.5 text-sm text-muted">
-                                    <Volume2 className="h-4 w-4" aria-hidden /> Bấm loa để nghe, nghe lại bao nhiêu lần cũng được
-                                </span>
-                            )}
-                        </div>
-                    )}
-                </>
+                )
             }
             onNext={(result) => {
                 const tries = again ? firstTries : [...firstTries, result];
@@ -185,15 +176,18 @@ function Practice({ unit, onDone }: { unit: Unit; onDone: (firstTries: ExerciseR
 function Produce({ unit }: { unit: Unit }) {
     const [shown, setShown] = useState(false);
     return (
-        <div className="space-y-4">
-            <p className="flex items-start gap-3 rounded-xl bg-primary-soft p-4 text-fg">
-                <Mic className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden /> {unit.task.vi}
-            </p>
-            <p className="text-sm text-fg-2">Hãy tự nói trước, sai cũng không sao. Nói xong mới xem câu mẫu rồi nói lại lần hai cho hay hơn.</p>
+        <div className="mx-auto max-w-3xl space-y-5 text-center">
+            <Stage>
+                <span aria-hidden className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white/20">
+                    <Mic className="h-8 w-8" />
+                </span>
+                <p className="text-xl leading-snug font-extrabold sm:text-2xl">{unit.task.vi}</p>
+            </Stage>
+            <p className="text-base text-fg-2">Hãy tự nói trước, sai cũng không sao. Nói xong mới xem câu mẫu rồi nói lại lần hai cho hay hơn.</p>
             {shown ? (
-                <div className="animate-fade-in flex items-start gap-2 rounded-xl border border-border p-4">
-                    <SpeakButton text={unit.task.model} label="Nghe câu mẫu" />
-                    <p className="leading-relaxed">{unit.task.model}</p>
+                <div data-tone={3} className="tone-block animate-fade-in flex items-center gap-4 rounded-2xl p-5 text-left">
+                    <SpeakButton text={unit.task.model} label="Nghe câu mẫu" size="icon" />
+                    <p className="text-lg leading-relaxed font-semibold">{unit.task.model}</p>
                 </div>
             ) : (
                 <Button variant="outline" onClick={() => setShown(true)}>
@@ -211,6 +205,7 @@ function Lesson({ unit }: { unit: Unit }) {
     const [practised, setPractised] = useState<number | null>(null);
     const [saved, setSaved] = useState<number | null>(null);
     const [finished, setFinished] = useState(false);
+    const StepIcon = STEP_ICONS[step];
     const number = units.indexOf(unit) + 1;
     const following = units[number];
     useStudyTimer('vocabulary', { refId: unit.id });
@@ -236,8 +231,11 @@ function Lesson({ unit }: { unit: Unit }) {
                 <ArrowLeft className="h-4 w-4" aria-hidden /> Lộ trình
             </ButtonLink>
             <PageHeader badges={<Badge tone="primary">Bài {number} · {stages.find((s) => s.id === unit.stage)?.title}</Badge>} title={unit.title} description={unit.goals.join(' · ')} />
-            <ol className="flex gap-1.5" aria-label="Các bước của bài">
+            <ol className="flex gap-1.5 rounded-2xl border border-border bg-surface p-2 shadow-card sm:gap-2" aria-label="Các bước của bài">
                 {STEPS.map((label, i) => {
+                    const Icon = STEP_ICONS[i];
+                    const current = i === step && !finished;
+                    const passed = finished || i < step;
                     const reachable = i !== 4 || practised !== null;
                     return (
                         <li key={label} className="flex-1">
@@ -246,8 +244,9 @@ function Lesson({ unit }: { unit: Unit }) {
                                 disabled={!reachable || finished}
                                 aria-current={i === step && !finished ? 'step' : undefined}
                                 onClick={() => setStep(i)}
-                                className={cn('w-full rounded-lg px-1 pt-2 pb-1.5 text-xs font-medium transition-colors sm:text-sm', i === step && !finished ? 'bg-primary text-primary-fg' : 'bg-surface text-fg-2 shadow-card enabled:hover:bg-surface-2')}
+                                className={cn('flex h-full w-full flex-col items-center justify-center gap-1 rounded-xl px-1 py-2.5 text-xs font-bold transition-colors sm:flex-row sm:gap-2 sm:text-[15px]', current ? 'bg-primary text-primary-fg shadow-card' : passed ? 'bg-primary-soft text-primary' : 'text-fg-2 enabled:hover:bg-primary-soft')}
                             >
+                                {passed ? <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden /> : <Icon className="h-5 w-5 shrink-0" aria-hidden />}
                                 {label}
                             </button>
                         </li>
@@ -280,7 +279,7 @@ function Lesson({ unit }: { unit: Unit }) {
                 </Card>
             ) : (
                 <Card key={step} className="animate-fade-in">
-                    <CardHeader title={`${step + 1}. ${STEPS[step]}`} />
+                    <CardHeader title={`${step + 1}. ${STEPS[step]}`} icon={<StepIcon className="h-5 w-5" />} />
                     <CardBody>
                         {step === 0 && <Understand unit={unit} />}
                         {step === 1 && <NewWords unit={unit} />}

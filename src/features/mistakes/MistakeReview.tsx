@@ -5,8 +5,8 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/form';
-import { EmptyState, Progress } from '@/components/ui/feedback';
-import { SpeakButton } from '@/components/common/SpeakButton';
+import { EmptyState } from '@/components/ui/feedback';
+import { Contrast, RatingButtons, Stage, StudyHeader } from '@/components/common/study';
 import { ExerciseQuestion, type ExerciseResult } from '@/features/lessons/ExerciseRunner';
 import { errorMessage } from '@/lib/api';
 import { normalizeAnswer } from '@/lib/answers';
@@ -15,16 +15,9 @@ import { cardFor, getScheduler, previewLabels, type SrsRating } from '@/lib/fsrs
 import { useSettings } from '@/hooks/useUserData';
 import { MistakeConflictError, useMistakeMutations, type MistakeCard } from './api';
 
-const RATINGS: { value: SrsRating; label: string; className: string }[] = [
-    { value: 0, label: 'Chưa nhớ', className: 'border-danger/40 text-danger hover:bg-danger-soft' },
-    { value: 1, label: 'Khó', className: 'border-warning/40 text-warning hover:bg-warning-soft' },
-    { value: 2, label: 'Nhớ', className: 'border-primary/40 text-primary hover:bg-primary-soft' },
-    { value: 3, label: 'Dễ', className: 'border-success/40 text-success hover:bg-success-soft' },
-];
-
 function Diff({ before, after }: { before: string; after: string }) {
     return (
-        <p className="leading-relaxed">
+        <span className="block text-base leading-relaxed">
             {diffWords(before, after).map((part, i) =>
                 part.type === 'same' ? (
                     <span key={i}>{part.text}</span>
@@ -38,7 +31,7 @@ function Diff({ before, after }: { before: string; after: string }) {
                     </ins>
                 ),
             )}
-        </p>
+        </span>
     );
 }
 
@@ -102,24 +95,24 @@ export function MistakeReview({ cards, onDone, empty }: { cards: MistakeCard[]; 
     const preview = scheduler.data ? previewLabels(scheduler.data, cardFor(scheduler.data, { ...card, ease_factor: 2.5 })) : null;
 
     return (
-        <div className="mx-auto max-w-xl">
-            <Progress value={index} max={queue.length} label="Tiến độ ôn lỗi" className="mb-4" />
+        <div className="mx-auto max-w-3xl">
+            <StudyHeader label="Sửa lỗi cũ" count={`${index + 1}/${queue.length}`} value={index} max={queue.length} progressLabel="Tiến độ ôn lỗi" />
             <Card>
                 <CardBody>
                     {content.kind === 'chat' ? (
-                        <div className="space-y-4">
-                            <div>
-                                <p className="text-xs font-medium tracking-wide text-muted uppercase">Câu bạn đã viết trong AI Chat</p>
-                                <p className="mt-1 text-lg font-medium">{content.original}</p>
-                            </div>
+                        <div className="space-y-5">
+                            <Stage>
+                                <p className="text-sm font-semibold text-hero-muted">Câu bạn đã viết trong AI Chat</p>
+                                <p className="mt-2 text-2xl leading-snug font-extrabold">{content.original}</p>
+                            </Stage>
                             {!revealed ? (
                                 <>
-                                    <label htmlFor={`fix-${card.id}`} className="block text-sm text-fg-2">
-                                        Câu này có lỗi. Bạn sẽ sửa thế nào? <span className="text-muted">(không bắt buộc)</span>
+                                    <label htmlFor={`fix-${card.id}`} className="block text-base font-semibold">
+                                        Câu này có lỗi. Bạn sẽ sửa thế nào? <span className="font-normal text-muted">(không bắt buộc)</span>
                                     </label>
-                                    <Textarea id={`fix-${card.id}`} rows={2} value={attempt} onChange={(e) => setAttempt(e.target.value)} placeholder="Viết lại câu đúng…" autoCapitalize="off" spellCheck={false} />
-                                    <div className="flex justify-end">
-                                        <Button variant="soft" onClick={() => setRevealed(true)}>
+                                    <Textarea className="rounded-2xl border-2 px-4 py-3 text-lg" id={`fix-${card.id}`} rows={2} value={attempt} onChange={(e) => setAttempt(e.target.value)} placeholder="Viết lại câu đúng…" autoCapitalize="off" spellCheck={false} />
+                                    <div className="flex justify-center">
+                                        <Button size="lg" className="rounded-2xl" onClick={() => setRevealed(true)}>
                                             <Eye className="h-4 w-4" aria-hidden /> Xem câu đúng
                                         </Button>
                                     </div>
@@ -127,21 +120,21 @@ export function MistakeReview({ cards, onDone, empty }: { cards: MistakeCard[]; 
                             ) : (
                                 <div className="animate-fade-in space-y-3" role="status">
                                     {attempt.trim() && (
-                                        <p className={normalizeAnswer(attempt) === normalizeAnswer(content.corrected) ? 'font-medium text-success' : 'text-fg-2'}>
+                                        <p className={normalizeAnswer(attempt) === normalizeAnswer(content.corrected) ? 'text-lg font-bold text-success' : 'text-base text-fg-2'}>
                                             {normalizeAnswer(attempt) === normalizeAnswer(content.corrected) ? 'Bạn sửa giống hệt câu đúng!' : `Bạn viết: ${attempt.trim()}`}
                                         </p>
                                     )}
-                                    <div className="rounded-lg bg-surface-2 p-3">
-                                        <p className="text-xs text-muted">Câu đúng</p>
-                                        <p className="mt-1 flex items-center gap-1 font-semibold">
-                                            {content.corrected} <SpeakButton text={content.corrected} />
-                                        </p>
-                                        <div className="mt-2 text-sm">
-                                            <Diff before={content.original} after={content.corrected} />
-                                        </div>
-                                    </div>
-                                    {content.explanation && <p className="text-sm text-fg-2">{content.explanation}</p>}
-                                    {content.example && <p className="text-sm text-muted italic">Ví dụ: {content.example}</p>}
+                                    <Contrast
+                                        wrong={content.original}
+                                        right={content.corrected}
+                                        note={
+                                            <>
+                                                <Diff before={content.original} after={content.corrected} />
+                                                {content.explanation && <span className="mt-1 block">{content.explanation}</span>}
+                                                {content.example && <span className="mt-1 block text-muted italic">Ví dụ: {content.example}</span>}
+                                            </>
+                                        }
+                                    />
                                 </div>
                             )}
                         </div>
@@ -150,32 +143,14 @@ export function MistakeReview({ cards, onDone, empty }: { cards: MistakeCard[]; 
                             key={card.id}
                             exercise={content.exercise}
                             nextLabel={index + 1 >= queue.length ? 'Hoàn tất' : 'Lỗi tiếp theo'}
-                            header={<p className="mb-3 text-xs font-medium tracking-wide text-muted uppercase">Bạn từng làm sai câu này{content.lessonTitle ? ` · ${content.lessonTitle}` : ''}</p>}
+                            header={<p className="mb-3 text-center text-base font-semibold text-fg-2">Bạn từng làm sai câu này{content.lessonTitle ? ` · ${content.lessonTitle}` : ''}</p>}
                             // Answered right → remembered; wrong → again soon.
                             onNext={(result) => rate(result.correct ? 2 : 0, result)}
                         />
                     )}
                 </CardBody>
             </Card>
-            {content.kind === 'chat' && revealed && (
-                <div className="mt-4 grid grid-cols-4 gap-2">
-                    {RATINGS.map((r) => (
-                        <button
-                            key={r.value}
-                            type="button"
-                            disabled={review.isPending || !preview}
-                            onClick={() => void rate(r.value)}
-                            className={`rounded-lg border bg-surface px-2 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${r.className}`}
-                        >
-                            {r.label}
-                            <span className="block text-xs font-normal opacity-80">{preview ? preview[r.value] : '…'}</span>
-                        </button>
-                    ))}
-                </div>
-            )}
-            <p className="tabular mt-3 text-center text-xs text-muted">
-                {index + 1}/{queue.length}
-            </p>
+            {content.kind === 'chat' && revealed && <RatingButtons preview={preview} disabled={review.isPending} onRate={(r) => void rate(r)} forgotLabel="Chưa nhớ" />}
         </div>
     );
 }

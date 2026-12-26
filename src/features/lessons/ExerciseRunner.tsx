@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { CheckCircle2, RotateCcw, Undo2, XCircle } from 'lucide-react';
+import { OptionTile, ScoreSummary, Stage, StudyHeader, Verdict, toneAt } from '@/components/common/study';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form';
-import { Progress } from '@/components/ui/feedback';
 import { celebrate } from '@/lib/celebrate';
 import { cn } from '@/lib/cn';
 import { correctAnswerText, gradeExercise, type ExerciseResponse, type ExerciseRow } from '@/lib/answers';
@@ -22,18 +22,19 @@ export const TYPE_LABEL: Record<ExerciseRow['type'], string> = {
 function ReorderInput({ tokens, value, onChange, disabled }: { tokens: string[]; value: number[]; onChange: (v: number[]) => void; disabled: boolean }) {
     return (
         <div>
-            <div className="min-h-12 rounded-lg border border-dashed border-border-strong bg-surface-2 p-2" aria-label="Câu của bạn">
+            <div className="flex min-h-20 items-center rounded-2xl border-2 border-dashed border-primary/45 bg-primary-soft p-3" aria-label="Câu của bạn">
                 {value.length === 0 ? (
-                    <span className="px-1 text-sm text-muted">Chọn các từ bên dưới theo đúng thứ tự…</span>
+                    <span className="px-1 text-base text-fg-2">Chọn các từ bên dưới theo đúng thứ tự…</span>
                 ) : (
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                         {value.map((i, pos) => (
                             <button
                                 key={`${i}-${pos}`}
                                 type="button"
                                 disabled={disabled}
                                 onClick={() => onChange(value.filter((_, p) => p !== pos))}
-                                className="pop-in rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-fg shadow-card"
+                                data-tone={toneAt(i)}
+                                className="chunky pop-in mb-1 rounded-xl px-4 py-2 text-base font-bold"
                                 aria-label={`Bỏ “${tokens[i]}”`}
                             >
                                 {tokens[i]}
@@ -42,7 +43,7 @@ function ReorderInput({ tokens, value, onChange, disabled }: { tokens: string[];
                     </div>
                 )}
             </div>
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mt-5 flex min-h-14 flex-wrap justify-center gap-2.5">
                 {tokens.map((t, i) =>
                     value.includes(i) ? null : (
                         <button
@@ -50,7 +51,9 @@ function ReorderInput({ tokens, value, onChange, disabled }: { tokens: string[];
                             type="button"
                             disabled={disabled}
                             onClick={() => onChange([...value, i])}
-                            className="rounded-lg border-2 border-b-4 border-border-strong bg-surface px-3 py-1.5 text-sm font-semibold hover:border-primary/50 hover:bg-primary-soft"
+                            data-tone={toneAt(i)}
+                            data-token
+                            className="option-tile rounded-xl px-4 py-2 text-base font-bold"
                         >
                             {t}
                         </button>
@@ -71,12 +74,15 @@ export function ExerciseQuestion({
     nextLabel,
     explanationLanguage = 'vi',
     header,
+    tools,
 }: {
     exercise: ExerciseRow;
     onNext: (result: ExerciseResult) => void | Promise<void>;
     nextLabel: string;
     explanationLanguage?: 'vi' | 'en';
     header?: ReactNode;
+    /** Shown under the question, on the coloured stage (a loudspeaker, a hint). */
+    tools?: ReactNode;
 }) {
     const [choice, setChoice] = useState<number | null>(null);
     const [text, setText] = useState('');
@@ -101,40 +107,34 @@ export function ExerciseQuestion({
     const explanation = explanationLanguage === 'en' ? exercise.explanation_en ?? exercise.explanation_vi : exercise.explanation_vi ?? exercise.explanation_en;
 
     return (
-        <div>
+        <div className="mx-auto max-w-3xl">
             {header}
-            {exercise.type !== 'reorder' && <p className="mb-4 rounded-xl border border-primary/20 bg-primary-soft px-4 py-4 text-lg font-semibold text-fg">{exercise.prompt}</p>}
-            {exercise.type === 'error_correction' && <p className="-mt-2 mb-3 text-sm text-muted">Câu trên có lỗi. Hãy viết lại câu đúng.</p>}
+            <Stage className="mb-6 flex min-h-32 flex-col items-center justify-center gap-3">
+                <p data-testid="prompt" className={cn('leading-snug font-extrabold', exercise.prompt.length > 90 ? 'text-lg sm:text-xl' : 'text-xl sm:text-[28px]')}>
+                    {exercise.prompt}
+                </p>
+                {exercise.type === 'error_correction' && <p className="text-base text-hero-muted">Câu trên có lỗi. Hãy viết lại câu đúng.</p>}
+                {tools}
+            </Stage>
 
             {exercise.data.options ? (
-                <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Các lựa chọn">
-                    {exercise.data.options.map((option, i) => {
-                        const isAnswer = checked && i === exercise.answer.index;
-                        const isWrongPick = checked && i === choice && !checked.correct;
-                        return (
-                            <button
-                                key={`${i}-${option}`}
-                                type="button"
-                                role="radio"
-                                aria-checked={choice === i}
-                                disabled={Boolean(checked)}
-                                onClick={() => setChoice(i)}
-                                className={cn(
-                                    'group/option flex items-center gap-3 rounded-xl border-2 px-3 py-3 text-left text-sm font-medium transition-[background-color,border-color,translate,box-shadow] duration-150 enabled:hover:-translate-y-0.5 enabled:hover:shadow-card-hover',
-                                    isAnswer ? 'border-success bg-success-soft' : isWrongPick ? 'border-danger bg-danger-soft' : choice === i ? 'border-primary bg-primary-soft' : 'border-border bg-surface enabled:hover:border-primary/50',
-                                )}
-                            >
-                                <span aria-hidden data-tone={[2, 5, 3, 4][i % 4]} className="tone-cover flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold shadow-card">
-                                    {String.fromCharCode(65 + i)}
-                                </span>
-                                <span>{option}</span>
-                            </button>
-                        );
-                    })}
+                <div className="grid gap-4 sm:grid-cols-2" role="radiogroup" aria-label="Các lựa chọn">
+                    {exercise.data.options.map((option, i) => (
+                        <OptionTile
+                            key={`${i}-${option}`}
+                            role="radio"
+                            index={i}
+                            selected={choice === i}
+                            state={!checked ? undefined : i === exercise.answer.index ? 'right' : i === choice ? 'wrong' : 'off'}
+                            disabled={Boolean(checked)}
+                            onClick={() => setChoice(i)}
+                        >
+                            {option}
+                        </OptionTile>
+                    ))}
                 </div>
             ) : exercise.type === 'reorder' ? (
                 <>
-                    <p className="mb-3 text-sm text-muted">{exercise.prompt}</p>
                     <ReorderInput tokens={tokens} value={order} onChange={setOrder} disabled={Boolean(checked)} />
                     {order.length > 0 && !checked && (
                         <Button variant="ghost" size="sm" className="mt-2" onClick={() => setOrder([])}>
@@ -148,6 +148,7 @@ export function ExerciseQuestion({
                     onChange={(e) => setText(e.target.value)}
                     disabled={Boolean(checked)}
                     aria-label="Câu trả lời"
+                    className="h-16 rounded-2xl border-2 px-5 text-center text-xl font-semibold"
                     placeholder={exercise.type === 'fill_blank' ? 'Từ cần điền…' : exercise.type === 'dictation' ? 'Viết câu bạn nghe được…' : 'Viết lại câu đúng…'}
                     onKeyDown={(e) => {
                         if (e.key === 'Enter' && canCheck && !checked) check();
@@ -159,23 +160,19 @@ export function ExerciseQuestion({
             )}
 
             {checked && (
-                <div className={cn('mt-4 animate-fade-in rounded-lg p-4 text-sm', checked.correct ? 'bg-success-soft' : 'bg-danger-soft')} role="status">
-                    <p className={cn('flex items-center gap-1.5 font-semibold', checked.correct ? 'text-success' : 'text-danger')}>
-                        {checked.correct ? <CheckCircle2 className="h-4 w-4" aria-hidden /> : <XCircle className="h-4 w-4" aria-hidden />}
-                        {checked.correct ? 'Chính xác!' : 'Chưa đúng'}
-                    </p>
-                    {!checked.correct && <p className="mt-1 text-fg">Đáp án: {correctAnswerText(exercise)}</p>}
-                    {explanation && <p className="mt-1 text-fg-2">{explanation}</p>}
-                </div>
+                <Verdict kind={checked.correct ? 'right' : 'wrong'} title={checked.correct ? 'Chính xác!' : 'Chưa đúng'}>
+                    {!checked.correct && <p className="font-bold text-fg">Đáp án: {correctAnswerText(exercise)}</p>}
+                    {explanation && <p className="text-fg-2">{explanation}</p>}
+                </Verdict>
             )}
 
-            <div className="mt-5 flex justify-end">
+            <div className="mt-6 flex justify-center">
                 {checked ? (
-                    <Button loading={moving} onClick={() => void next()}>
+                    <Button size="lg" className="w-full rounded-2xl sm:w-64" loading={moving} onClick={() => void next()}>
                         {nextLabel}
                     </Button>
                 ) : (
-                    <Button onClick={check} disabled={!canCheck}>
+                    <Button size="lg" className="w-full rounded-2xl sm:w-64" onClick={check} disabled={!canCheck}>
                         Kiểm tra
                     </Button>
                 )}
@@ -203,34 +200,34 @@ export function ExerciseRunner({
     if (finished) {
         const correct = results.filter((r) => r.correct).length;
         return (
-            <div className="text-center">
-                <p className="text-4xl font-semibold">
-                    {correct}/{results.length}
-                </p>
-                <p className="mt-1 text-sm text-muted">câu trả lời đúng</p>
-                <ul className="mx-auto mt-6 max-w-lg space-y-2 text-left">
+            <ScoreSummary
+                correct={correct}
+                total={results.length}
+                unit="câu trả lời đúng"
+                action={
+                    <Button
+                        onClick={() => {
+                            setIndex(0);
+                            setResults([]);
+                            setFinished(false);
+                        }}
+                    >
+                        <RotateCcw className="h-4 w-4" aria-hidden /> Làm lại
+                    </Button>
+                }
+            >
+                <ul className="space-y-3">
                     {results.map((r) => (
-                        <li key={r.exercise.id} className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm">
-                            {r.correct ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-label="Đúng" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-label="Sai" />}
+                        <li key={r.exercise.id} className={cn('flex items-start gap-3 rounded-2xl border-2 p-4 text-base', r.correct ? 'border-success/30 bg-success-soft' : 'border-danger/30 bg-danger-soft')}>
+                            {r.correct ? <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-success" aria-label="Đúng" /> : <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-danger" aria-label="Sai" />}
                             <div>
-                                <p>{r.exercise.type === 'reorder' ? correctAnswerText(r.exercise) : r.exercise.prompt}</p>
-                                {!r.correct && <p className="mt-0.5 text-success">Đáp án: {correctAnswerText(r.exercise)}</p>}
+                                <p className="font-semibold">{r.exercise.type === 'reorder' ? correctAnswerText(r.exercise) : r.exercise.prompt}</p>
+                                {!r.correct && <p className="mt-1 font-bold text-success">Đáp án: {correctAnswerText(r.exercise)}</p>}
                             </div>
                         </li>
                     ))}
                 </ul>
-                <Button
-                    variant="outline"
-                    className="mt-6"
-                    onClick={() => {
-                        setIndex(0);
-                        setResults([]);
-                        setFinished(false);
-                    }}
-                >
-                    <RotateCcw className="h-4 w-4" aria-hidden /> Làm lại
-                </Button>
-            </div>
+            </ScoreSummary>
         );
     }
 
@@ -243,15 +240,7 @@ export function ExerciseRunner({
             explanationLanguage={explanationLanguage}
             nextLabel={last ? 'Xem kết quả' : 'Câu tiếp theo'}
             header={
-                <>
-                    <div className="mb-4 flex items-center justify-between text-sm">
-                        <span className="font-medium text-primary">{TYPE_LABEL[exercise.type]}</span>
-                        <span className="tabular text-muted">
-                            {index + 1}/{exercises.length}
-                        </span>
-                    </div>
-                    <Progress value={index} max={exercises.length} label="Tiến độ bài tập" className="mb-5" />
-                </>
+                <StudyHeader label={TYPE_LABEL[exercise.type]} count={`${index + 1}/${exercises.length}`} value={index} max={exercises.length} progressLabel="Tiến độ bài tập" />
             }
             onNext={async (result) => {
                 const all = [...results, result];

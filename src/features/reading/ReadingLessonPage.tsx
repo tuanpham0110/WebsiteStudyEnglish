@@ -1,18 +1,20 @@
 import { Fragment, useState } from 'react';
 import { useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { ArrowLeft, BookOpenText, ChevronDown, CircleHelp, ScrollText, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Input } from '@/components/ui/form';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { Badge, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { SpeakButton } from '@/components/common/SpeakButton';
+import { Block, toneAt } from '@/components/common/study';
 import { LevelBadge } from '@/components/common/LevelTile';
 import { SaveOfflineButton } from '@/components/common/SaveOfflineButton';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { useLearnerContext } from '@/hooks/useUserData';
 import { errorMessage } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { useAuth } from '@/providers/AuthProvider';
 import { ExerciseRunner } from '@/features/lessons/ExerciseRunner';
 import { saveLessonResults } from '@/features/lessons/LessonList';
@@ -31,7 +33,7 @@ export default function ReadingLessonPage() {
     const learner = useLearnerContext();
     const qc = useQueryClient();
     const query = useLesson<ReadingContent>(lessonId);
-    const [lookup, setLookup] = useState<{ word: string; context: string } | null>(null);
+    const [lookup, setLookup] = useState<{ word: string; context: string; at?: string } | null>(null);
     const [showSummary, setShowSummary] = useState(false);
     useStudyTimer('reading', { refId: lessonId });
 
@@ -60,10 +62,14 @@ export default function ReadingLessonPage() {
 
             <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
                 <Card>
-                    <CardHeader title="Bài đọc" description="Nhấn vào một từ để tra nghĩa." action={<SpeakButton text={lesson.content.passage} label="Nghe cả bài" />} />
-                    <CardBody className="space-y-4 text-[17px] leading-8">
+                    <CardHeader icon={<BookOpenText className="h-5 w-5" />} title="Bài đọc" description="Nhấn vào một từ để tra nghĩa." action={<SpeakButton text={lesson.content.passage} label="Nghe cả bài" />} />
+                    <CardBody className="space-y-6 px-5 py-6 text-lg leading-9 sm:px-8">
                         {paragraphs.map((p, pi) => (
-                            <p key={pi}>
+                            <div key={pi} className="flex gap-4">
+                                <span aria-hidden data-tone={toneAt(pi)} className="tone-cover mt-1 hidden h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold sm:flex">
+                                    {pi + 1}
+                                </span>
+                                <p>
                                 {p.split(/(\s+)/).map((token, ti) => {
                                     if (/^\s+$/.test(token) || !/[A-Za-z]/.test(token)) return <Fragment key={ti}>{token}</Fragment>;
                                     const word = token.replace(/^[^A-Za-z]+|[^A-Za-z'’-]+$/g, '');
@@ -74,8 +80,8 @@ export default function ReadingLessonPage() {
                                             <button
                                                 type="button"
                                                 tabIndex={-1}
-                                                onClick={() => setLookup({ word, context: sentenceAround(p, offset) })}
-                                                className="rounded px-0.5 hover:bg-primary-soft focus-visible:bg-primary-soft"
+                                                onClick={() => setLookup({ word, context: sentenceAround(p, offset), at: `${pi}-${ti}` })}
+                                                className={cn('rounded-md px-0.5 transition-colors hover:bg-accent-soft hover:text-accent-text', lookup?.at === `${pi}-${ti}` && 'bg-primary font-semibold text-primary-fg hover:bg-primary hover:text-primary-fg')}
                                             >
                                                 {word}
                                             </button>
@@ -83,17 +89,21 @@ export default function ReadingLessonPage() {
                                         </Fragment>
                                     );
                                 })}
-                            </p>
+                                </p>
+                            </div>
                         ))}
                     </CardBody>
                 </Card>
 
                 <div className="space-y-4 lg:sticky lg:top-6 lg:self-start">
                     {lookup ? (
-                        <WordLookup key={lookup.word} word={lookup.word} context={lookup.context} onClose={() => setLookup(null)} />
+                        // On phones it floats above the menu, next to the word that was tapped.
+                        <div className="max-lg:fixed max-lg:inset-x-3 max-lg:bottom-20 max-lg:z-40 max-lg:max-h-[55dvh] max-lg:overflow-y-auto">
+                            <WordLookup key={lookup.word} word={lookup.word} context={lookup.context} onClose={() => setLookup(null)} />
+                        </div>
                     ) : (
-                        <Card className="p-4 text-sm text-muted">
-                            <p>Chọn một từ trong bài để xem nghĩa, phát âm và lưu vào sổ từ.</p>
+                        <Block tone={2} icon={<Search />} title="Tra từ">
+                            <p className="text-base text-fg-2">Chọn một từ trong bài để xem nghĩa, phát âm và lưu vào sổ từ.</p>
                             <form
                                 className="mt-3 flex gap-2"
                                 onSubmit={(e) => {
@@ -105,25 +115,26 @@ export default function ReadingLessonPage() {
                                 <label htmlFor="lookup-word" className="sr-only">
                                     Tra từ
                                 </label>
-                                <Input id="lookup-word" name="word" placeholder="Gõ từ cần tra…" className="h-9" maxLength={80} />
-                                <Button type="submit" size="sm" variant="outline">
+                                <Input id="lookup-word" name="word" placeholder="Gõ từ cần tra…" maxLength={80} />
+                                <Button type="submit">
                                     Tra
                                 </Button>
                             </form>
-                        </Card>
+                        </Block>
                     )}
-                    <Card>
-                        <button type="button" className="flex w-full items-center justify-between p-4 text-left text-sm font-semibold" onClick={() => setShowSummary((s) => !s)} aria-expanded={showSummary}>
-                            Tóm tắt (tiếng Việt)
-                            <ChevronDown className={showSummary ? 'h-4 w-4 rotate-180 transition-transform' : 'h-4 w-4 transition-transform'} aria-hidden />
+                    <section data-tone={5} className="tone-block rounded-2xl">
+                        <button type="button" className="tone-ink flex w-full items-center gap-3 p-4 text-left text-lg font-extrabold" onClick={() => setShowSummary((s) => !s)} aria-expanded={showSummary}>
+                            <span aria-hidden className="tone-cover flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-card"><ScrollText className="h-5 w-5" /></span>
+                            <span className="flex-1">Tóm tắt (tiếng Việt)</span>
+                            <ChevronDown className={showSummary ? 'h-5 w-5 rotate-180 transition-transform' : 'h-5 w-5 transition-transform'} aria-hidden />
                         </button>
-                        {showSummary && <p className="px-4 pb-4 text-sm text-fg-2">{lesson.content.summaryVi}</p>}
-                    </Card>
+                        {showSummary && <p className="px-5 pb-5 text-base leading-relaxed text-fg">{lesson.content.summaryVi}</p>}
+                    </section>
                 </div>
             </div>
 
             <Card>
-                <CardHeader title="Câu hỏi đọc hiểu" />
+                <CardHeader title="Câu hỏi đọc hiểu" icon={<CircleHelp className="h-5 w-5" />} />
                 <CardBody>
                     <ExerciseRunner
                         exercises={exercises}

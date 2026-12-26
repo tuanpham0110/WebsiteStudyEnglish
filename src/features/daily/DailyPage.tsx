@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { BookA, CheckCircle2, Circle, Mic, NotebookPen, PartyPopper, SpellCheck } from 'lucide-react';
+import { BookA, Check, Mic, NotebookPen, PartyPopper, SpellCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
@@ -18,6 +18,7 @@ import { saveLessonResults } from '@/features/lessons/LessonList';
 import { useCompletedLessons, useLesson, useLessonList, type GrammarContent, type LessonRow } from '@/features/lessons/api';
 import { useDueMistakes, type MistakeCard } from '@/features/mistakes/api';
 import { MistakeReview } from '@/features/mistakes/MistakeReview';
+import { Stage, type Tone } from '@/components/common/study';
 import { ReviewDeck } from '@/features/vocabulary/ReviewDeck';
 import { useTrackedWords, type TrackedWord } from '@/features/vocabulary/api';
 import {
@@ -35,11 +36,11 @@ import {
     type DailyStep,
 } from './plan';
 
-const STEP_INFO: Record<DailyStep, { label: string; icon: typeof BookA }> = {
-    words: { label: 'Ôn từ vựng', icon: BookA },
-    mistakes: { label: 'Sửa lỗi cũ', icon: NotebookPen },
-    exercises: { label: 'Ngữ pháp', icon: SpellCheck },
-    speaking: { label: 'Nói 2 phút', icon: Mic },
+const STEP_INFO: Record<DailyStep, { label: string; icon: typeof BookA; tone: Tone }> = {
+    words: { label: 'Ôn từ vựng', icon: BookA, tone: 2 },
+    mistakes: { label: 'Sửa lỗi cũ', icon: NotebookPen, tone: 7 },
+    exercises: { label: 'Ngữ pháp', icon: SpellCheck, tone: 4 },
+    speaking: { label: 'Nói 2 phút', icon: Mic, tone: 3 },
 };
 
 type Plan = {
@@ -108,9 +109,10 @@ function Session({ plan, userId, fresh }: { plan: Plan; userId: string; fresh: b
     };
 
     const allDone = shown === null;
+    const ShownIcon = shown ? STEP_INFO[shown].icon : BookA;
     return (
         <div className="space-y-5">
-            <ol className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" aria-label="Các bước hôm nay">
+            <ol className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Các bước hôm nay">
                 {steps.map((step) => {
                     const Icon = STEP_INFO[step].icon;
                     const isDone = done.includes(step);
@@ -119,14 +121,16 @@ function Session({ plan, userId, fresh }: { plan: Plan; userId: string; fresh: b
                         <li
                             key={step}
                             aria-current={isCurrent ? 'step' : undefined}
+                            data-tone={STEP_INFO[step].tone}
                             className={cn(
-                                'flex items-center gap-2 rounded-lg border px-3 py-2 text-sm',
-                                isCurrent ? 'border-primary bg-primary-soft font-medium text-primary' : 'border-border bg-surface text-fg-2',
+                                'tone-block flex items-center gap-3 rounded-2xl p-3 text-base font-bold transition-[box-shadow,opacity]',
+                                isCurrent ? 'shadow-card-hover ring-4 ring-primary/30' : 'opacity-80',
                             )}
                         >
-                            {isDone ? <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-label="Đã xong" /> : <Circle className="h-4 w-4 shrink-0 text-muted" aria-hidden />}
-                            <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                            <span className="truncate">{STEP_INFO[step].label}</span>
+                            <span className="tone-cover flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-card">
+                                {isDone ? <Check className="h-6 w-6" strokeWidth={3} aria-label="Đã xong" /> : <Icon className="h-6 w-6" aria-hidden />}
+                            </span>
+                            <span className="min-w-0">{STEP_INFO[step].label}</span>
                             {skipped.includes(step) && <span className="text-xs text-muted">(bỏ qua)</span>}
                         </li>
                     );
@@ -157,17 +161,18 @@ function Session({ plan, userId, fresh }: { plan: Plan; userId: string; fresh: b
                 </Card>
             ) : (
                 <Card>
-                    <CardHeader title={STEP_INFO[shown].label} description={stepDescription(shown, plan, topic)} />
+                    <CardHeader title={STEP_INFO[shown].label} description={stepDescription(shown, plan, topic)} icon={<ShownIcon className="h-5 w-5" />} />
                     <CardBody>
                         {shown === 'words' && <ReviewDeck words={plan.words} limit={MAX_WORDS} onDone={() => complete('words')} />}
                         {shown === 'mistakes' && <MistakeReview cards={plan.mistakes} onDone={() => complete('mistakes')} />}
                         {shown === 'exercises' && <ExerciseRunner exercises={plan.exercises} onComplete={saveExercises} />}
                         {shown === 'speaking' && (
-                            <div className="space-y-4 text-sm">
-                                <p className="text-fg-2">
-                                    Chủ đề hôm nay: <strong className="text-fg">{topic}</strong>. Hãy nói khoảng 2 phút, dùng lại vài từ vừa ôn. Chế độ văn bản không cần micro; mỗi lượt trả lời
-                                    của AI tính 1 lượt chat.
-                                </p>
+                            <div className="space-y-5">
+                                <Stage art>
+                                    <p className="text-sm font-semibold text-hero-muted">Chủ đề hôm nay</p>
+                                    <p className="mt-1 text-3xl font-extrabold">{topic}</p>
+                                </Stage>
+                                <p className="text-base text-fg-2">Hãy nói khoảng 2 phút, dùng lại vài từ vừa ôn. Chế độ văn bản không cần micro; mỗi lượt trả lời của AI tính 1 lượt chat.</p>
                                 <div className="flex flex-wrap gap-2">
                                     <ButtonLink to={`/app/speaking?topic=${encodeURIComponent(topic)}`} target="_blank" rel="noopener">
                                         <Mic className="h-4 w-4" aria-hidden /> Mở Luyện nói (tab mới)

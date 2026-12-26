@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { EmptyState, Progress } from '@/components/ui/feedback';
+import { EmptyState } from '@/components/ui/feedback';
+import { OptionTile, ScoreSummary, Stage, StudyHeader, Verdict } from '@/components/common/study';
 import { SpeakButton } from '@/components/common/SpeakButton';
-import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/api';
 import { logAttempts, logProgress } from '@/lib/progress';
 import { useAuth } from '@/providers/AuthProvider';
@@ -54,24 +54,23 @@ export function VocabQuiz({ tracked, catalog }: { tracked: TrackedWord[]; catalo
 
     if (index >= questions.length) {
         return (
-            <div className="text-center">
-                <p className="text-4xl font-semibold">
-                    {score}/{questions.length}
-                </p>
-                <p className="mt-1 text-sm text-muted">câu đúng</p>
-                <Button
-                    className="mt-6"
-                    variant="outline"
-                    onClick={() => {
-                        setSeed((s) => s + 1);
-                        setIndex(0);
-                        setScore(0);
-                        setPicked(null);
-                    }}
-                >
-                    <RotateCcw className="h-4 w-4" aria-hidden /> Làm quiz mới
-                </Button>
-            </div>
+            <ScoreSummary
+                correct={score}
+                total={questions.length}
+                unit="câu đúng"
+                action={
+                    <Button
+                        onClick={() => {
+                            setSeed((s) => s + 1);
+                            setIndex(0);
+                            setScore(0);
+                            setPicked(null);
+                        }}
+                    >
+                        <RotateCcw className="h-4 w-4" aria-hidden /> Làm quiz mới
+                    </Button>
+                }
+            />
         );
     }
 
@@ -101,36 +100,35 @@ export function VocabQuiz({ tracked, catalog }: { tracked: TrackedWord[]; catalo
     };
 
     return (
-        <div className="mx-auto max-w-xl">
-            <Progress value={index} max={questions.length} label="Tiến độ quiz" className="mb-5" />
-            <p className="text-sm text-muted">Chọn nghĩa đúng của từ:</p>
-            <p className="mt-1 flex items-center gap-1 text-3xl font-semibold">
-                {q.word.word} <SpeakButton text={q.word.word} />
-            </p>
-            {q.word.ipa && <p className="text-muted">{q.word.ipa}</p>}
-            <div className="mt-5 grid gap-2">
+        <div className="mx-auto max-w-3xl">
+            <StudyHeader label="Chọn nghĩa đúng của từ" count={`${index + 1}/${questions.length}`} value={index} max={questions.length} progressLabel="Tiến độ quiz" />
+            <Stage art>
+                <p className="flex items-center justify-center gap-3 text-4xl font-extrabold">
+                    {q.word.word} <SpeakButton text={q.word.word} size="icon" />
+                </p>
+                {q.word.ipa && <p className="mt-1 text-lg text-hero-muted">{q.word.ipa}</p>}
+            </Stage>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 {q.options.map((o, i) => (
-                    <button
-                        key={o}
-                        type="button"
-                        onClick={() => void choose(i)}
-                        disabled={picked !== null}
-                        className={cn(
-                            'flex items-center justify-between rounded-lg border px-4 py-3 text-left text-sm transition-colors',
-                            picked === null ? 'border-border-strong hover:bg-surface-2' : i === q.answer ? 'border-success bg-success-soft' : i === picked ? 'border-danger bg-danger-soft' : 'border-border opacity-60',
-                        )}
-                    >
+                    <OptionTile key={o} index={i} onClick={() => void choose(i)} disabled={picked !== null} state={picked === null ? undefined : i === q.answer ? 'right' : i === picked ? 'wrong' : 'off'}>
                         {o}
-                        {picked !== null && i === q.answer && <CheckCircle2 className="h-4 w-4 text-success" aria-label="Đáp án đúng" />}
-                        {picked === i && i !== q.answer && <XCircle className="h-4 w-4 text-danger" aria-label="Sai" />}
-                    </button>
+                    </OptionTile>
                 ))}
             </div>
             {picked !== null && (
-                <div className="mt-4 flex items-center justify-between gap-3">
-                    <p className="text-sm text-muted italic">{q.word.example_en}</p>
-                    <Button onClick={() => void next()}>{index + 1 >= questions.length ? 'Xem kết quả' : 'Câu tiếp'}</Button>
-                </div>
+                <>
+                    <Verdict kind={picked === q.answer ? 'right' : 'wrong'} title={picked === q.answer ? 'Chính xác!' : 'Chưa đúng'}>
+                        <p>
+                            <strong>{q.word.word}</strong>: {q.word.meaning_vi}
+                        </p>
+                        {q.word.example_en && <p className="text-fg-2 italic">{q.word.example_en}</p>}
+                    </Verdict>
+                    <div className="mt-6 flex justify-center">
+                        <Button size="lg" className="w-full rounded-2xl sm:w-64" onClick={() => void next()}>
+                            {index + 1 >= questions.length ? 'Xem kết quả' : 'Câu tiếp'}
+                        </Button>
+                    </div>
+                </>
             )}
         </div>
     );

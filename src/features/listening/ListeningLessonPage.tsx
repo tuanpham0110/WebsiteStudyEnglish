@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Eye, EyeOff, Pause, Play, Repeat, SkipBack, SkipForward } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Pause, Play, Repeat, SkipBack, SkipForward, Volume2, Headphones, CircleHelp, Keyboard } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/form';
 import { Alert, EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Tabs } from '@/components/ui/tabs';
+import { DialogueLine, Stage, StudyHeader, Verdict, toneAt } from '@/components/common/study';
+import { FeatureArt } from '@/components/decor/FeatureArt';
 import { LevelBadge } from '@/components/common/LevelTile';
 import { useStudyTimer } from '@/hooks/useStudyTimer';
 import { useLearnerContext } from '@/hooks/useUserData';
@@ -31,26 +33,29 @@ function Dictation({ sentences, onSpeak, onResult }: { sentences: string[]; onSp
     if (sentences.length === 0) return null;
     const sentence = sentences[i];
     return (
-        <div className="space-y-3">
-            <p className="text-sm text-muted">
-                Câu {i + 1}/{sentences.length}: nghe và gõ lại chính xác những gì bạn nghe được.
-            </p>
-            <Button variant="soft" onClick={() => onSpeak(sentence)}>
-                <Play className="h-4 w-4" aria-hidden /> Phát câu
-            </Button>
-            <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Gõ câu bạn nghe được…" disabled={result !== null} aria-label="Câu bạn nghe được" autoComplete="off" spellCheck={false} />
+        <div className="mx-auto max-w-3xl space-y-5">
+            <StudyHeader label="Nghe và gõ lại" count={`Câu ${i + 1}/${sentences.length}`} value={i} max={sentences.length} progressLabel="Tiến độ chính tả" />
+            <Stage>
+                <button type="button" onClick={() => onSpeak(sentence)} aria-label="Phát câu" className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-fg shadow-card-hover transition-transform hover:scale-105 active:scale-95">
+                    <Volume2 className="h-9 w-9" aria-hidden />
+                </button>
+                <p className="mt-4 text-base text-hero-muted">Bấm loa, rồi gõ lại chính xác những gì bạn nghe được.</p>
+            </Stage>
+            <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Gõ câu bạn nghe được…" disabled={result !== null} aria-label="Câu bạn nghe được" autoComplete="off" spellCheck={false} className="h-16 rounded-2xl border-2 px-5 text-center text-lg font-semibold" />
             {result && (
-                <div className="space-y-2 rounded-lg border border-border p-3">
+                <Verdict kind={matchScore(result) >= 90 ? 'right' : matchScore(result) >= 60 ? 'close' : 'wrong'} title={`Khớp ${matchScore(result)}%`}>
                     <AlignmentView alignment={result} />
-                    <p className="text-sm">
-                        Đáp án: <span className="font-medium">{sentence}</span>
+                    <p>
+                        Đáp án: <span className="font-bold">{sentence}</span>
                     </p>
-                </div>
+                </Verdict>
             )}
-            <div className="flex gap-2">
+            <div className="flex justify-center">
                 {result ? (
                     i + 1 < sentences.length && (
                         <Button
+                            size="lg"
+                            className="w-full rounded-2xl sm:w-64"
                             onClick={() => {
                                 setI(i + 1);
                                 setTyped('');
@@ -62,6 +67,8 @@ function Dictation({ sentences, onSpeak, onResult }: { sentences: string[]; onSp
                     )
                 ) : (
                     <Button
+                        size="lg"
+                        className="w-full rounded-2xl sm:w-64"
                         disabled={!typed.trim()}
                         onClick={() => {
                             const alignment = alignWords(sentence, typed);
@@ -93,6 +100,7 @@ export default function ListeningLessonPage() {
     if (query.isError) return <ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} />;
     if (!query.data) return <EmptyState title="Không tìm thấy bài nghe" action={<ButtonLink to="/app/listening">Về danh sách</ButtonLink>} />;
     const { lesson, exercises } = query.data;
+    const speakers = [...new Set(lines.map((l) => l.speaker))];
 
     return (
         <div className="space-y-6">
@@ -104,6 +112,7 @@ export default function ListeningLessonPage() {
             <Card>
                 <CardHeader
                     title="Bài nghe"
+                    icon={<Headphones className="h-5 w-5" />}
                     description={player.recordedCount === lines.length && lines.length > 0 ? 'Phát bản thu âm của bài học.' : player.recordedCount > 0 ? 'Ưu tiên bản thu âm; các câu chưa có audio dùng giọng máy.' : 'Bài này dùng giọng máy của thiết bị. Chưa có bản thu âm tự nhiên.'}
                     action={
                         <Button variant="ghost" size="sm" onClick={() => setShowTranscript((s) => !s)} aria-pressed={showTranscript}>
@@ -117,54 +126,56 @@ export default function ListeningLessonPage() {
                     {!player.supported ? (
                         <Alert tone="warning">Trình duyệt này không hỗ trợ đọc văn bản (speech synthesis). Bạn vẫn có thể đọc transcript và làm bài tập.</Alert>
                     ) : (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Button variant="outline" size="icon" onClick={player.previous} aria-label="Câu trước" disabled={player.current <= 0}>
-                                <SkipBack className="h-4 w-4" />
-                            </Button>
-                            {player.playing ? (
-                                <Button onClick={player.pause}>
-                                    <Pause className="h-4 w-4" aria-hidden /> Tạm dừng
-                                </Button>
-                            ) : (
-                                <Button onClick={player.play}>
-                                    <Play className="h-4 w-4" aria-hidden /> {player.current >= 0 ? 'Phát tiếp' : 'Phát'}
-                                </Button>
-                            )}
-                            <Button variant="outline" size="icon" onClick={player.next} aria-label="Câu sau" disabled={player.current >= lines.length - 1}>
-                                <SkipForward className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="sm" onClick={() => player.playLine(Math.max(0, player.current))} disabled={player.current < 0}>
-                                <Repeat className="h-4 w-4" aria-hidden /> Nghe lại câu
-                            </Button>
-                            <div className="ml-auto">
-                                <Tabs label="Tốc độ" value={rate} onChange={setRate} items={RATES.map((r) => ({ value: r, label: `${r}×` }))} />
+                        <Stage>
+                            <FeatureArt feature="listening" className="mx-auto h-24" />
+                            <div className="mx-auto mt-4 flex max-w-xl gap-1" aria-hidden>
+                                {lines.map((_, i) => (
+                                    <span key={i} className={cn('h-2 flex-1 rounded-full transition-colors', i <= player.current ? 'bg-[#ffd34d]' : 'bg-white/25')} />
+                                ))}
                             </div>
-                        </div>
+                            <p className="tabular mt-2 text-sm font-semibold text-hero-muted">
+                                {player.current >= 0 ? `Câu ${player.current + 1}/${lines.length}` : `${lines.length} câu`}
+                            </p>
+                            <div className="mt-4 flex items-center justify-center gap-4">
+                                <Button variant="outline" size="icon" className="h-12 w-12 rounded-full" onClick={player.previous} aria-label="Câu trước" disabled={player.current <= 0}>
+                                    <SkipBack className="h-5 w-5" />
+                                </Button>
+                                <Button className="h-20 w-20 rounded-full" onClick={player.playing ? player.pause : player.play} aria-label={player.playing ? 'Tạm dừng' : player.current >= 0 ? 'Phát tiếp' : 'Phát'}>
+                                    {player.playing ? <Pause className="h-9 w-9" /> : <Play className="ml-1 h-9 w-9" />}
+                                </Button>
+                                <Button variant="outline" size="icon" className="h-12 w-12 rounded-full" onClick={player.next} aria-label="Câu sau" disabled={player.current >= lines.length - 1}>
+                                    <SkipForward className="h-5 w-5" />
+                                </Button>
+                            </div>
+                            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                                <Tabs label="Tốc độ" value={rate} onChange={setRate} items={RATES.map((r) => ({ value: r, label: `${r}×` }))} />
+                                <Button variant="outline" onClick={() => player.playLine(Math.max(0, player.current))} disabled={player.current < 0}>
+                                    <Repeat className="h-4 w-4" aria-hidden /> Nghe lại câu
+                                </Button>
+                            </div>
+                        </Stage>
                     )}
-                    <p className="tabular text-sm text-muted">
-                        {player.current >= 0 ? `Câu ${player.current + 1}/${lines.length}` : `${lines.length} câu`}
-                    </p>
                     {showTranscript && (
-                        <ol className="space-y-1.5">
-                            {lines.map((line, i) => (
-                                <li key={i}>
-                                    <button
-                                        type="button"
-                                        onClick={() => player.playLine(i)}
-                                        className={cn('w-full rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-surface-2', player.current === i && 'bg-primary-soft')}
-                                    >
-                                        <span className="font-semibold text-fg-2">{line.speaker}: </span>
-                                        {line.text}
-                                    </button>
-                                </li>
-                            ))}
+                        <ol className="mx-auto max-w-3xl space-y-4 pt-2">
+                            {lines.map((line, i) => {
+                                const voice = speakers.indexOf(line.speaker);
+                                return (
+                                    <li key={i}>
+                                        <DialogueLine speaker={line.speaker} tone={toneAt(voice)} mine={voice % 2 === 1} active={player.current === i}>
+                                            <button type="button" onClick={() => player.playLine(i)} className="text-left text-[17px] font-medium hover:underline">
+                                                {line.text}
+                                            </button>
+                                        </DialogueLine>
+                                    </li>
+                                );
+                            })}
                         </ol>
                     )}
                 </CardBody>
             </Card>
 
             <Card>
-                <CardHeader title="Câu hỏi nghe hiểu" />
+                <CardHeader title="Câu hỏi nghe hiểu" icon={<CircleHelp className="h-5 w-5" />} />
                 <CardBody>
                     <ExerciseRunner
                         exercises={exercises}
@@ -185,7 +196,7 @@ export default function ListeningLessonPage() {
 
             {lesson.content.dictation.length > 0 && (
                 <Card>
-                    <CardHeader title="Nghe chính tả" />
+                    <CardHeader title="Nghe chính tả" icon={<Keyboard className="h-5 w-5" />} />
                     <CardBody>
                         <Dictation
                             sentences={lesson.content.dictation}

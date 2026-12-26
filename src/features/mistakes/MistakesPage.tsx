@@ -50,25 +50,25 @@ function ReviewTab() {
 function MistakeItem({ card, onRemove, removing }: { card: MistakeCard; onRemove: () => void; removing: boolean }) {
     const c = card.content;
     return (
-        <li className="flex items-start gap-3 py-3">
-            <span className="mt-0.5 text-muted" aria-hidden>
-                {c?.kind === 'exercise' ? <SpellCheck className="h-4 w-4" /> : <MessageSquareText className="h-4 w-4" />}
+        <li data-tone={c?.kind === 'exercise' ? 4 : 2} className="tone-block flex items-start gap-4 rounded-2xl p-4">
+            <span className="tone-cover flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-card" aria-hidden>
+                {c?.kind === 'exercise' ? <SpellCheck className="h-5 w-5" /> : <MessageSquareText className="h-5 w-5" />}
             </span>
-            <div className="min-w-0 flex-1 text-sm">
+            <div className="min-w-0 flex-1 text-base">
                 {!c ? (
                     <p className="text-muted">Nội dung gốc không còn (bài học đã gỡ hoặc tin nhắn đã xóa).</p>
                 ) : c.kind === 'chat' ? (
                     <>
                         <p className="text-fg-2 line-through decoration-danger/60">{c.original}</p>
-                        <p className="font-medium text-success">{c.corrected}</p>
+                        <p className="text-lg font-bold text-success">{c.corrected}</p>
                     </>
                 ) : (
                     <>
-                        <p className="font-medium">{c.exercise.prompt}</p>
-                        <p className="text-success">Đáp án: {correctAnswerText(c.exercise)}</p>
+                        <p className="text-lg font-bold">{c.exercise.prompt}</p>
+                        <p className="font-semibold text-success">Đáp án: {correctAnswerText(c.exercise)}</p>
                     </>
                 )}
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
                     <Badge tone={card.status === 'mastered' ? 'success' : undefined}>{STATUS_LABEL[card.status]}</Badge>
                     {c?.kind === 'chat' ? 'Từ AI Chat' : c?.lessonTitle ? `Bài: ${c.lessonTitle}` : 'Bài tập'}
                     <span>· ôn {Date.parse(card.due_at) <= Date.now() ? 'ngay' : formatRelative(card.due_at)}</span>
@@ -92,8 +92,8 @@ function AllTab() {
     }
     return (
         <Card>
-            <CardBody className="py-2">
-                <ul className="divide-y divide-border">
+            <CardBody>
+                <ul className="grid gap-3">
                     {cards.map((card) => (
                         <MistakeItem
                             key={card.id}

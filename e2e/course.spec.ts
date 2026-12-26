@@ -11,8 +11,8 @@ async function answer(page: Page, wrong = false) {
     const options = page.getByRole('radio');
     const check = page.getByRole('button', { name: 'Kiểm tra' });
     if (await options.count()) {
-        const prompt = (await page.locator('p.text-lg').innerText()).trim();
-        const texts = await options.locator('span:last-child').allInnerTexts();
+        const prompt = (await page.getByTestId('prompt').innerText()).trim();
+        const texts = await options.locator('span').allInnerTexts();
         const word = /^“(.+)” nghĩa/.exec(prompt)?.[1];
         const meaning = /nghĩa là “(.+)”/.exec(prompt)?.[1];
         const heard = async () => /“(.+)”/.exec((await page.getByRole('button', { name: /^Nghe “/ }).first().getAttribute('aria-label')) ?? '')?.[1];
@@ -23,9 +23,9 @@ async function answer(page: Page, wrong = false) {
     } else if (await page.getByLabel('Câu của bạn').count()) {
         const vi = /“(.+)”/.exec(await page.getByText('Ghép thành câu').innerText())![1];
         const [en] = unit.sentences.find((s: string[]) => s[1] === vi);
-        for (const token of en.split(' ')) await page.locator('button.border-border-strong').filter({ hasText: new RegExp(`^${token.replace(/[?.]/g, '\\$&')}$`) }).first().click();
+        for (const token of en.split(' ')) await page.locator('[data-token]').filter({ hasText: new RegExp(`^${token.replace(/[?.]/g, '\\$&')}$`) }).first().click();
     } else {
-        const prompt = (await page.locator('p.text-lg').innerText()).trim();
+        const prompt = (await page.getByTestId('prompt').innerText()).trim();
         const meaning = /nghĩa là “(.+)”/.exec(prompt)?.[1];
         const hint = prompt.split(':').pop()!.trim()[0];
         const text = meaning

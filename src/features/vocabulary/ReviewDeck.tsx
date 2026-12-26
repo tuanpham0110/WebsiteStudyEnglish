@@ -3,8 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PartyPopper, RotateCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardBody } from '@/components/ui/card';
-import { EmptyState, Progress } from '@/components/ui/feedback';
+import { EmptyState } from '@/components/ui/feedback';
+import { RatingButtons, Stage, StudyHeader } from '@/components/common/study';
 import { SpeakButton } from '@/components/common/SpeakButton';
 import { errorMessage } from '@/lib/api';
 import { logProgress } from '@/lib/progress';
@@ -12,13 +12,6 @@ import { cardFor, getScheduler, isDue, previewLabels, type SrsRating } from '@/l
 import { useSettings } from '@/hooks/useUserData';
 import { useAuth } from '@/providers/AuthProvider';
 import { fetchReviewHistory, needsHistory, useVocabMutations, type TrackedWord } from './api';
-
-const RATINGS: { value: SrsRating; label: string; className: string }[] = [
-    { value: 0, label: 'Quên', className: 'border-danger/40 text-danger hover:bg-danger-soft' },
-    { value: 1, label: 'Khó', className: 'border-warning/40 text-warning hover:bg-warning-soft' },
-    { value: 2, label: 'Nhớ', className: 'border-primary/40 text-primary hover:bg-primary-soft' },
-    { value: 3, label: 'Dễ', className: 'border-success/40 text-success hover:bg-success-soft' },
-];
 
 /** Reviews the due words among `words` (at most `limit`); `onDone` runs after the last one. */
 export function ReviewDeck({ words, limit = 30, onDone }: { words: TrackedWord[]; limit?: number; onDone?: (reviewed: number) => void }) {
@@ -79,52 +72,30 @@ export function ReviewDeck({ words, limit = 30, onDone }: { words: TrackedWord[]
 
     const v = card.vocabulary;
     return (
-        <div className="mx-auto max-w-xl">
-            <Progress value={index} max={queue.length} label="Tiến độ ôn tập" className="mb-4" />
-            <Card className="hero-panel hero-even relative min-h-72 overflow-hidden rounded-3xl border-0 shadow-card-hover">
-                <span aria-hidden className="absolute -top-10 -left-10 h-32 w-32 rounded-full bg-white/10" />
-                <span aria-hidden className="absolute -right-8 -bottom-12 h-40 w-40 rounded-full bg-white/10" />
-                <CardBody className="hero-ink relative flex min-h-72 flex-col items-center justify-center text-center">
-                    <p className="text-4xl font-bold">{v.word}</p>
-                    <p className="mt-1 flex items-center gap-1 text-muted">
-                        {v.part_of_speech} {v.ipa} <SpeakButton text={v.word} />
-                    </p>
-                    {flipped ? (
-                        <div className="mt-5 animate-fade-in space-y-1.5">
-                            <p className="text-lg font-medium text-fg">{v.meaning_vi}</p>
-                            {v.definition_en && <p className="text-sm text-fg-2">{v.definition_en}</p>}
-                            {v.example_en && (
-                                <p className="flex items-center justify-center gap-1 text-sm text-muted italic">
-                                    {v.example_en} <SpeakButton text={v.example_en} />
-                                </p>
-                            )}
-                        </div>
-                    ) : (
-                        <Button className="mt-6" onClick={() => setFlipped(true)}>
-                            <RotateCw className="h-4 w-4" aria-hidden /> Xem nghĩa
-                        </Button>
-                    )}
-                </CardBody>
-            </Card>
-            {flipped && (
-                <div className="mt-4 grid grid-cols-4 gap-2">
-                    {RATINGS.map((r) => (
-                        <button
-                            key={r.value}
-                            type="button"
-                            disabled={review.isPending || !preview}
-                            onClick={() => void rate(r.value)}
-                            className={`rounded-xl border-2 bg-surface px-2 py-2.5 hover:-translate-y-0.5 text-sm font-medium transition-colors disabled:opacity-50 ${r.className}`}
-                        >
-                            {r.label}
-                            <span className="block text-xs font-normal opacity-80">{preview ? preview[r.value] : '…'}</span>
-                        </button>
-                    ))}
-                </div>
-            )}
-            <p className="tabular mt-3 text-center text-xs text-muted">
-                {index + 1}/{queue.length}
-            </p>
+        <div className="mx-auto max-w-2xl">
+            <StudyHeader label="Ôn thẻ từ" count={`${index + 1}/${queue.length}`} value={index} max={queue.length} progressLabel="Tiến độ ôn tập" />
+            <Stage key={`${index}-${flipped}`} art={!flipped} className="card-turn flex min-h-80 flex-col items-center justify-center">
+                <p className="text-4xl font-extrabold sm:text-5xl">{v.word}</p>
+                <p className="mt-2 flex items-center gap-2 text-lg text-hero-muted">
+                    {v.part_of_speech} {v.ipa} <SpeakButton text={v.word} size="icon" />
+                </p>
+                {flipped ? (
+                    <div className="mt-5 w-full space-y-2 border-t border-white/25 pt-5">
+                        <p className="text-2xl font-extrabold text-primary">{v.meaning_vi}</p>
+                        {v.definition_en && <p className="text-base">{v.definition_en}</p>}
+                        {v.example_en && (
+                            <p className="flex items-center justify-center gap-2 text-base italic">
+                                {v.example_en} <SpeakButton text={v.example_en} />
+                            </p>
+                        )}
+                    </div>
+                ) : (
+                    <Button size="lg" className="mt-6 rounded-2xl" onClick={() => setFlipped(true)}>
+                        <RotateCw className="h-5 w-5" aria-hidden /> Xem nghĩa
+                    </Button>
+                )}
+            </Stage>
+            {flipped && <RatingButtons preview={preview} disabled={review.isPending} onRate={(r) => void rate(r)} />}
         </div>
     );
 }
