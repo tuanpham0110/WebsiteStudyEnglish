@@ -59,11 +59,20 @@ export function useDueMistakes(limit: number, enabled = true) {
         queryKey: ['mistakes', user?.id, 'due', limit],
         enabled: Boolean(user) && enabled,
         queryFn: async () => {
-            const rows = unwrap(
-                await db().from('mistake_cards').select(CARD_COLUMNS).lte('due_at', new Date().toISOString()).order('due_at').order('id').limit(limit),
-            ) as unknown as CardRow[];
-            return rows.map(toMistakeCard).filter((c) => c.content !== null);
+            const now = new Date().toISOString();
+            const cards: MistakeCard[] = [];
+            // Skip past cards without content, or a batch of them would hide the rest.
+            for (let from = 0; cards.length < limit && from < 500; from += limit) {
+                const rows = unwrap(
+                    await db().from('mistake_cards').select(CARD_COLUMNS).lte('due_at', now).order('due_at').order('id').range(from, from + limit - 1),
+                ) as unknown as CardRow[];
+                cards.push(...rows.map(toMistakeCard).filter((c) => c.content !== null));
+                if (rows.length < limit) break;
+            }
+            return cards.slice(0, limit);
         },
+        // A review in progress restarts when this list reloads; a network blip must not do that.
+        refetchOnReconnect: false,
     });
 }
 
