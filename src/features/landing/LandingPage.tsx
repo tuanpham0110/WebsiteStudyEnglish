@@ -56,7 +56,7 @@ const FAQ = [
     },
     {
         q: 'Giọng nói của tôi có bị lưu lại không?',
-        a: 'Không. Ứng dụng không lưu file âm thanh. Chỉ bản ghi văn bản của phiên luyện nói được lưu để bạn xem lại và có thể xóa bất cứ lúc nào. Chi tiết trong Chính sách quyền riêng tư.',
+        a: 'Phiên luyện nói với AI không lưu file âm thanh, chỉ lưu bản ghi văn bản để bạn xem lại. Riêng Nhật ký giọng nói lưu bản thu trên thiết bị khi bạn chọn ghi, và chỉ tải lên tài khoản nếu bạn bấm đồng bộ từng bản. Bạn xóa được tất cả bất cứ lúc nào. Chi tiết trong Chính sách quyền riêng tư.',
     },
     {
         q: 'Tôi cần thiết bị gì?',
@@ -121,7 +121,7 @@ export default function LandingPage() {
                         </ButtonLink>
                     </div>
                     <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-                        {['Không cần thẻ thanh toán', 'Dùng trên máy tính & điện thoại', 'Không lưu file ghi âm'].map((t) => (
+                        {['Không cần thẻ thanh toán', 'Dùng trên máy tính & điện thoại', 'Không tự lưu file ghi âm'].map((t) => (
                             <li key={t} className="flex items-center gap-1.5">
                                 <CheckCircle2 className="h-4 w-4 text-success" aria-hidden /> {t}
                             </li>

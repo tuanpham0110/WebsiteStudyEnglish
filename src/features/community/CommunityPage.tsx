@@ -174,7 +174,7 @@ function FriendsPanel() {
                                 <CopyButton text={data.friend_code} label="Sao chép mã" />
                                 <CopyButton text={inviteLink} label="Sao chép đường dẫn mời" />
                             </div>
-                            <Button variant="ghost" size="sm" loading={regenerate.isPending} onClick={() => regenerate.mutate(undefined, { onSuccess: () => toast.success('Đã tạo mã mới. Mã cũ không còn dùng được.') })}>
+                            <Button variant="ghost" size="sm" loading={regenerate.isPending} onClick={() => regenerate.mutate(undefined, { onSuccess: () => toast.success('Đã tạo mã mới. Mã cũ không còn dùng được.'), onError: (e) => toast.error(errorMessage(e)) })}>
                                 <RefreshCw className="h-4 w-4" aria-hidden /> Đổi mã
                             </Button>
                         </>
@@ -224,7 +224,7 @@ function FriendsPanel() {
                                     <Button size="sm" loading={respond.isPending} onClick={() => respond.mutate({ userId: p.user_id, accept: true }, { onError: (e) => toast.error(errorMessage(e)) })}>
                                         <Check className="h-4 w-4" aria-hidden /> Chấp nhận
                                     </Button>
-                                    <Button size="sm" variant="ghost" onClick={() => respond.mutate({ userId: p.user_id, accept: false })}>
+                                    <Button size="sm" variant="ghost" onClick={() => respond.mutate({ userId: p.user_id, accept: false }, { onError: (e) => toast.error(errorMessage(e)) })}>
                                         <X className="h-4 w-4" aria-hidden /> Từ chối
                                     </Button>
                                 </PersonRow>
@@ -232,7 +232,7 @@ function FriendsPanel() {
                             {data.outgoing.map((p) => (
                                 <PersonRow key={p.user_id} person={p}>
                                     <span className="text-sm text-muted">Đã gửi</span>
-                                    <Button size="sm" variant="ghost" onClick={() => remove.mutate(p.user_id)}>
+                                    <Button size="sm" variant="ghost" onClick={() => remove.mutate(p.user_id, { onError: (e) => toast.error(errorMessage(e)) })}>
                                         Hủy
                                     </Button>
                                 </PersonRow>
@@ -268,7 +268,7 @@ function FriendsPanel() {
                 title={`Hủy kết bạn với ${removing?.display_name ?? ''}?`}
                 danger
                 onConfirm={() => {
-                    if (removing) remove.mutate(removing.user_id, { onSuccess: () => toast.success('Đã hủy kết bạn.') });
+                    if (removing) remove.mutate(removing.user_id, { onSuccess: () => toast.success('Đã hủy kết bạn.'), onError: (e) => toast.error(errorMessage(e)) });
                     setRemoving(null);
                 }}
             />
